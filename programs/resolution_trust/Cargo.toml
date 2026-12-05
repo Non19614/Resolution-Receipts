@@ -1,0 +1,28 @@
+[package]
+name = "resolution_trust"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "Resolution Trust: commit a market's rules before the event, anchor its risk score, resolve only by the committed rule."
+license = "MIT"
+
+[lib]
+crate-type = ["cdylib", "lib"]
+name = "resolution_trust"
+
+[features]
+no-entrypoint = []
+no-idl = []
+no-log-ix-name = []
+cpi = ["no-entrypoint"]
+default = []
+idl-build = ["anchor-lang/idl-build"]
+anchor-debug = []
+custom-heap = []
+custom-panic = []
+
+[dependencies]
+anchor-lang = { version = "=1.2.2", features = ["init-if-needed"] }
+
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(target_os, values("solana"))'] }
