@@ -94,3 +94,27 @@ One sentence, filled from the held-out test set and fixed in this form before re
 
 Sensitivity analysis excluding edit-marker texts; results on the development set next to the test set; the score distribution
 for positives and controls; Polymarket-only and Kalshi-only (false alarms) figures.
+
+## 10. Amendments made before any market was scored (5 Dec 2026)
+
+Both concern the Kalshi arm only, and were made after the Kalshi sample came out unusable and **before any Kalshi or Polymarket
+market was scored**. The Polymarket arm is exactly as registered above.
+
+- **A1. Kalshi controls.** The registered rule (first 150 by hash from the plain settled-markets listing) produced a sample of
+  4: the listing is dominated by short contracts, and only 31 of 8,000 markets had a rules text of 120 characters or more.
+  Replaced by the events listing with nested markets (`GET /events?status=settled&with_nested_markets=true`), same filters
+  (rules text of at least 120 characters, at most 2 per series prefix, first 150 by hash), plus: the result must be `yes` or `no`
+  (a normally settled market), and the two series of A2 are excluded. Result: 150 controls across 93 series.
+- **A2. Kalshi positives.** Kalshi publishes no dispute record, but the protocol allowed documented cases. Searching found two,
+  each confirmed by reading the article, not a snippet, and by the market's own record on Kalshi's API (`historical/markets`):
+  **(1) the "Ali Khamenei out as Supreme Leader?" event**, whose markets open at the time settled at a price (`result: scalar`)
+  after his death instead of yes or no ([The Hill, 5 Mar 2026](https://thehill.com/policy/technology/5769687-khamenei-ouster-market-controversy/amp));
+  **(2) `KXPERFORMSUPERBOWLB-26-CAR`**, the Cardi B market in "Who will perform at the Big Game?", settled at $0.26 instead of
+  yes or no, citing ambiguity over what counts as a performance
+  ([Fortune, 11 Feb 2026](https://fortune.com/2026/02/11/did-cardi-b-perform-at-super-bowl-prop-bet-kalshi-polymarket/)).
+  That is 2 events and 4 markets (at most 3 per event). Other reported Kalshi controversies were not identified to a ticker and
+  checked, so they are **not** in the set. **Two events cannot give a rate**; they are reported as individual cases.
+- **Consequence of the registered split:** by the event-hash split all 4 Kalshi positives fall in the **development** set, so the
+  held-out Kalshi side has controls only (61) and can measure a false-alarm rate but not detection. The split is not redone.
+- **Not a deviation, a note:** the Kalshi "positive" label (settled at a price after an ambiguity) is a different thing from the
+  Polymarket label (a UMA dispute). They are never pooled into one rate.
