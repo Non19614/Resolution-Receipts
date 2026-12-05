@@ -1,0 +1,262 @@
+{
+  "protocol": "docs/validation/PROTOCOL.md",
+  "flagThreshold": 34,
+  "baseRate": 0.00783,
+  "bootstrap": {
+    "iterations": 2000,
+    "seed": 20261205
+  },
+  "heldOutPolymarketTest": {
+    "v2": {
+      "label": "Frozen v2 score (flag at 34 or more)",
+      "detection": 0.5934,
+      "falseAlarm": 0.3992,
+      "precisionAtBaseRate": 0.0116,
+      "auc": 0.5638,
+      "ci": {
+        "detection": {
+          "estimate": 0.5934,
+          "lo": 0.4494,
+          "hi": 0.7312
+        },
+        "falseAlarm": {
+          "estimate": 0.3992,
+          "lo": 0.3232,
+          "hi": 0.4729
+        },
+        "precisionAtBaseRate": {
+          "estimate": 0.0116,
+          "lo": 0.0083,
+          "hi": 0.0156
+        },
+        "auc": {
+          "estimate": 0.5638,
+          "lo": 0.4731,
+          "hi": 0.6534
+        }
+      }
+    },
+    "B0": {
+      "label": "B0 no score (flags nothing)",
+      "detection": 0,
+      "falseAlarm": 0,
+      "precisionAtBaseRate": null,
+      "auc": 0.5,
+      "ci": {
+        "detection": {
+          "estimate": 0,
+          "lo": 0,
+          "hi": 0
+        },
+        "falseAlarm": {
+          "estimate": 0,
+          "lo": 0,
+          "hi": 0
+        },
+        "precisionAtBaseRate": {
+          "estimate": null,
+          "lo": null,
+          "hi": null
+        },
+        "auc": {
+          "estimate": 0.5,
+          "lo": 0.5,
+          "hi": 0.5
+        }
+      }
+    },
+    "B1": {
+      "label": "B1 keyword-only wording check (flags 1+ vague phrase)",
+      "detection": 0.6484,
+      "falseAlarm": 0.5,
+      "precisionAtBaseRate": 0.0101,
+      "auc": 0.5801,
+      "ci": {
+        "detection": {
+          "estimate": 0.6484,
+          "lo": 0.5128,
+          "hi": 0.7789
+        },
+        "falseAlarm": {
+          "estimate": 0.5,
+          "lo": 0.4268,
+          "hi": 0.5731
+        },
+        "precisionAtBaseRate": {
+          "estimate": 0.0101,
+          "lo": 0.0078,
+          "hi": 0.0129
+        },
+        "auc": {
+          "estimate": 0.5801,
+          "lo": 0.5021,
+          "hi": 0.6619
+        }
+      }
+    },
+    "B2": {
+      "label": "B2 venue-only prior (flags at 34 or more)",
+      "detection": 0,
+      "falseAlarm": 0,
+      "precisionAtBaseRate": null,
+      "auc": 0.5,
+      "ci": {
+        "detection": {
+          "estimate": 0,
+          "lo": 0,
+          "hi": 0
+        },
+        "falseAlarm": {
+          "estimate": 0,
+          "lo": 0,
+          "hi": 0
+        },
+        "precisionAtBaseRate": {
+          "estimate": null,
+          "lo": null,
+          "hi": null
+        },
+        "auc": {
+          "estimate": 0.5,
+          "lo": 0.5,
+          "hi": 0.5
+        }
+      }
+    },
+    "B2all": {
+      "label": "B2' venue-only prior, flag everything",
+      "detection": 1,
+      "falseAlarm": 1,
+      "precisionAtBaseRate": 0.0078,
+      "auc": 0.5,
+      "ci": {
+        "detection": {
+          "estimate": 1,
+          "lo": 1,
+          "hi": 1
+        },
+        "falseAlarm": {
+          "estimate": 1,
+          "lo": 1,
+          "hi": 1
+        },
+        "precisionAtBaseRate": {
+          "estimate": 0.0078,
+          "lo": 0.0078,
+          "hi": 0.0078
+        },
+        "auc": {
+          "estimate": 0.5,
+          "lo": 0.5,
+          "hi": 0.5
+        }
+      }
+    }
+  },
+  "pairedAucDifference": {
+    "v2-minus-B1": {
+      "estimate": -0.0162,
+      "lo": -0.0783,
+      "hi": 0.0467,
+      "beats": false
+    },
+    "v2-minus-B2": {
+      "estimate": 0.0638,
+      "lo": -0.0269,
+      "hi": 0.1534,
+      "beats": false
+    },
+    "v2-minus-B0": {
+      "estimate": 0.0638,
+      "lo": -0.0269,
+      "hi": 0.1534,
+      "beats": false
+    }
+  },
+  "sensitivityTestExcludingEditMarkerTexts": {
+    "v2": {
+      "detection": 0.6,
+      "falseAlarm": 0.4039,
+      "precisionAtBaseRate": 0.0116,
+      "auc": 0.5643
+    },
+    "B0": {
+      "detection": 0,
+      "falseAlarm": 0,
+      "precisionAtBaseRate": null,
+      "auc": 0.5
+    },
+    "B1": {
+      "detection": 0.6556,
+      "falseAlarm": 0.5059,
+      "precisionAtBaseRate": 0.0101,
+      "auc": 0.5809
+    },
+    "B2": {
+      "detection": 0,
+      "falseAlarm": 0,
+      "precisionAtBaseRate": null,
+      "auc": 0.5
+    },
+    "B2all": {
+      "detection": 1,
+      "falseAlarm": 1,
+      "precisionAtBaseRate": 0.0078,
+      "auc": 0.5
+    }
+  },
+  "developmentPolymarket": {
+    "v2": {
+      "detection": 0.4554,
+      "falseAlarm": 0.4155,
+      "precisionAtBaseRate": 0.0086,
+      "auc": 0.4819
+    },
+    "B0": {
+      "detection": 0,
+      "falseAlarm": 0,
+      "precisionAtBaseRate": null,
+      "auc": 0.5
+    },
+    "B1": {
+      "detection": 0.6337,
+      "falseAlarm": 0.5185,
+      "precisionAtBaseRate": 0.0096,
+      "auc": 0.55
+    },
+    "B2": {
+      "detection": 0,
+      "falseAlarm": 0,
+      "precisionAtBaseRate": null,
+      "auc": 0.5
+    },
+    "B2all": {
+      "detection": 1,
+      "falseAlarm": 1,
+      "precisionAtBaseRate": 0.0078,
+      "auc": 0.5
+    }
+  },
+  "kalshiHeldOutControlsFalseAlarm": {
+    "v2": {
+      "controls": 61,
+      "falseAlarm": 1
+    },
+    "B0": {
+      "controls": 61,
+      "falseAlarm": 0
+    },
+    "B1": {
+      "controls": 61,
+      "falseAlarm": 0.3115
+    },
+    "B2": {
+      "controls": 61,
+      "falseAlarm": 0
+    },
+    "B2all": {
+      "controls": 61,
+      "falseAlarm": 1
+    }
+  }
+}

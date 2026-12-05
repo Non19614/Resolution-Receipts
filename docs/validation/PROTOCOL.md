@@ -118,3 +118,27 @@ market was scored**. The Polymarket arm is exactly as registered above.
   held-out Kalshi side has controls only (61) and can measure a false-alarm rate but not detection. The split is not redone.
 - **Not a deviation, a note:** the Kalshi "positive" label (settled at a price after an ambiguity) is a different thing from the
   Polymarket label (a UMA dispute). They are never pooled into one rate.
+
+## 11. Deviation D1: duplicate markets found after the first test-set scoring (5 Dec 2026)
+
+**What happened.** Run 1 scored the held-out test set once, as registered. Its printed table listed some markets twice. Cause: the
+collector's one-day windows include both endpoints, so any market ending exactly at 00:00:00Z was collected twice: 10,674 of the 55,200
+raw rows (19%). The validation set therefore held 1,172 Polymarket rows for only 952 distinct markets (220 repeated ids), and
+`test/validation-set.test.ts` had not checked id uniqueness. Run 1 is preserved in `docs/results/m3/run1-with-duplicates/` and must not be used.
+
+**What I had seen.** The run-1 headline numbers (test set: detection 59.3%, false alarm 39.9%, AUC 0.564) before deciding what to do. The
+fix, removing duplicates, is data hygiene that I would have applied whatever the numbers were, and section 3 already provides for it:
+a pipeline bug found after test scoring is fixed, applied to both sets, and the test set is rescored with the rerun disclosed.
+
+**What changed.** The builder works over distinct markets, then applies the registered rules unchanged (the event-hash split, so a test
+event stays a test event; at most 3 per event; matching on end-date month). The Polymarket arm was rebuilt: 948 distinct markets (237
+disputed, 711 clean). The Kalshi arm is byte-identical. The population definition now counts days over distinct markets (535 days against
+533 in the frozen priors, because removing duplicates moved some days across the 90% recorded-share line). **Run 2 is the result.**
+
+**A second effect: the frozen v2 priors were computed from the duplicated rows.** Over distinct markets there are 43,385 UMA-resolved
+markets (not 53,770), 326 disputed (not 421), a dispute rate of 0.751% (not 0.783%), and a delay p90 of 30.2 h (not 31.7 h)
+(`docs/results/m3/priors-deduplicated.json`). v2 stays frozen and keeps its priors, because anchored v2 scores must remain verifiable and
+because changing a constant after seeing results would defeat the freeze. The effect is a shift of about 0.6 and 0.9 points in two
+sub-scores, about 0.3 points on a Polymarket total, the same for every Polymarket market. It is measured in a labelled sensitivity analysis,
+and the correction belongs in a new method version (v3). The precision figure uses the registered base rate (0.783%) and, beside it, the
+corrected one (0.751%).

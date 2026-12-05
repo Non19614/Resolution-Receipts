@@ -2,7 +2,7 @@
  * Builds the M3 validation set exactly as docs/validation/PROTOCOL.md describes. Network access, no keys.
  * It never scores anything.
  *
- *   npx tsx scripts/build-validation-set.ts [--kalshi-only]   (--kalshi-only keeps the Polymarket file as it is)
+ *   npx tsx scripts/build-validation-set.ts [--kalshi-only | --polymarket-only]   (each keeps the other arm's file as it is)
  *
  * Output (committed, so `npm run validate` is offline and keyless):
  *   data/validation/polymarket.jsonl.gz   one market per line, with its rules text, label, split and how it was selected
@@ -54,7 +54,11 @@ async function fetchDetails(ids: string[]): Promise<Map<string, Gamma>> {
 }
 
 async function polymarket() {
-  const rows: Row[] = zlib.gunzipSync(fs.readFileSync(path.join(DATA, "polymarket-closed.jsonl.gz"))).toString("utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l));
+  const rawRows: Row[] = zlib.gunzipSync(fs.readFileSync(path.join(DATA, "polymarket-closed.jsonl.gz"))).toString("utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l));
+  // The collector's one-day slices include both endpoints, so a market ending exactly at 00:00:00Z was collected twice.
+  // Found after run 1 (docs/results/m3/run1-with-duplicates/README.md): work over distinct markets.
+  const seenIds = new Set<string>();
+  const rows = rawRows.filter((r) => (seenIds.has(r.id) ? false : (seenIds.add(r.id), true)));
   // the days the v2 priors used: recorded share >= 90%, end date through the cutoff
   const byDay = new Map<string, Row[]>();
   for (const r of rows) if (r.endDate) (byDay.get(r.endDate.slice(0, 10)) ?? byDay.set(r.endDate.slice(0, 10), []).get(r.endDate.slice(0, 10))!).push(r);
@@ -64,7 +68,7 @@ async function polymarket() {
   const pop = included.flatMap((d) => byDay.get(d)!).filter((r) => r.statuses.includes("proposed"));
   const pos = pop.filter((r) => r.statuses.includes("disputed"));
   const neg = pop.filter((r) => !r.statuses.includes("disputed"));
-  manifest.population = { days: included.length, from: included[0], to: included[included.length - 1], umaResolved: pop.length, disputed: pos.length, clean: neg.length };
+  manifest.population = { rawRows: rawRows.length, distinctMarkets: rows.length, duplicateRawRowsRemoved: rawRows.length - rows.length, days: included.length, from: included[0], to: included[included.length - 1], umaResolved: pop.length, disputed: pos.length, clean: neg.length };
 
   // --- positives: details, then at most 3 per event (lowest market-id hash)
   const pd = await fetchDetails(pos.map((r) => r.id));
@@ -224,12 +228,19 @@ async function kalshi() {
 (async () => {
   fs.mkdirSync(OUT, { recursive: true });
   const kalshiOnly = process.argv.includes("--kalshi-only");
+  const polyOnly = process.argv.includes("--polymarket-only");
   const old = path.join(OUT, "manifest.json");
-  if (kalshiOnly && fs.existsSync(old)) Object.assign(manifest, JSON.parse(fs.readFileSync(old, "utf8")), { drops: { ...(JSON.parse(fs.readFileSync(old, "utf8")).drops ?? {}) } });
+  if ((kalshiOnly || polyOnly) && fs.existsSync(old)) {
+    const prev = JSON.parse(fs.readFileSync(old, "utf8"));
+    if (kalshiOnly) Object.assign(manifest, prev, { drops: { ...(prev.drops ?? {}) } });
+    else { manifest.kalshi = prev.kalshi; manifest.drops = Object.fromEntries(Object.entries(prev.drops ?? {}).filter(([k]) => k.startsWith("kalshi"))); }
+  }
   manifest.builtAt = new Date().toISOString();
   if (!kalshiOnly) await polymarket();
-  for (const k of Object.keys(manifest.drops as object)) if (k.startsWith("kalshi")) delete (manifest.drops as Record<string, number>)[k];
-  await kalshi();
+  if (!polyOnly) {
+    for (const k of Object.keys(manifest.drops as object)) if (k.startsWith("kalshi")) delete (manifest.drops as Record<string, number>)[k];
+    await kalshi();
+  }
   fs.writeFileSync(path.join(OUT, "manifest.json"), JSON.stringify(manifest, null, 2) + "\n");
   console.log(JSON.stringify(manifest, null, 2));
 })().catch((e) => {

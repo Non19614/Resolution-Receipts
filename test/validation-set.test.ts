@@ -72,3 +72,10 @@ test("controls were matched on end-date month: 3 per kept positive, or the short
   const recorded = Object.entries(manifest.drops as Record<string, number>).filter(([k]) => /short by/.test(k)).reduce((a, [, v]) => a + v, 0);
   assert.equal(short, recorded, "an unmatched shortfall was not recorded in the manifest");
 });
+
+test("every market appears once (a duplicate row double-counts a market and breaks event caps)", () => {
+  const ids = all.map((r) => `${r.venue}:${r.id}`);
+  assert.equal(new Set(ids).size, ids.length, "duplicate market rows in the validation set");
+  assert.equal(manifest.population.duplicateRawRowsRemoved, manifest.population.rawRows - manifest.population.distinctMarkets);
+  assert.ok(manifest.population.duplicateRawRowsRemoved > 0, "the dedup step ran");
+});
