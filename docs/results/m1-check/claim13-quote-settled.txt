@@ -1,0 +1,4 @@
+market         SOL/USD > $54.99 at 2026-12-05T15:38Z
+pm-AMM price   settled NO: YES pays 0 mUSDC, NO pays 1 mUSDC (trading closed)
+resolution risk 7/100 (low)  wording 0 · sources 5 · oracle 14 · disputeHistory 10 · settlementDelay 7
+saved          docs/results/quotes/q3LeEonJyHv2KFWBwBC5s8zBbtFPp3K1kdhhaNxayHk.json

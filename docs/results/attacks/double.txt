@@ -1,0 +1,6 @@
+market     HMzBaAjMHYnxnu3pPVrHkmjgcfjF9YBBSFJFmQCRHkjr  (committed rules hash 1b7ce345ff9932f3…)
+attack     resolve an already resolved market a second time
+result     REFUSED on-chain
+reason     Program log: AnchorError thrown in programs/resolution_trust/src/lib.rs:194. Error Code: AlreadyResolved. Error Number: 6007. Error Message: Market already resolved.
+expected   /AlreadyResolved/  -> as expected
+tx         https://explorer.solana.com/tx/3HRFKvsTS4pHvE2TxKXCkMGZd8phyc9Gtaw3kd4bYNKsiX7GK11MjAYXV6dSV96thFUnReaye5jYhaKncdMT3pxB?cluster=devnet

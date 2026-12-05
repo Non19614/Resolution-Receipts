@@ -1,0 +1,6 @@
+market     4L59Nj3d5Q6eFbAUog2Eh9Wf2ziucGVmuGdk9S3xmqWx  (committed rules hash f1bbcb0acceec3cb…)
+attack     finalize before the window and the finalize delay have passed
+result     REFUSED on-chain
+reason     Program log: AnchorError thrown in programs/resolution_trust/src/lib.rs:300. Error Code: NoEvidence. Error Number: 6017. Error Message: No in-window evidence has been submitted yet.
+expected   /NoEvidence|TooEarlyToFinalize/  -> as expected
+tx         https://explorer.solana.com/tx/2xxe1b8gDJT922Ea6fRLMK8y4NH9Mz5NVRi4183se3HMG5NjxHekDKts6eybFUUCCdkwPiFtm92mtvyT4g3594CP?cluster=devnet

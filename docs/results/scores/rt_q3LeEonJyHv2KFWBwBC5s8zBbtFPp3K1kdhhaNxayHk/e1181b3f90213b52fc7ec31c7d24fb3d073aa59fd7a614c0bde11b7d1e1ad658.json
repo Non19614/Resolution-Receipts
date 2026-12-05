@@ -1,0 +1,73 @@
+{
+  "input": {
+    "subject": "rt:q3LeEonJyHv2KFWBwBC5s8zBbtFPp3K1kdhhaNxayHk",
+    "venue": "resolution-trust",
+    "title": "SOL/USD > $54.99 at 2026-12-05T15:38Z",
+    "rules": "Resolution Trust rules v1\nQuestion: Will SOL/USD be above $54.99 at 2026-12-05T15:38:00Z?\nResolves YES if and only if a fully verified Pyth price update for feed 0xef0d8b6fda2ceba41da15d4095d1da392a0d2f8ed0c6c7bc0f4cfac8c280b56d (SOL/USD), with publish_time from 1796485080 (2026-12-05T15:38:00Z) to 1796485200 (2026-12-05T15:40:00Z) inclusive, has price strictly greater than 5499 x 10^-2 and a confidence interval no wider than 100 bps of its price. Otherwise it resolves NO.\nThe first such update submitted to the Resolution Trust program (GVwDtXTzxxj1A9tLPfmkPmMSkjuthXZ4BBxnaDwxTmZP) settles the market. Anyone may submit it. No person can choose or change the outcome, and these rules cannot be edited after commitment.",
+    "status": "open",
+    "closeTime": 1796485080,
+    "resolveAt": 1796485200,
+    "oracle": {
+      "kind": "pyth",
+      "feedId": "ef0d8b6fda2ceba41da15d4095d1da392a0d2f8ed0c6c7bc0f4cfac8c280b56d",
+      "windowSecs": 120,
+      "maxConfBps": 100,
+      "lastPublishTime": 1796484735,
+      "lastPrice": "5504527952",
+      "lastConf": "2956663",
+      "expo": -8
+    },
+    "observedAt": 1796484739
+  },
+  "result": {
+    "methodVersion": 1,
+    "subject": "rt:q3LeEonJyHv2KFWBwBC5s8zBbtFPp3K1kdhhaNxayHk",
+    "score": 5,
+    "band": "low",
+    "subscores": {
+      "wording": 0,
+      "sources": 5,
+      "oracle": 3,
+      "disputeHistory": 10,
+      "settlementDelay": 7
+    },
+    "findings": [
+      {
+        "subscore": "wording",
+        "points": -10,
+        "why": "outcome is a numeric comparison against a named feed"
+      },
+      {
+        "subscore": "sources",
+        "points": 5,
+        "why": "single machine source: Pyth feed ef0d8b6f…"
+      },
+      {
+        "subscore": "oracle",
+        "points": 1.5,
+        "why": "feed last updated 4s before observation (window 120s)"
+      },
+      {
+        "subscore": "oracle",
+        "points": 1.25,
+        "why": "confidence 5 bps of price vs limit 100 bps"
+      },
+      {
+        "subscore": "disputeHistory",
+        "points": 10,
+        "why": "v1 prior for committed Pyth rule, permissionless on-chain settlement"
+      },
+      {
+        "subscore": "settlementDelay",
+        "points": 5,
+        "why": "v1 prior for committed Pyth rule, permissionless on-chain settlement"
+      },
+      {
+        "subscore": "settlementDelay",
+        "points": 2,
+        "why": "settlement window 120s"
+      }
+    ],
+    "inputsHash": "e1181b3f90213b52fc7ec31c7d24fb3d073aa59fd7a614c0bde11b7d1e1ad658"
+  }
+}

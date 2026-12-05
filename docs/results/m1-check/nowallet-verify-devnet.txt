@@ -1,0 +1,14 @@
+anchor     https://explorer.solana.com/address/GPonQzuPR9kgUunZf1V95qRTFGsBUJ8fminizBusUeZh?cluster=devnet
+on-chain   score 6, sub-scores [0, 5, 8, 10, 7], method v1, inputs aa855b9e3b160b77664d36528c7725b03bb3eac6d7d53a405fecfe751f6e4d9b
+PASS  input snapshot for the anchored hash is published
+PASS  snapshot inputs hash to the anchored value
+PASS  anchored method version is the published method  v1 vs v1
+PASS  anchor transaction succeeded and wrote this anchor  https://explorer.solana.com/tx/4prkUZ2A59aqhy61kLXTyNspFhSPXHMiVZdzKBD6eyby8x4XZ3nJqppEcAvVUkZZc6REziuUaodd4vyR76YyKNvU?cluster=devnet
+PASS  recomputed score equals on-chain score  6 vs 6
+PASS  recomputed sub-scores equal on-chain sub-scores  [0, 5, 8, 10, 7]
+PASS  rules document hashes to the committed rules hash
+PASS  sources document hashes to the committed sources hash
+PASS  rules text rebuilt from the enforced on-chain rule matches the committed hash
+PASS  sources rebuilt from the enforced on-chain rule match the committed hash
+PASS  rules were committed before the event  893779s before
+VERIFIED

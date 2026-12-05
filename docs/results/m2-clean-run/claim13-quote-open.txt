@@ -1,0 +1,6 @@
+$ npm run -s quote -- DYDg73yB4fBYuYFzXRmUXVuaQorWjCyTZLoLzvxV9zpY
+market         SOL/USD > $55.57 at 2026-12-05T17:10Z
+pm-AMM price   YES 50.00%   NO 50.00%   (live; opened YES 50.00%, +0.00 pts after 0 on-chain swaps)
+resolution risk 3/100 (low)  wording 0 · sources 5 · oracle 0 · disputeHistory n/a · settlementDelay 5
+saved          docs/results/quotes/DYDg73yB4fBYuYFzXRmUXVuaQorWjCyTZLoLzvxV9zpY.json
+exit 0

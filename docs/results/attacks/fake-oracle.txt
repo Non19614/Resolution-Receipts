@@ -1,0 +1,6 @@
+market     HMzBaAjMHYnxnu3pPVrHkmjgcfjF9YBBSFJFmQCRHkjr  (committed rules hash 1b7ce345ff9932f3…)
+attack     resolve with a non-Pyth account (A7JFCdUzQbtU1uerVsNbGGoMwvurEBMK2b9qm6KRZcsc)
+result     REFUSED on-chain
+reason     Program log: AnchorError thrown in programs/resolution_trust/src/lib.rs:197. Error Code: NotPythAccount. Error Number: 6008. Error Message: Not a Pyth PriceUpdateV2 account.
+expected   /NotPythAccount/  -> as expected
+tx         https://explorer.solana.com/tx/44ePXJRYfy9g1fYgUrSUNEcgoZQaRfSRvtzG56Ntfvf9H5dJXhnevvD3Qy5yBJjtiTyjcVk7q8oUAok4yj2bVGKx?cluster=devnet

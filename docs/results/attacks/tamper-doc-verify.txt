@@ -1,0 +1,9 @@
+$ (rules doc edited after commit: strike in text changed to 1)
+note  no score anchored for rt:HMzBaAjMHYnxnu3pPVrHkmjgcfjF9YBBSFJFmQCRHkjr by GM432sJmbdsrr4nDFKtPVQeoE7Xss6vXLKmS4hz2iYGM; checking the committed rules only
+FAIL  rules document hashes to the committed rules hash
+PASS  sources document hashes to the committed sources hash
+PASS  rules text rebuilt from the enforced on-chain rule matches the committed hash
+PASS  sources rebuilt from the enforced on-chain rule match the committed hash
+PASS  rules were committed before the event  406s before
+MISMATCH
+exit 1

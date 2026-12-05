@@ -1,0 +1,7 @@
+market     4L59Nj3d5Q6eFbAUog2Eh9Wf2ziucGVmuGdk9S3xmqWx  (committed rules hash f1bbcb0acceec3cb…)
+context    recorded candidate publish_time 1796489975; the push account now holds publish_time 1796490015 (+40s vs recorded)
+attack     submit a LATER in-window update after an earlier candidate was recorded (settler picks a price)
+result     REFUSED on-chain
+reason     Program log: AnchorError thrown in programs/resolution_trust/src/lib.rs:273. Error Code: NotEarlier. Error Number: 6016. Error Message: A recorded update was published earlier or at the same time: the earliest in-window update wins.
+expected   /NotEarlier/  -> as expected
+tx         https://explorer.solana.com/tx/2X4xm4orF9j2TyiF2J5s5x92Z5N46W5hzbrZRcownnSEguDdLKjxpsg3YSEfHxrL3UX988ikqkVmrodNsciGoTT1?cluster=devnet

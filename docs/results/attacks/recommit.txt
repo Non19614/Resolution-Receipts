@@ -1,0 +1,6 @@
+market     HMzBaAjMHYnxnu3pPVrHkmjgcfjF9YBBSFJFmQCRHkjr  (committed rules hash 1b7ce345ff9932f3…)
+attack     re-commit different rules (strike 0.01, forged hashes) for an existing market
+result     REFUSED on-chain
+reason     Allocate: account Address { address: 99Q5C5kRjC63u3eh8MfpwqnmUSUu4ffajTmvqhDbAmQH, base: None } already in use
+expected   /already in use/  -> as expected
+tx         https://explorer.solana.com/tx/TsYjbMrwEAwXRtceAq33ed6QVMCaaa6nKLcrcVgaSVaL8NDQoCSXo9AaYQrhzgRBb6kx1snuMNebAqfQ1Leo2PC?cluster=devnet

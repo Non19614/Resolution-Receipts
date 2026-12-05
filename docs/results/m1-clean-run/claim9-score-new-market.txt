@@ -1,0 +1,36 @@
+$ npm run score -- GGu3wDp6p9MmCX8zP9SVzW1iermhYCsZanrdaAQegHde
+market     rt:GGu3wDp6p9MmCX8zP9SVzW1iermhYCsZanrdaAQegHde  (resolution-trust, open)
+title      SOL/USD > $54.09 at 2026-12-05T16:10Z
+risk score 5/100  (low)   method v1
+  wording            0
+  sources            5
+  oracle             3
+  disputeHistory    10
+  settlementDelay    7
+venue prior       +3.0 pts  resolution-trust (committed Pyth rule, permissionless on-chain settlement): dispute 10, delay 5  [UNSOURCED PRIOR, same for every resolution-trust market]
+market-specific   +2.0 pts  wording 0, sources 5, oracle 3, delay adjustment +2.0  [from this market's rules and data]
+                = 5.0 → 5/100
+why:
+  [wording] -10 outcome is a numeric comparison against a named feed
+  [sources] +5 single machine source: Pyth feed ef0d8b6f…
+  [oracle] +3 feed last updated 6s before observation (window 120s)
+  [oracle] +1 confidence 3 bps of price vs limit 100 bps
+  [disputeHistory] +10 unsourced v1 venue prior: committed Pyth rule, permissionless on-chain settlement
+  [settlementDelay] +5 unsourced v1 venue prior: committed Pyth rule, permissionless on-chain settlement
+  [settlementDelay] +2 settlement window 120s
+input data used:
+  venue      resolution-trust
+  status     open
+  closes     2026-12-05T16:10:00.000Z   resolves 2026-12-05T16:12:00.000Z
+  oracle     Pyth feed 0xef0d8b6fda2ceba41da15d4095d1da392a0d2f8ed0c6c7bc0f4cfac8c280b56d, window 120s, max confidence 100 bps
+  feed state price 5401620000 conf 1949811 expo -8, published 2026-12-05T16:03:45.000Z
+  observed   2026-12-05T16:03:51.000Z
+  rules      (725 chars)
+    | Resolution Trust rules v1
+    | Question: Will SOL/USD be above $54.09 at 2026-12-05T16:10:00Z?
+    | Resolves YES if and only if a fully verified Pyth price update for feed 0xef0d8b6fda2ceba41da15d4095d1da392a0d2f8ed0c6c7bc0f4cfac8c280b56d (SOL/USD), with publish_time from 1796487000 (2026-12-05T16:10:00Z) to 1796487120 (2026-12-05T16:12:00Z) inclusive, has price strictly greater than 5409 x 10^-2 and a confidence interval no wider than 100 bps of its price. Otherwise it resolves NO.
+    | The first such update submitted to the Resolution Trust program (GVwDtXTzxxj1A9tLPfmkPmMSkjuthXZ4BBxnaDwxTmZP) settles the market. Anyone may submit it. No person can choose or change the outcome, and these rules cannot be edited after commitment.
+inputs     sha256 e78ea58ab6df434215f460bc6ef2a623f6ecd4a821c6ad698fe52eb1e1768e8f (canonical JSON of the input data above)
+saved      docs/results/scores/rt_GGu3wDp6p9MmCX8zP9SVzW1iermhYCsZanrdaAQegHde/e78ea58ab6df434215f460bc6ef2a623f6ecd4a821c6ad698fe52eb1e1768e8f.json
+anchored   https://explorer.solana.com/tx/2dJLjj6ytJSUL6BSv6VapfjQL85h3VdNegeha3FoZWopZVN6gcLFMDPxAtoLJoUnXkBG8LiCiK4FzKndr6icgPnN?cluster=devnet
+exit 0

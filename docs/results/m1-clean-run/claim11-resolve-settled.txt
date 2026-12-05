@@ -1,0 +1,9 @@
+$ RT_WALLET=/nonexistent npm run market -- resolve q3LeEonJyHv2KFWBwBC5s8zBbtFPp3K1kdhhaNxayHk
+market     q3LeEonJyHv2KFWBwBC5s8zBbtFPp3K1kdhhaNxayHk
+rule       YES iff SOL/USD > $54.99 in [2026-12-05T15:38:00.000Z, +120s]
+already resolved on-chain; checking it
+settled by GM432sJmbdsrr4nDFKtPVQeoE7Xss6vXLKmS4hz2iYGM with price 54.6746 published 2026-12-05T15:38:05.000Z
+outcome    record NO, pm-AMM NO, recomputed from committed rule NO
+MATCH      outcome computed from the committed rule matches settlement
+resolve tx https://explorer.solana.com/tx/2RLQoSiPATob59CMoVtnLfkTZ9USi3q5UvVJqVWAPqFMAojnomLLRwgjXXQjxohjsa4UuN8h4M7p3kZmamujpA4e?cluster=devnet  (found on-chain, slot 529790868)
+exit 0

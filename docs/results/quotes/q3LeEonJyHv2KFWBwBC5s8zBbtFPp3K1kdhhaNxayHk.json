@@ -1,0 +1,24 @@
+{
+  "market": "q3LeEonJyHv2KFWBwBC5s8zBbtFPp3K1kdhhaNxayHk",
+  "observedAt": "2026-12-05T15:44:16.000Z",
+  "pmAmm": {
+    "yesPrice": null,
+    "noPrice": null,
+    "resolved": true,
+    "winningSide": "NO",
+    "endTs": 1796485080
+  },
+  "risk": {
+    "score": 7,
+    "band": "low",
+    "subscores": {
+      "wording": 0,
+      "sources": 5,
+      "oracle": 14,
+      "disputeHistory": 10,
+      "settlementDelay": 7
+    },
+    "methodVersion": 1,
+    "inputsHash": "c78a36601f79fb06ca4a15cfa28f37a4b285f4151a6dc56981cbf2e553fc0022"
+  }
+}

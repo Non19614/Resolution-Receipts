@@ -1,0 +1,7 @@
+market     HMzBaAjMHYnxnu3pPVrHkmjgcfjF9YBBSFJFmQCRHkjr  (committed rules hash 1b7ce345ff9932f3…)
+context    market creator GM432sJmbdsrr4nDFKtPVQeoE7Xss6vXLKmS4hz2iYGM signs; pm-AMM authority is 6gHUw4ShktfWy6hwA2NC5G2YbnLkrei9B44iRtgoxmxe
+attack     market creator resolves pm-AMM directly as YES
+result     REFUSED on-chain
+reason     Program log: AnchorError caused by account: market. Error Code: Unauthorized. Error Number: 6008. Error Message: Unauthorized.
+expected   /Unauthorized|ConstraintHasOne|ConstraintRaw|2001|2003|0x17/  -> as expected
+tx         https://explorer.solana.com/tx/49itB2uGcXY9kDNG2fZLZcW6vzDVjYk5Do7PVR6xkmTGttSCSnrs4Z8VRArKXZqbmSf5Z9E9zyXFDKspavgS4CZJ?cluster=devnet

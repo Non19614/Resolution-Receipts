@@ -1,0 +1,23 @@
+{
+  "market": "9YP6K8bgHZbouMkQ6xsFJBAdYbLqXDf8jwjeySapN3s8",
+  "observedAt": "2026-12-05T15:25:07.000Z",
+  "pmAmm": {
+    "yesPrice": 0.500000001009828,
+    "noPrice": 0.499999998990172,
+    "resolved": false,
+    "endTs": 1796484660
+  },
+  "risk": {
+    "score": 12,
+    "band": "low",
+    "subscores": {
+      "wording": 20,
+      "sources": 5,
+      "oracle": 18,
+      "disputeHistory": 10,
+      "settlementDelay": 7
+    },
+    "methodVersion": 1,
+    "inputsHash": "1d322c9b8beb47c5c93121a41afdefaadfc8a97c2a6e9f1b2ec23341c0cad189"
+  }
+}

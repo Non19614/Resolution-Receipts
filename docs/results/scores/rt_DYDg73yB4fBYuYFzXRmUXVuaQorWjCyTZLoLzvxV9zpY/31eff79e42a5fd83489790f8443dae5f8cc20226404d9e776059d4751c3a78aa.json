@@ -1,0 +1,118 @@
+{
+  "input": {
+    "subject": "rt:DYDg73yB4fBYuYFzXRmUXVuaQorWjCyTZLoLzvxV9zpY",
+    "venue": "resolution-trust",
+    "title": "SOL/USD > $55.57 at 2026-12-05T17:10Z",
+    "rules": "Resolution Trust rules v2\nQuestion: Will SOL/USD be above $55.57 at 2026-12-05T17:10:00Z?\nCandidate evidence: a fully verified Pyth price update for feed 0xef0d8b6fda2ceba41da15d4095d1da392a0d2f8ed0c6c7bc0f4cfac8c280b56d (SOL/USD), with publish_time from 1796490600 (2026-12-05T17:10:00Z) to 1796490720 (2026-12-05T17:12:00Z) inclusive, and a confidence interval no wider than 100 bps of its price.\nSelection: the candidate with the earliest publish_time wins. Anyone may submit candidates to the Resolution Trust program (GVwDtXTzxxj1A9tLPfmkPmMSkjuthXZ4BBxnaDwxTmZP); a submission replaces the recorded candidate only if its publish_time is strictly earlier, and a later or equal one is refused.\nOutcome: the market resolves YES if and only if the winning candidate's price is strictly greater than 5557 x 10^-2. Otherwise it resolves NO.\nFinalization: anyone may finalize once 180 seconds have passed since 2026-12-05T17:10:00Z, and only if at least one candidate was submitted. No person can choose or change the outcome, and these rules cannot be edited after commitment.",
+    "status": "open",
+    "closeTime": 1796490600,
+    "resolveAt": 1796490720,
+    "oracle": {
+      "kind": "pyth",
+      "feedId": "ef0d8b6fda2ceba41da15d4095d1da392a0d2f8ed0c6c7bc0f4cfac8c280b56d",
+      "observedFeedId": "ef0d8b6fda2ceba41da15d4095d1da392a0d2f8ed0c6c7bc0f4cfac8c280b56d",
+      "selection": "earliest-in-window",
+      "finalizeDelaySecs": 60,
+      "windowSecs": 120,
+      "maxConfBps": 100,
+      "lastPublishTime": 1796490215,
+      "lastPrice": "5559069228",
+      "lastConf": "2294890",
+      "expo": -8
+    },
+    "observedAt": 1796490244
+  },
+  "result": {
+    "methodVersion": 2,
+    "subject": "rt:DYDg73yB4fBYuYFzXRmUXVuaQorWjCyTZLoLzvxV9zpY",
+    "score": 3,
+    "band": "low",
+    "subscores": {
+      "wording": 0,
+      "sources": 5,
+      "oracle": 0,
+      "disputeHistory": null,
+      "settlementDelay": 5
+    },
+    "unavailable": {
+      "disputeHistory": "no dispute mechanism exists and no history: settlement is a committed rule"
+    },
+    "coverage": {
+      "available": 4,
+      "of": 5
+    },
+    "breakdown": {
+      "venue": "resolution-trust",
+      "venueLevel": {
+        "points": 0,
+        "sources": []
+      },
+      "marketSpecific": {
+        "points": 2.5
+      },
+      "unroundedTotal": 2.5
+    },
+    "oracleChecks": [
+      {
+        "id": "feed-match",
+        "status": "pass",
+        "points": 0,
+        "detail": "committed feed equals the feed read"
+      },
+      {
+        "id": "freshness",
+        "status": "pass",
+        "points": 0,
+        "detail": "last update 29s before observation (pass ≤ 60s, fail > 180s)"
+      },
+      {
+        "id": "window",
+        "status": "pass",
+        "points": 0,
+        "detail": "window 120s (pass 60–120s, fail > 600s)"
+      },
+      {
+        "id": "confidence",
+        "status": "pass",
+        "points": 0,
+        "detail": "confidence 4 bps of price vs the 100 bps limit"
+      },
+      {
+        "id": "selection",
+        "status": "pass",
+        "points": 0,
+        "detail": "the earliest in-window update wins, so a settler cannot choose among prices"
+      }
+    ],
+    "findings": [
+      {
+        "subscore": "wording",
+        "points": -8,
+        "why": "rules say what happens when the event cannot be decided"
+      },
+      {
+        "subscore": "wording",
+        "points": -10,
+        "why": "outcome is a numeric comparison against a named feed"
+      },
+      {
+        "subscore": "sources",
+        "points": 5,
+        "why": "single machine source: Pyth feed ef0d8b6f…"
+      },
+      {
+        "subscore": "settlementDelay",
+        "points": 5,
+        "why": "settles 180s after the event (window 120s + finalize delay 60s)"
+      }
+    ],
+    "inputsHash": "31eff79e42a5fd83489790f8443dae5f8cc20226404d9e776059d4751c3a78aa",
+    "priorsSha256": "6e4fcffdb28ffc054610da73c6acec7f9e519e42b799edd0ad14ac32aa0a8d94"
+  },
+  "anchor": {
+    "tx": "4rrDDAXUi6powT2onRfmmUhe2dLZWqUW1GzYKniSRsT6QaZCCDbwSm354ogBcPDs4KBi1gTTaSiiwYUb95ZPDAM4",
+    "account": "BHZ5VxCCkPigLjPAGViLXgRquLtB68CK9FyBNP9R1Hva",
+    "anchorer": "GM432sJmbdsrr4nDFKtPVQeoE7Xss6vXLKmS4hz2iYGM",
+    "cluster": "devnet"
+  }
+}

@@ -1,0 +1,21 @@
+market     GxgTAp9D7xCCvvHWTeaqsjev82j4J8VEQs4wkvkdcNae  (committed rules hash 8968ccadef50a3fa…)
+attack     suppress the earliest in-window update, submit only the second (no honest watcher running)
+seen       publish_time 1796490315 (2026-12-05T17:05:15.000Z) price 55.5417 outside window
+seen       publish_time 1796490356 (2026-12-05T17:05:56.000Z) price 55.4784 outside window
+seen       publish_time 1796490396 (2026-12-05T17:06:36.000Z) price 55.5813 outside window
+seen       publish_time 1796490435 (2026-12-05T17:07:15.000Z) price 55.5763 outside window
+seen       publish_time 1796490475 (2026-12-05T17:07:55.000Z) price 55.6359 outside window
+seen       publish_time 1796490515 (2026-12-05T17:08:35.000Z) price 55.5167 outside window
+seen       publish_time 1796490555 (2026-12-05T17:09:15.000Z) price 55.5014 outside window
+seen       publish_time 1796490596 (2026-12-05T17:09:56.000Z) price 55.4167 outside window
+seen       publish_time 1796490621 (2026-12-05T17:10:21.000Z) price 55.4226 outside window
+seen       publish_time 1796490656 (2026-12-05T17:10:56.000Z) price 55.4199 outside window
+seen       publish_time 1796490695 (2026-12-05T17:11:35.000Z) price 55.2517 outside window
+seen       publish_time 1796490735 (2026-12-05T17:12:15.000Z) price 55.2618 in window, #1
+seen       publish_time 1796490775 (2026-12-05T17:12:55.000Z) price 55.2618 in window, #2
+submitted  the SECOND in-window update: https://explorer.solana.com/tx/2k9FB31Z7DyBvwybJpeaMumdE6H5aNB9c5L67p13LhHWaJwSsf5G5EQ1K6NveW7d58x2xuuAv73wgWaDdgje1JnU?cluster=devnet
+seen       publish_time 1796490816 (2026-12-05T17:13:36.000Z) price 55.2517 in window, #3
+seen       publish_time 1796490855 (2026-12-05T17:14:15.000Z) price 55.1988 in window, #4
+finalized  https://explorer.solana.com/tx/3RTx7diiQe9P5zZoiQ4yoQynoV7oDtCL5A4F69uXQVCTsmc3achJTWWNJeeDCghs8qabys4sVY5SC7MkV7zFKDed?cluster=devnet
+result     settled with publish_time 1796490775 price 55.2618; the earliest in-window update was publish_time 1796490735 price 55.2618
+EXPOSED    a later in-window update settled the market because nobody submitted the earliest one

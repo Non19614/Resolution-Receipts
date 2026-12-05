@@ -1,0 +1,31 @@
+market     rt:6VTtK86WBacnYka41zrhAkMx6JFJFWLoUpERAW1A2DN5  (resolution-trust, open)
+title      SOL/USD > $54.76 at 2026-12-16T00:00Z
+risk score 6/100  (low)   method v1
+  wording            0
+  sources            5
+  oracle             8
+  disputeHistory    10
+  settlementDelay    7
+why:
+  [wording] -10 outcome is a numeric comparison against a named feed
+  [sources] +5 single machine source: Pyth feed ef0d8b6f…
+  [oracle] +7 feed last updated 16s before observation (window 120s)
+  [oracle] +1 confidence 4 bps of price vs limit 100 bps
+  [disputeHistory] +10 v1 prior for committed Pyth rule, permissionless on-chain settlement
+  [settlementDelay] +5 v1 prior for committed Pyth rule, permissionless on-chain settlement
+  [settlementDelay] +2 settlement window 120s
+input data used:
+  venue      resolution-trust
+  status     open
+  closes     2026-12-16T00:00:00.000Z   resolves 2026-12-16T00:02:00.000Z
+  oracle     Pyth feed 0xef0d8b6fda2ceba41da15d4095d1da392a0d2f8ed0c6c7bc0f4cfac8c280b56d, window 120s, max confidence 100 bps
+  feed state price 5486765417 conf 2665391 expo -8, published 2026-12-05T15:43:45.000Z
+  observed   2026-12-05T15:44:01.000Z
+  rules      (725 chars)
+    | Resolution Trust rules v1
+    | Question: Will SOL/USD be above $54.76 at 2026-12-16T00:00:00Z?
+    | Resolves YES if and only if a fully verified Pyth price update for feed 0xef0d8b6fda2ceba41da15d4095d1da392a0d2f8ed0c6c7bc0f4cfac8c280b56d (SOL/USD), with publish_time from 1797379200 (2026-12-16T00:00:00Z) to 1797379320 (2026-12-16T00:02:00Z) inclusive, has price strictly greater than 5476 x 10^-2 and a confidence interval no wider than 100 bps of its price. Otherwise it resolves NO.
+    | The first such update submitted to the Resolution Trust program (GVwDtXTzxxj1A9tLPfmkPmMSkjuthXZ4BBxnaDwxTmZP) settles the market. Anyone may submit it. No person can choose or change the outcome, and these rules cannot be edited after commitment.
+inputs     sha256 aa855b9e3b160b77664d36528c7725b03bb3eac6d7d53a405fecfe751f6e4d9b (canonical JSON of the input data above)
+saved      docs/results/scores/rt_6VTtK86WBacnYka41zrhAkMx6JFJFWLoUpERAW1A2DN5/aa855b9e3b160b77664d36528c7725b03bb3eac6d7d53a405fecfe751f6e4d9b.json
+anchored   https://explorer.solana.com/tx/4prkUZ2A59aqhy61kLXTyNspFhSPXHMiVZdzKBD6eyby8x4XZ3nJqppEcAvVUkZZc6REziuUaodd4vyR76YyKNvU?cluster=devnet

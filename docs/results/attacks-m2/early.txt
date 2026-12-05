@@ -1,0 +1,6 @@
+market     4L59Nj3d5Q6eFbAUog2Eh9Wf2ziucGVmuGdk9S3xmqWx  (committed rules hash f1bbcb0acceec3cb…)
+attack     settle before the event using the current (pre-event) Pyth price
+result     REFUSED on-chain
+reason     Program log: AnchorError occurred. Error Code: BeforeWindow. Error Number: 6011. Error Message: Price was published before the settlement window.
+expected   /BeforeWindow/  -> as expected
+tx         https://explorer.solana.com/tx/3BAJZzo2RiBqD5gnkW8bESUeaAAbBd5KfcvVyKX2Act1KiMNAQh2FgsDtVwQa4wF1m4ToMaf7fwyCfTAMpwhfoGs?cluster=devnet

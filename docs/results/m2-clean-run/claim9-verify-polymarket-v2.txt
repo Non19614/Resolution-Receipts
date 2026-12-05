@@ -1,0 +1,12 @@
+$ npm run -s verify -- POLY-3215008
+anchor     https://explorer.solana.com/address/EFVxkfSkSdAArZStiPdYhaL23vLghx6e6NQgDow7zHBS?cluster=devnet  (key jup:POLY-3215008@v2)
+on-chain   score 22, sub-scores [10, 20, 50, 16, 14], method v2, inputs fd8448c4d916cebac8357c5b08488d251ee126ae9fd88a00251ff1195bc15f9b
+PASS  input snapshot for the anchored hash is published
+PASS  snapshot inputs hash to the anchored value
+PASS  anchored method version is a published method  v2 (published: v1, v2)
+PASS  anchor transaction succeeded and wrote this anchor  https://explorer.solana.com/tx/4TCevMYsAG5PqZvdVC1rXwhhnpdFcRxNLuSLun5UNYVrbcKRL7sDAqgVwwB1XR3DjhSSSKAsgqkJnVtRZPdU29Jt?cluster=devnet
+PASS  recomputed score (method v2) equals on-chain score  22 vs 22
+PASS  recomputed sub-scores equal on-chain sub-scores  [10, 20, 50, 16, 14] over 5 sub-scores
+PASS  priors file is the one method v2 is pinned to  6e4fcffdb28ffc05…
+VERIFIED
+exit 0

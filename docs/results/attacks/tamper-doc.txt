@@ -1,0 +1,4 @@
+market     HMzBaAjMHYnxnu3pPVrHkmjgcfjF9YBBSFJFmQCRHkjr  (committed rules hash 1b7ce345ff9932f3…)
+attack     publish an edited rules text after commitment (strike changed in the text only)
+original   sha256 1b7ce345ff9932f32612daeeae8e956a1ed06ebc77209df44876c347d4a203ff  = committed
+tampered   sha256 d75e7be63b4579c6cb873399c6aef273cc557b96f6794b107b7e19a9f78e2c05  != committed -> DETECTED by npm run verify

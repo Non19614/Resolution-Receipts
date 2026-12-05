@@ -1,0 +1,20 @@
+Devnet Pyth SOL/USD push account 7UVimffxr9ow1uXYxsr4LHAcV58mLzhmwaeKvJ1pjLiE, polled every 1.5 s for 150 s on
+5 Dec 2026 (~16:30Z). One line per distinct update seen. Transcribed from the probe's console output: the probe
+itself was a throwaway script that read the account and decoded publish_time (offset 41+32+20),
+prev_publish_time (+28) and posted_slot (+52) of the PriceUpdateV2 body.
+
+publish_time   prev_publish_time   gap_to_prev   posted_slot   seconds_since_last_seen
+1796487475     1796487474          1             529800804     -
+1796487515     1796487514          1             529800970     40
+1796487555     1796487554          1             529801139     40
+1796487595     1796487594          1             529801309     40
+1796487632     1796487631          1             529801464     37
+1796487635     1796487634          1             529801472     3
+
+Readings used by the design:
+- Pushes arrive about every 40 s (one burst after 3 s).
+- prev_publish_time is always publish_time - 1: it points at the previous Pythnet message, not at the previous push.
+  A rule "prev_publish_time < end_ts <= publish_time" ("the first Pythnet message at or after the event")
+  would therefore match a pushed update only when end_ts falls in the one second before a push: about 1 in 40.
+- Fetching that exact message needs Hermes history. Hermes answered HTTP 401 without a key on 5 Dec 2026
+  (hermes.pyth.network and hermes-beta.pyth.network update endpoints); Strike's README reports the same.

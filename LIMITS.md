@@ -1,0 +1,119 @@
+# LIMITS
+
+What Resolution Trust cannot know, what is devnet only, and what is crude, seeded or not built.
+Updated at the end of every milestone.
+
+_Last updated: M2 (real scoring method), 5 Dec 2026._
+
+## 1. What is read live, and what is not
+
+| Source | Read live? | What exactly | Not read |
+|---|---|---|---|
+| **Jupiter Prediction API** (`api.jup.ag/prediction/v1`) | Yes, `GET /markets/{id}` per score | `provider`, `title`, `status`, `closeTime`, `resolveAt`, `conditionId`, `rulesPrimary` + `rulesSecondary` | The event-level `closeCondition` and `rulesPdf`, and prices (not used in the score) |
+| └ Polymarket-sourced markets | Yes, via Jupiter only | The default event listing is **100% Polymarket**: 46,527 markets across the first 2,100 events scanned on 5 Dec 2026 | UMA proposals, votes or on-chain disputes |
+| └ Kalshi-sourced markets | Yes, via Jupiter only | Only listed with `provider=kalshi`. Scored live: `OAIAGI-29`, `KXVENEZUELALEADER-26DEC31-NMAD`, `KXTRUMPPARDONS-29JAN21-ETRU` | Kalshi's own API and the **full rulebook PDF**: we score the rules summary only |
+| **Polymarket Gamma API** (`gamma-api.polymarket.com`) | Yes, **per Polymarket score**: `GET /markets?condition_ids=…` | This market's own UMA status history (`umaResolutionStatuses`) | Votes, voters, stakes |
+| **Polymarket Gamma API**, collected once on 5 Dec 2026 | **No, a committed snapshot** | 55,200 closed markets (up to 100 per end-date day), `data/polymarket-closed.jsonl.gz`, the source of the v2 venue figures | Anything after 5 Dec 2026 |
+| **Pyth** SOL/USD push account on devnet | Yes | Price, confidence, exponent, publish time, feed id, for our own markets' oracle checks and settlement | Any other feed (the BTC/USD account is used only as an attack input) |
+| **Pyth Hermes / Benchmarks** | **No: HTTP 401 without a key** on 5 Dec 2026 | Nothing. This is why settlement cannot fetch the exact first Pyth message after an event (§6) | Everything |
+| **PREDICT pm-AMM** on devnet | Yes | Market reserves, price, end time, resolved flag and winning side | pm-AMM mainnet |
+| Kalshi dispute or settlement-time data | **No** | None exists that we could source | All of it. See §2 |
+
+Not built: a live market list (`npm run markets -- --live`, claim 4) comes in M4.
+
+## 2. Which scoring figures are sourced, and which are not
+
+**Method v2 (current)** sources what it can and **excludes** what it cannot, instead of guessing:
+
+| Venue | disputeHistory | settlementDelay |
+|---|---|---|
+| `polymarket` | **Sourced:** 0.78% of 53,770 UMA-resolved markets were disputed (95% interval 0.71%–0.86%), plus this market's own history | **Sourced:** p90 31.7 h (median 3.1 h), `closedTime` minus `endDate` |
+| `kalshi` | **n/a, excluded.** Kalshi publishes no dispute record we could source | **n/a, excluded.** The only public settled-market listing is dominated by very short contracts, so no unbiased sample exists |
+| `resolution-trust` | **n/a, excluded.** No dispute mechanism and no history | Derived from the mechanism (window + finalize delay), not a statistic |
+| any other venue | **n/a, excluded** | **n/a, excluded** |
+
+An excluded sub-score is shown as `n/a` with its reason, and the remaining weights are renormalized. A Kalshi score is
+therefore the mean of **3** sub-scores, a Polymarket score the mean of 5. **Scores of different venues are not directly
+comparable**, because they average different sub-scores. The limits of the Polymarket figures themselves are in
+`docs/method.md` §9: the data is a non-random sample (first 100 markets per day), monthly dispute counts range from 5 to
+85 so disputes cluster and the interval understates the uncertainty, "delay" mixes event duration with oracle time, and
+the same venue-level rate applies to every Polymarket market.
+
+**Conventions are not measurements.** The numbers that turn those figures into risk points (`DISPUTE_RATE_FOR_MAX_RISK =
+5%`, `DELAY_HOURS_FOR_MAX_RISK = 168`, 80 points for a market already disputed once, the oracle thresholds, the phrase
+points, equal weights, band cut-offs 34 and 67) are choices, listed in `docs/method.md` §7a. Nothing justifies their exact
+values yet. M3 tests whether the scores they produce separate disputed from clean markets.
+
+**Method v1 (frozen)** uses fixed, **unsourced** per-venue numbers (Polymarket 60/45, Kalshi 30/30, resolution-trust
+10/5, unknown 70/50) and always produces a number. It stays only so the anchors made with it keep recomputing.
+
+## 3. Everything else that is crude (method v2)
+
+- **Keyword lists and weights** for wording and sources were hand-picked, not fitted. Each phrase has a stated reason, but
+  some will misfire (e.g. "officially", "announces" appear in plain, unambiguous rules).
+- **The sources sub-score counts URL hosts.** It does not fetch them, so a dead link or a non-authoritative site is not
+  detected. The primary-authority list is by top-level domain (`.gov`, `.mil`, `.int`, `.edu`) and the machine-host list has
+  two entries (`chain.link`, `pyth.network`).
+- **The oracle sub-score for markets without an on-chain oracle** is a flat 50, lowered for a named machine source and a
+  stated clock time.
+- **Kalshi scores see the rules summary only**, not the rulebook that actually governs settlement.
+- **No validation.** There is no measured detection rate, false-alarm rate or baseline until M3. A score is not a probability.
+- **Method history.** v1 changed once during M1 without a version bump (two snapshots kept in
+  `docs/results/scores-superseded/`). v1 is now pinned by hash and from M2 on any change gets a new version.
+
+## 4. What is seeded by us, and what is test money
+
+- **All demo-market liquidity and trades come from the builder wallet** `GM432sJmbdsrr4nDFKtPVQeoE7Xss6vXLKmS4hz2iYGM`:
+  liquidity of 10–50 mUSDC per market, **four seeded trades on `6VTtK86W…`** (legacy, YES 50.00% to 54.35%,
+  `docs/results/m1-followup/seed-trades.txt`) and **three on `At9vQNAe…`** (current, YES 50.00% to 54.61%,
+  `docs/results/m2/demo/seed-trades.txt`). **This is not organic volume or real price discovery.**
+- **mUSDC** is the pm-AMM devnet mock USDC from its hackathon faucet. Devnet SOL has no value.
+- **Nothing is mocked in the data path.** Market data comes from Jupiter and Polymarket, prices from Pyth's devnet feed, and
+  pricing from the real pm-AMM program. The only simulated case is the "wrong outcome recorded" mismatch, tested in unit tests
+  because the program gives no way to record one (the on-chain flag is M5).
+
+## 5. Score anchoring
+
+- An anchor proves that **this wallet published this score for these exact inputs at this slot**. It does not prove the inputs
+  were true. The input snapshot is published in `docs/results/scores/` so anyone can recompute it.
+- **v1 anchors live at `subject`, v2 anchors at `subject@v2`**, so a newer method adds an anchor beside the old one and never
+  overwrites it. Within one method, an anchorer's anchor is overwritten when it re-scores; the `ScoreAnchored` event log keeps
+  the history. `verify` checks the latest method that has an anchor (override with `--method 1`).
+- **Live runs differ over time** because the inputs change: feed state, observation time, rules edits and UMA history on the
+  venue. The guarantee is per snapshot: **the same snapshot always gives the same score** (claim 3).
+- **v2 sub-scores can be `n/a`**, stored on-chain as 65535. Any other value above 100 is refused.
+
+## 6. Markets created through Resolution Trust (devnet only)
+
+- **Devnet only.** Neither the Resolution Trust program nor the pm-AMM program is audited.
+- **One rule type:** a Pyth feed strictly above a strike at a time. Only SOL/USD has a known push account in the CLI.
+- **Two settlement rules exist, by when the market was created:**
+  - **Markets created before M2 (legacy, 7 of them):** the first valid in-window update submitted wins, so the settler can
+    choose among the in-window prices. Their committed rules text says so, and they keep that rule.
+  - **Markets created from M2 on:** the update with the **earliest `publish_time`** wins; later ones are refused; finalization
+    opens 60 s after the window. This removes free choice among in-window prices, **but only if some honest party submits the
+    earliest update.** If nobody does, whoever submits a later one wins. This was demonstrated on devnet
+    (`docs/attacks.md` §F). The `market resolve` command is such a watcher, and a guarantee that does not need one needs Pyth's
+    Hermes history (401 without a key).
+- **The feed is sparse.** The devnet push feed updates about every 40 s, and the push account holds only the latest update.
+  A watcher must therefore look at least every ~40 s through the window. The window thresholds in the oracle checks are based
+  on this measurement (`docs/results/m2/pyth-push-cadence.txt`).
+- **If nobody settles inside the window, the market cannot settle** (no void path yet). This has already happened for real:
+  `9Nnv4H2o…` (ended 15:41Z) and `2SLQSugh…` (ended 15:52Z), both created on 5 Dec by the owner from another terminal
+  (confirmed, authorized), were never settled and now cannot be settled by the push-account method. They stay as live
+  evidence of the gap. The open legacy demo market `6VTtK86W…` (ends 16 Dec 00:00Z, 120 s window) and the open current demo
+  market `At9vQNAe…` (same end time) each need someone to run `market -- resolve` at that time.
+- **The mismatch check is off-chain** (`market -- resolve` in the CLI). The on-chain mismatch flag is M5.
+- **pm-AMM fee share.** Half of each swap fee goes to the program's PDA, which has no withdraw instruction.
+- **Program upgrade authority is still the deployer's key, and it was used once in M2** to deploy the evidence flow
+  (upgrade tx `6Q3jKrKg…`, slot 529809024; account extended by 50,000 bytes). The upgrade kept every legacy account layout
+  and the legacy settlement path, and the legacy check re-verified every pre-M2 anchor and market
+  (`docs/results/m2/legacy-check/`). It shows what an upgrade can do. Freezing the authority is M5.
+
+## 7. Not built yet (by milestone)
+
+- Validation set, baseline and headline number: M3.
+- Hosted web app, live market list, Solflare connect and judge URL: M4.
+- On-chain mismatch flag, void path for markets nobody settles, frozen upgrade authority: M5.
+- CI: M6.
+- README framing, cited sources and demo video: M7.

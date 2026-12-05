@@ -1,0 +1,10 @@
+$ RT_WALLET=/nonexistent npm run verify -- 2SLQSughuMmDMXmvrsL5ogczJ7WcMWgr7fEkn7biExMi
+note  no score anchored for rt:2SLQSughuMmDMXmvrsL5ogczJ7WcMWgr7fEkn7biExMi (tried rt:2SLQSughuMmDMXmvrsL5ogczJ7WcMWgr7fEkn7biExMi@v2, rt:2SLQSughuMmDMXmvrsL5ogczJ7WcMWgr7fEkn7biExMi) by GM432sJmbdsrr4nDFKtPVQeoE7Xss6vXLKmS4hz2iYGM; checking the committed rules only
+PASS  rules document hashes to the committed rules hash
+PASS  sources document hashes to the committed sources hash
+rules      version 1 (legacy: first valid in-window update submitted wins)
+PASS  rules text rebuilt from the enforced on-chain rule matches the committed hash
+PASS  sources rebuilt from the enforced on-chain rule match the committed hash
+PASS  rules were committed before the event  650s before
+VERIFIED
+exit 0

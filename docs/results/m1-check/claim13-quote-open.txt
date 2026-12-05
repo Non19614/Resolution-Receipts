@@ -1,0 +1,4 @@
+market         SOL/USD > $54.76 at 2026-12-16T00:00Z
+pm-AMM price   YES 50.00%   NO 50.00%   (live)
+resolution risk 7/100 (low)  wording 0 · sources 5 · oracle 13 · disputeHistory 10 · settlementDelay 7
+saved          docs/results/quotes/6VTtK86WBacnYka41zrhAkMx6JFJFWLoUpERAW1A2DN5.json

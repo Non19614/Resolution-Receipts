@@ -1,0 +1,6 @@
+market     9Nnv4H2oWEWRQPKtVhmXhddy4VHm1jTSJhC4oxBxV6jJ  (committed rules hash 7e9fa4dc72101188…)
+attack     legacy resolve on a market whose window passed with nobody settling (evidence check passes, the rule then refuses)
+result     REFUSED on-chain
+reason     Program log: AnchorError occurred. Error Code: AfterWindow. Error Number: 6012. Error Message: Price was published after the settlement window.
+expected   /AfterWindow/  -> as expected
+tx         https://explorer.solana.com/tx/4GopC3nkFhMM62jZkaxPGvFjwjyUXHp3op3Wu5eVDrXw1wWTYY5aB65GU85KuKFzdDArckJ7W2c1gxvVve4FekCo?cluster=devnet

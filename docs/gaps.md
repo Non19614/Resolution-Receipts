@@ -1,0 +1,69 @@
+# Self-review after each milestone
+
+Per AGENTS.md: after each milestone, attack your own work and list the gaps.
+
+## M1: thin end-to-end slice (5 Dec 2026)
+
+### Found and fixed during M1
+
+| # | Attack or check | What happened | Fix |
+|---|---|---|---|
+| 1 | Commit a rules text that says one thing while the enforced rule says another | `verify` only re-hashed the published rules document, so a mismatched document and on-chain rule would both "pass" | `verify` now rebuilds the rules and sources documents from the **on-chain enforced parameters** and requires them to hash to the committed values. It also checks the commitment was made before the event |
+| 2 | Trade on a market whose pm-AMM authority is our PDA | pm-AMM requires the authority's mUSDC account for its fee share. Without it, **every swap fails** | `create` adds an idempotent associated token account for the PDA. A 2 mUSDC YES buy was then confirmed on devnet |
+| 3 | Score our own market | The date regex missed ISO datetimes (`2026-12-05T15:31:00Z`), so it wrongly added +20 wording risk | Regex fixed, with a regression test |
+| 4 | Score "The resolution source will be a consensus of credible reporting" | The scorer gave a −10 credit for naming a "resolution source" | The credit is withheld for crowd-judgement sourcing, which now adds +20. Test added |
+
+### Found by checking each claim against JUDGES.md, and fixed
+
+| # | Claim | Gap | Fix |
+|---|---|---|---|
+| 5 | all | Every command crashed without our wallet file, so a judge could not run even the read-only checks | Read-only provider when no wallet. `score` skips anchoring. `verify` falls back to the published anchorer |
+| 6 | 2 | `score` printed only the inputs' hash, not the input data used | Prints venue, status, times, oracle state, observation time and the full rules text |
+| 7 | 9 | `verify` did not show the anchor tx (the evidence) | Prints it, after checking on-chain that it succeeded and wrote this anchor account |
+| 8 | 11 | On a re-run, `resolve` did not show the resolve tx | Finds the settlement tx on-chain from the record's history |
+| 9 | 13 | `quote` printed `n/a` once a market ended; no open market existed for judges | Prints the settled payout or "awaiting settlement". Open demo market until 16 Dec 2026 |
+
+### Open gaps (tracked) — as of M1; the current list is under "M2" below
+
+| Gap | Risk | Where it gets fixed |
+|---|---|---|
+| The settler can choose any fully verified update inside the window (120 s, several prices) | The outcome can be gamed near the strike | M6 adversarial pass (e.g. first update at or after `end_ts` only, via posted Hermes update) |
+| If nobody settles inside the window, the push account cannot prove an in-window price | The market cannot settle, with no void path. **Observed:** `9Nnv4H2o…` and `2SLQSugh…` (created 5 Dec by the owner from another terminal) are stuck unsettled and are kept on purpose as examples | M5 (historical posted update or void after timeout) |
+| No on-chain mismatch flag; the M1 check is off-chain in the CLI | Relies on someone running the CLI | M5 |
+| Program upgrade authority is the deployer | An upgrade could change behaviour | M5 (freeze or hand over), stated in LIMITS |
+| Scorer priors are placeholders and not validated | The score may be opinion, not evidence | M2 method, M3 validation and baseline |
+| Score anchors keyed per anchorer; anyone can anchor anything | A judge must check *whose* anchor they read | Documented. `verify --anchorer` |
+| PDA fee share of swaps cannot be withdrawn | Fees stuck (devnet mUSDC) | Later; stated in LIMITS |
+| Authority PDA funding: 0.03 SOL per create, leftover stays in PDA | Small SOL leak per create | Compute exact rent in M5 |
+| The open demo market `6VTtK86W…` ends 16 Dec 00:00Z with a 120 s window | Someone must run `market -- resolve` then, or it cannot settle (see the push-account gap) | Run the resolver from a scheduled job before 16 Dec, or fix the settlement gap in M5 |
+
+## M2: real scoring method (5 Dec 2026)
+
+### Found and fixed during M2
+
+| # | What | Gap | Fix |
+|---|---|---|---|
+| 10 | Planned settlement rule | I planned "accept only an update with `prev_publish_time < end_ts ≤ publish_time`" (the first Pyth message after the event). Measuring the push account showed ~40 s between pushes and `prev_publish_time = publish_time − 1`, so that rule matches 1 second in 40 and nearly every market would never settle. Hermes, which could serve that exact message, answers 401 without a key | Replaced by **earliest wins** among submitted in-window updates (`submit_evidence` + `finalize`). Evidence: `docs/results/m2/pyth-push-cadence.txt`, `docs/attacks.md` §E and §H |
+| 11 | Anchors | Anchoring a v2 score for a subject would have **overwritten its v1 anchor** (anchors are keyed by wallet and subject), breaking "existing anchors stay verifiable" | v2+ anchors are keyed `subject@v2`; v1 anchors keep the bare subject. Verified side by side: `jup:POLY-3215008` v1 = 38 and v2 = 22 |
+| 12 | Legacy markets and the upgrade | Adding the evidence account to the program could have broken or silently changed the rule of the 7 existing markets | The evidence PDA must be absent (system-owned, empty) for the legacy `resolve` to run, so legacy markets keep the legacy path and new markets cannot use it. All pre-M2 anchors and markets re-verified (`docs/results/m2/legacy-check/`) |
+| 13 | v1 immutability | v1 had already changed once without a version bump (M1) | v1 moved to `src/scoring/v1.ts`, pinned by sha256 in `test/frozen-v1.test.ts`; every v1 snapshot is re-checked on each test run |
+| 14 | My own test expectations | A v1 test used expected numbers I had not derived | Re-derived by hand from the v1 rules (56 = (50+90+35+60+45)/5), then compared with the code |
+| 15 | `quote` | Printed `disputeHistory null` for an n/a sub-score | Prints `n/a` |
+| 16 | A transient network error | `fetch failed` stopped one `update-rules` attack before it reached the chain | Rerun; not counted as a result |
+
+### Open gaps after M2
+
+| Gap | Risk | Where it gets fixed |
+|---|---|---|
+| **Earliest wins needs one honest watcher.** If nobody submits the first in-window update, whoever submits a later one wins. **Demonstrated** (`docs/attacks.md` §F1) | A settler can still influence the outcome when nobody is watching | A guarantee without a watcher needs Pyth Hermes history (401 without a key). With a key the exact "first message at or after the event" rule can be added |
+| If nobody submits any in-window update, the market cannot settle (`9Nnv4H2o…`, `2SLQSugh…` are real examples). No void path | Funds in the market are stuck | M5 (void or fallback after a timeout) |
+| 7 legacy markets keep "first valid update submitted wins" | The settler can pick among in-window prices on those | By design: their committed rules say so, and a rule must not change after commitment |
+| Method v2 conventions (5% = max dispute risk, 168 h = max delay risk, 80 for a disputed market, thresholds, weights) are not measured | The score may not separate disputed from clean markets | M3 validation and baseline |
+| Polymarket figures come from a non-random sample, and disputes cluster | The rate is uncertain by more than its interval | Stated in `docs/method.md` §9. A fuller sample would need the UMA contract events directly |
+| Kalshi sub-scores for dispute and delay are n/a | A Kalshi total averages 3 sub-scores, so it is not comparable with a Polymarket total | Stated in LIMITS. No Kalshi dispute record found |
+| Golden vectors: 21 derived by hand, **4 recorded** (expected = what the code produced) | The 4 recorded vectors would also pass if the scorer had a bug at capture time | Labelled in each file; the derived vectors are the independent check |
+| On-chain mismatch flag is still off-chain (CLI) | Relies on someone running the CLI | M5 |
+| Program upgrade authority is still the deployer and was used in M2 | An upgrade could change behaviour | M5 (freeze), stated in LIMITS §6 |
+| PDA fee share of swaps cannot be withdrawn | Fees stuck (devnet mUSDC) | Later; stated in LIMITS |
+| Authority PDA funding: 0.03 SOL per create, leftover stays in PDA | Small SOL leak per create | M5: compute exact rent |
+| The open demo markets `6VTtK86W…` (legacy) and `At9vQNAe…` end 16 Dec 00:00Z, 120 s window | Each needs a watcher at that time, or it is stuck | Schedule a resolver, or M5 void path |

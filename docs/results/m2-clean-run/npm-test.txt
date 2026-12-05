@@ -1,0 +1,141 @@
+$ npm test
+
+> resolution-trust@0.1.0 test
+> tsx --test test/*.test.ts && cargo test -q -p resolution_trust
+
+TAP version 13
+# Subtest: canonical JSON ignores key order and undefined
+ok 1 - canonical JSON ignores key order and undefined
+  ---
+  duration_ms: 0.406334
+  ...
+# Subtest: rules and sources hashes are stable for the same parameters, and differ per version
+ok 2 - rules and sources hashes are stable for the same parameters, and differ per version
+  ---
+  duration_ms: 1.840708
+  ...
+# Subtest: every market created before M2 still matches its committed rules hash under the frozen v1 text
+ok 3 - every market created before M2 still matches its committed rules hash under the frozen v1 text
+  ---
+  duration_ms: 3.617417
+  ...
+# Subtest: strike formatting
+ok 4 - strike formatting
+  ---
+  duration_ms: 0.088625
+  ...
+# Subtest: TS rule mirror matches the program's cases
+ok 5 - TS rule mirror matches the program's cases
+  ---
+  duration_ms: 0.475333
+  ...
+# Subtest: Pyth decoder reads a fully verified update and refuses partial ones
+ok 6 - Pyth decoder reads a fully verified update and refuses partial ones
+  ---
+  duration_ms: 0.505459
+  ...
+# Subtest: Pyth receiver constant
+ok 7 - Pyth receiver constant
+  ---
+  duration_ms: 0.137666
+  ...
+# Subtest: every published snapshot, of every method version, recomputes to its stored score, twice, offline
+ok 8 - every published snapshot, of every method version, recomputes to its stored score, twice, offline
+  ---
+  duration_ms: 6.204625
+  ...
+# Subtest: settlement check flags a wrong outcome anywhere it could appear
+ok 9 - settlement check flags a wrong outcome anywhere it could appear
+  ---
+  duration_ms: 0.132583
+  ...
+# Subtest: src/scoring/v1.ts is byte-for-byte the frozen file
+ok 10 - src/scoring/v1.ts is byte-for-byte the frozen file
+  ---
+  duration_ms: 0.652458
+  ...
+# Subtest: every published v1 snapshot still recomputes to its stored score and sub-scores
+ok 11 - every published v1 snapshot still recomputes to its stored score and sub-scores
+  ---
+  duration_ms: 9.391542
+  ...
+# Subtest: v1 behaviour is unchanged on the cases it was built for
+ok 12 - v1 behaviour is unchanged on the cases it was built for
+  ---
+  duration_ms: 0.399541
+  ...
+# Subtest: golden vectors: at least 20, derived and recorded, each reproduced exactly
+ok 13 - golden vectors: at least 20, derived and recorded, each reproduced exactly
+  ---
+  duration_ms: 5.241625
+  ...
+# Subtest: priors: the pinned hash, and every figure re-derived from the committed raw data
+ok 14 - priors: the pinned hash, and every figure re-derived from the committed raw data
+  ---
+  duration_ms: 90.484042
+  ...
+# Subtest: oracle checks flag stale, wide-confidence and wrong-feed reads, with exact boundaries
+ok 15 - oracle checks flag stale, wide-confidence and wrong-feed reads, with exact boundaries
+  ---
+  duration_ms: 0.246833
+  ...
+# Subtest: unavailable sub-scores are excluded and the weights renormalized over those that remain
+ok 16 - unavailable sub-scores are excluded and the weights renormalized over those that remain
+  ---
+  duration_ms: 0.386333
+  ...
+# Subtest: sub-scores round-trip through the on-chain encoding (null <-> 65535)
+ok 17 - sub-scores round-trip through the on-chain encoding (null <-> 65535)
+  ---
+  duration_ms: 0.13425
+  ...
+# Subtest: dates are recognised in common written forms; vague year-only phrases are not dates
+ok 18 - dates are recognised in common written forms; vague year-only phrases are not dates
+  ---
+  duration_ms: 0.056834
+  ...
+# Subtest: hosts: URLs are parsed and de-duplicated, trailing punctuation dropped
+ok 19 - hosts: URLs are parsed and de-duplicated, trailing punctuation dropped
+  ---
+  duration_ms: 0.101333
+  ...
+# Subtest: scoring is deterministic: 100 runs, key order and JSON round-trips never change a byte
+ok 20 - scoring is deterministic: 100 runs, key order and JSON round-trips never change a byte
+  ---
+  duration_ms: 2.294875
+  ...
+# Subtest: live runs can differ: changed inputs give a different inputs hash, never a silent score change
+ok 21 - live runs can differ: changed inputs give a different inputs hash, never a silent score change
+  ---
+  duration_ms: 0.219083
+  ...
+# Subtest: missing data: scoring refuses instead of producing a confident-looking number
+ok 22 - missing data: scoring refuses instead of producing a confident-looking number
+  ---
+  duration_ms: 0.354292
+  ...
+# Subtest: the dispatcher refuses unknown method versions and keeps v1 and v2 apart
+ok 23 - the dispatcher refuses unknown method versions and keeps v1 and v2 apart
+  ---
+  duration_ms: 0.908333
+  ...
+1..23
+# tests 23
+# suites 0
+# pass 23
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 297.073916
+
+running 12 tests
+............
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+exit 0

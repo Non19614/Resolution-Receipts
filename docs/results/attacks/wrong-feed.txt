@@ -1,0 +1,6 @@
+market     HMzBaAjMHYnxnu3pPVrHkmjgcfjF9YBBSFJFmQCRHkjr  (committed rules hash 1b7ce345ff9932f3…)
+attack     resolve with a genuine, fully verified Pyth BTC/USD update
+result     REFUSED on-chain
+reason     Program log: AnchorError occurred. Error Code: WrongFeed. Error Number: 6010. Error Message: Pyth feed does not match the committed feed.
+expected   /WrongFeed/  -> as expected
+tx         https://explorer.solana.com/tx/kvuX5QBJR3ypa5kdo44ATV2F9Qe8sR6vo3jEyXwcsr8o7h7NyNoS7PrhtAnZXn1m2KUCKubbJiPwyBZ5Jdngg4w?cluster=devnet

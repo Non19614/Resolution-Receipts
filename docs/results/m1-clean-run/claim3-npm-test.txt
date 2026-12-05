@@ -1,0 +1,96 @@
+$ npm test
+
+> resolution-trust@0.1.0 test
+> tsx --test test/*.test.ts && cargo test -q -p resolution_trust
+
+TAP version 13
+# Subtest: canonical JSON ignores key order and undefined
+ok 1 - canonical JSON ignores key order and undefined
+  ---
+  duration_ms: 0.377375
+  ...
+# Subtest: rules and sources hashes are stable for the same parameters
+ok 2 - rules and sources hashes are stable for the same parameters
+  ---
+  duration_ms: 1.819083
+  ...
+# Subtest: strike formatting
+ok 3 - strike formatting
+  ---
+  duration_ms: 0.091375
+  ...
+# Subtest: TS rule mirror matches the program's cases
+ok 4 - TS rule mirror matches the program's cases
+  ---
+  duration_ms: 0.521542
+  ...
+# Subtest: Pyth decoder reads a fully verified update and refuses partial ones
+ok 5 - Pyth decoder reads a fully verified update and refuses partial ones
+  ---
+  duration_ms: 0.489583
+  ...
+# Subtest: Pyth receiver constant
+ok 6 - Pyth receiver constant
+  ---
+  duration_ms: 0.119667
+  ...
+# Subtest: scorer is deterministic and hashes its exact inputs
+ok 7 - scorer is deterministic and hashes its exact inputs
+  ---
+  duration_ms: 1.670042
+  ...
+# Subtest: scorer: vague sourcing scores worse than a committed Pyth rule
+ok 8 - scorer: vague sourcing scores worse than a committed Pyth rule
+  ---
+  duration_ms: 0.32225
+  ...
+# Subtest: every published snapshot recomputes to its stored score, twice, offline
+ok 9 - every published snapshot recomputes to its stored score, twice, offline
+  ---
+  duration_ms: 6.677833
+  ...
+# Subtest: same snapshot, 100 runs, one result (including key order and JSON round-trips)
+ok 10 - same snapshot, 100 runs, one result (including key order and JSON round-trips)
+  ---
+  duration_ms: 1.92825
+  ...
+# Subtest: live runs may differ: changed data gives a different inputs hash, never a silent score change
+ok 11 - live runs may differ: changed data gives a different inputs hash, never a silent score change
+  ---
+  duration_ms: 0.13375
+  ...
+# Subtest: venue prior and market-specific parts add up to the unrounded total
+ok 12 - venue prior and market-specific parts add up to the unrounded total
+  ---
+  duration_ms: 0.214416
+  ...
+# Subtest: missing data: scoring refuses instead of producing a confident-looking number
+ok 13 - missing data: scoring refuses instead of producing a confident-looking number
+  ---
+  duration_ms: 0.300875
+  ...
+# Subtest: settlement check flags a wrong outcome anywhere it could appear
+ok 14 - settlement check flags a wrong outcome anywhere it could appear
+  ---
+  duration_ms: 0.138166
+  ...
+1..14
+# tests 14
+# suites 0
+# pass 14
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 191.061167
+
+running 8 tests
+........
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+exit 0

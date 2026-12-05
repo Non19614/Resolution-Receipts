@@ -1,0 +1,6 @@
+market     4L59Nj3d5Q6eFbAUog2Eh9Wf2ziucGVmuGdk9S3xmqWx  (committed rules hash f1bbcb0acceec3cb…)
+attack     finalize before the window and the finalize delay have passed
+result     REFUSED on-chain
+reason     Program log: AnchorError thrown in programs/resolution_trust/src/lib.rs:303. Error Code: TooEarlyToFinalize. Error Number: 6018. Error Message: Too early to finalize: the settlement window and the finalize delay have not passed.
+expected   /NoEvidence|TooEarlyToFinalize/  -> as expected
+tx         https://explorer.solana.com/tx/5rZv9bEqV3FEBFoghaPnVrELEkygrz6K3cXyxto14PvvFzk3FTKMhVoFEY3EhQ9yAiQ6njs6o2VnaonAjn5kJoZt?cluster=devnet

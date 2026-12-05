@@ -1,0 +1,6 @@
+$ RT_WALLET=/nonexistent npm run quote -- 6VTtK86WBacnYka41zrhAkMx6JFJFWLoUpERAW1A2DN5
+market         SOL/USD > $54.76 at 2026-12-16T00:00Z
+pm-AMM price   YES 54.35%   NO 45.65%   (live; opened YES 50.00%, +4.35 pts after 4 on-chain swaps)
+resolution risk 8/100 (low)  wording 0 · sources 5 · oracle 20 · disputeHistory 10 · settlementDelay 7
+saved          docs/results/quotes/6VTtK86WBacnYka41zrhAkMx6JFJFWLoUpERAW1A2DN5.json
+exit 0

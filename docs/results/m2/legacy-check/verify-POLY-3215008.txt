@@ -1,0 +1,11 @@
+$ RT_WALLET=/nonexistent npm run verify -- POLY-3215008
+anchor     https://explorer.solana.com/address/4HdqshPSJWSD7e1Ky9pv3Mfs4Z7zSiYSobuiw3nZVGmx?cluster=devnet  (key jup:POLY-3215008)
+on-chain   score 38, sub-scores [18, 20, 50, 60, 40], method v1, inputs 84775449ea10e20a90cffb55e3a3c5e45f3e3ba70b401d2104dbca11e073bea5
+PASS  input snapshot for the anchored hash is published
+PASS  snapshot inputs hash to the anchored value
+PASS  anchored method version is a published method  v1 (published: v1, v2)
+PASS  anchor transaction succeeded and wrote this anchor  https://explorer.solana.com/tx/474syvvqwQPmagCqEx6RCFR7dgjPTUZhKdqTgVGAXvtwhdp9Lo3RcS2J7Qm4XCJaetKowmoXUoi3Rw1xDzUDS4po?cluster=devnet
+PASS  recomputed score (method v1) equals on-chain score  38 vs 38
+PASS  recomputed sub-scores equal on-chain sub-scores  [18, 20, 50, 60, 40] over 5 sub-scores
+VERIFIED
+exit 0

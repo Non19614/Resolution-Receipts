@@ -1,0 +1,40 @@
+{
+  "pmMarket": "HMzBaAjMHYnxnu3pPVrHkmjgcfjF9YBBSFJFmQCRHkjr",
+  "record": "99Q5C5kRjC63u3eh8MfpwqnmUSUu4ffajTmvqhDbAmQH",
+  "marketId": "5587569230729",
+  "name": "SOL/USD > $54.09 at 2026-12-05T16:07Z",
+  "rule": {
+    "feedId": "ef0d8b6fda2ceba41da15d4095d1da392a0d2f8ed0c6c7bc0f4cfac8c280b56d",
+    "feedName": "SOL/USD",
+    "strike": "5409",
+    "strikeExpo": -2,
+    "endTs": 1796486820,
+    "windowSecs": 300,
+    "maxConfBps": 100
+  },
+  "rulesText": "Resolution Trust rules v1\nQuestion: Will SOL/USD be above $54.09 at 2026-12-05T16:07:00Z?\nResolves YES if and only if a fully verified Pyth price update for feed 0xef0d8b6fda2ceba41da15d4095d1da392a0d2f8ed0c6c7bc0f4cfac8c280b56d (SOL/USD), with publish_time from 1796486820 (2026-12-05T16:07:00Z) to 1796487120 (2026-12-05T16:12:00Z) inclusive, has price strictly greater than 5409 x 10^-2 and a confidence interval no wider than 100 bps of its price. Otherwise it resolves NO.\nThe first such update submitted to the Resolution Trust program (GVwDtXTzxxj1A9tLPfmkPmMSkjuthXZ4BBxnaDwxTmZP) settles the market. Anyone may submit it. No person can choose or change the outcome, and these rules cannot be edited after commitment.",
+  "sources": {
+    "version": 1,
+    "sources": [
+      {
+        "kind": "pyth-price-feed",
+        "feedId": "0xef0d8b6fda2ceba41da15d4095d1da392a0d2f8ed0c6c7bc0f4cfac8c280b56d",
+        "feedName": "SOL/USD",
+        "receiverProgram": "rec5EKMGg6MxZYaMdyBfgwp4d5rB9T1VQH5pJv5LtFJ",
+        "pushAccount": "7UVimffxr9ow1uXYxsr4LHAcV58mLzhmwaeKvJ1pjLiE",
+        "verification": "full"
+      }
+    ],
+    "settlementProgram": "GVwDtXTzxxj1A9tLPfmkPmMSkjuthXZ4BBxnaDwxTmZP",
+    "marketProgram": "GV1FMGHRYBjQLaghE5fnGuYCuCcpdt3GD5xEX3TwN16y"
+  },
+  "rulesHash": "1b7ce345ff9932f32612daeeae8e956a1ed06ebc77209df44876c347d4a203ff",
+  "sourcesHash": "627e0f58396d90f842808daffe1563153170cfa2be9c06916fc6ed302e76b39b",
+  "initialPriceBps": 5000,
+  "depositUsdc": 10,
+  "txs": {
+    "create": "4j8VQkd8JtiRzXf4KFssWqGEMyxq1Dh4Yd1xduJSpXnAH6AJCSW3EPLxm14D65h4ZNzjLc74vcSRYDoXKPngQD3u",
+    "deposit": "374Akw7quPk9FACxGEhwhagPUXUyJgiEJJ1iVB7LdNM6EWKVaGvh1yYiLADTitR4kZvFdPenTYp52ajCSnPS2CUa",
+    "resolve": "3NpVf2U66JrAd3L54QD4GMwJciCuRw5KZALwrEm9VeA5rLHoQsDiMAykcSzWbA43uyjMNeCe1M9hvNsHRZaszoNZ"
+  }
+}

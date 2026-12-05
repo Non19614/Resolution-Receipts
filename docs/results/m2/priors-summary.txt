@@ -1,0 +1,37 @@
+{
+  "disputeRate": 0.00783,
+  "umaResolved": 53770,
+  "disputed": 421,
+  "wilson95": [
+    0.007119,
+    0.008611
+  ],
+  "delayHoursP50": 3.115833,
+  "delayHoursP90": 31.650556,
+  "delayN": 53769,
+  "window": {
+    "from": "2025-06-01",
+    "to": "2026-12-01",
+    "days": 533
+  }
+}
+rows 55200, days 547, included days 533, recorded-share cutoff 2026-12-01
+2025-06 rows=3000 recorded=2777 disputed=26
+2025-07 rows=3100 recorded=3038 disputed=37
+2025-08 rows=3096 recorded=3027 disputed=31
+2025-09 rows=2985 recorded=2940 disputed=28
+2025-10 rows=3119 recorded=3119 disputed=24
+2025-11 rows=2988 recorded=2988 disputed=18
+2025-12 rows=3112 recorded=3102 disputed=19
+2026-01 rows=3067 recorded=3066 disputed=5
+2026-02 rows=2813 recorded=2809 disputed=14
+2026-03 rows=3113 recorded=3113 disputed=20
+2026-04 rows=3003 recorded=3003 disputed=34
+2026-05 rows=3098 recorded=3098 disputed=14
+2026-06 rows=2976 recorded=2969 disputed=52
+2026-07 rows=3119 recorded=3118 disputed=5
+2026-08 rows=3085 recorded=3085 disputed=7
+2026-09 rows=3019 recorded=3019 disputed=85
+2026-10 rows=3105 recorded=3085 disputed=6
+2026-11 rows=3002 recorded=3002 disputed=5
+2026-12 rows=400 recorded=399 disputed=1

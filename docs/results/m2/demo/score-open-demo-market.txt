@@ -1,0 +1,43 @@
+$ npm run score -- At9vQNAeLftU52xckPA5CcChaEZx45cQu8dBnPAgjkSo
+market     rt:At9vQNAeLftU52xckPA5CcChaEZx45cQu8dBnPAgjkSo  (resolution-trust, open)
+title      SOL/USD > $55.10 at 2026-12-16T00:00Z
+risk score 3/100  (low)   method v2
+  wording            0
+  sources            5
+  oracle             0
+  disputeHistory    n/a   excluded: no dispute mechanism exists and no history: settlement is a committed rule
+  settlementDelay    5
+coverage        4 of 5 sub-scores have data; weights renormalized over those 4
+venue-level       +0.0 pts  resolution-trust: none (no sourced venue figures)
+market-specific   +2.5 pts  from this market's rules, data and oracle checks
+                = 2.5 → 3/100
+oracle checks:
+  PASS feed-match  0  committed feed equals the feed read
+  PASS freshness   0  last update 17s before observation (pass ≤ 60s, fail > 180s)
+  PASS window      0  window 120s (pass 60–120s, fail > 600s)
+  PASS confidence  0  confidence 4 bps of price vs the 100 bps limit
+  PASS selection   0  the earliest in-window update wins, so a settler cannot choose among prices
+why:
+  [wording] -8 rules say what happens when the event cannot be decided
+  [wording] -10 outcome is a numeric comparison against a named feed
+  [sources] +5 single machine source: Pyth feed ef0d8b6f…
+  [settlementDelay] +5 settles 180s after the event (window 120s + finalize delay 60s)
+input data used:
+  venue      resolution-trust
+  status     open
+  closes     2026-12-16T00:00:00.000Z   resolves 2026-12-16T00:02:00.000Z
+  oracle     Pyth feed 0xef0d8b6fda2ceba41da15d4095d1da392a0d2f8ed0c6c7bc0f4cfac8c280b56d, window 120s, max confidence 100 bps, selection earliest-in-window
+  feed state price 5528609440 conf 2360006 expo -8, published 2026-12-05T17:17:45.000Z (read account carries feed 0xef0d8b6f…)
+  observed   2026-12-05T17:18:02.000Z
+  rules      (1076 chars)
+    | Resolution Trust rules v2
+    | Question: Will SOL/USD be above $55.10 at 2026-12-16T00:00:00Z?
+    | Candidate evidence: a fully verified Pyth price update for feed 0xef0d8b6fda2ceba41da15d4095d1da392a0d2f8ed0c6c7bc0f4cfac8c280b56d (SOL/USD), with publish_time from 1797379200 (2026-12-16T00:00:00Z) to 1797379320 (2026-12-16T00:02:00Z) inclusive, and a confidence interval no wider than 100 bps of its price.
+    | Selection: the candidate with the earliest publish_time wins. Anyone may submit candidates to the Resolution Trust program (GVwDtXTzxxj1A9tLPfmkPmMSkjuthXZ4BBxnaDwxTmZP); a submission replaces the recorded candidate only if its publish_time is strictly earlier, and a later or equal one is refused.
+    | Outcome: the market resolves YES if and only if the winning candidate's price is strictly greater than 5510 x 10^-2. Otherwise it resolves NO.
+    | Finalization: anyone may finalize once 180 seconds have passed since 2026-12-16T00:00:00Z, and only if at least one candidate was submitted. No person can choose or change the outcome, and these rules cannot be edited after commitment.
+inputs     sha256 07c164ac7433f93b827f553f39bdbbfb336348a396b3d1c9235bb25ae3bda05c (canonical JSON of the input data above)
+priors     sha256 6e4fcffdb28ffc054610da73c6acec7f9e519e42b799edd0ad14ac32aa0a8d94 (data/priors-v2.json, part of method v2)
+saved      docs/results/scores/rt_At9vQNAeLftU52xckPA5CcChaEZx45cQu8dBnPAgjkSo/07c164ac7433f93b827f553f39bdbbfb336348a396b3d1c9235bb25ae3bda05c.json
+anchored   https://explorer.solana.com/tx/5diCAoZmcndSPUYavLHNRpHq9sGyfoxvTwKD14FquRHwF3FTZdmvR8yB1LEesHHXRRg9vSD2cBJ7657XKun96to2?cluster=devnet
+exit 0

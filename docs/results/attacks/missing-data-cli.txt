@@ -1,0 +1,15 @@
+$ npm run score -- POLY-0000000 --no-anchor          # market id Jupiter does not know
+error: Jupiter Prediction API /markets/POLY-0000000: HTTP 404
+exit 1
+
+$ npm run score -- BAa7d72KvGWv434ELhCD69JRiA94MKrL5qEpbr8qJjaN --no-anchor   # random address, no Resolution Trust record
+error: no Resolution Trust record for BAa7d72KvGWv434ELhCD69JRiA94MKrL5qEpbr8qJjaN
+exit 1
+
+$ npm run score -- 1VnYtiatnfq97m5MmmZKeKdER9tqB12mtnTtA8HYsUU --no-anchor   # real pm-AMM market NOT created through Resolution Trust
+error: no Resolution Trust record for 1VnYtiatnfq97m5MmmZKeKdER9tqB12mtnTtA8HYsUU
+exit 1
+
+$ npm run score -- 9YP6K8bgHZbouMkQ6xsFJBAdYbLqXDf8jwjeySapN3s8 --no-anchor   # our market, rules document missing
+error: missing docs/markets/9YP6K8bgHZbouMkQ6xsFJBAdYbLqXDf8jwjeySapN3s8.json (rules document for this market)
+exit 1

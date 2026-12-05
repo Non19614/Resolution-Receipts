@@ -1,0 +1,8 @@
+market     9YP6K8bgHZbouMkQ6xsFJBAdYbLqXDf8jwjeySapN3s8
+rule       YES iff SOL/USD > $55.29 in [2026-12-05T15:31:00.000Z, +120s]
+waiting    340s until the event time
+evidence   Pyth SOL/USD 54.9904 ± 0.0373 published 2026-12-05T15:31:35.000Z
+settled by GM432sJmbdsrr4nDFKtPVQeoE7Xss6vXLKmS4hz2iYGM with price 54.9904 published 2026-12-05T15:31:35.000Z
+outcome    record NO, pm-AMM NO, recomputed from committed rule NO
+MATCH      outcome computed from the committed rule matches settlement
+resolve tx https://explorer.solana.com/tx/3CqrMsWcP1HnMeyU66qkPEkKbK5vsNzfvcYucigdvnddrjBtEqm2hirRuY95euQXP1Xkn5rAwQSbnMxaTid1XmZk?cluster=devnet

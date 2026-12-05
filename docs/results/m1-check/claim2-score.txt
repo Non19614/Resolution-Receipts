@@ -1,0 +1,32 @@
+market     jup:POLY-3215008  (polymarket, open)
+title      25 bps increase
+risk score 38/100  (medium)   method v1
+  wording           18
+  sources           20
+  oracle            50
+  disputeHistory    60
+  settlementDelay   40
+why:
+  [wording] +8 uses an interpretive test
+  [sources] +35 one named source host (www.federalreserve.gov)
+  [sources] -10 rules name an explicit resolution source
+  [sources] -5 an official or government source is named
+  [oracle] +50 no on-chain oracle; a person reads the source
+  [disputeHistory] +60 v1 prior for UMA optimistic oracle: token-holder vote on dispute
+  [settlementDelay] +45 v1 prior for UMA optimistic oracle: token-holder vote on dispute
+  [settlementDelay] -5 rules allow resolution as soon as the result is known
+input data used:
+  venue      polymarket
+  status     open
+  closes     2026-12-09T23:59:00.000Z   resolves none
+  observed   2026-12-05T15:43:57.000Z
+  rules      (1319 chars)
+    | The FED interest rates are defined in this market by the upper bound of the target federal funds range. The decisions on the target federal funds range are made by the Federal Open Market Committee (FOMC) meetings.
+    | This market will resolve to the amount of basis points the upper bound of the target federal funds rate is changed by versus the level it was prior to the Federal Reserve's December 2026 meeting.
+    | If the target federal funds rate is changed to a level not expressed in the displayed options, the change will be rounded up to the nearest 25 and will resolve to the relevant bracket. (e.g. if there's a cut/increase of 12.5 bps it will be considered to be 25 bps)
+    | The resolution source for this market is the FOMC’s statement after its meeting scheduled for December 8-9, 2026 according to the official calendar: https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm.
+    | The level and change of the target federal funds rate is also published at the official website of the Federal Reserve at https://www.federalreserve.gov/monetarypolicy/openmarket.htm.
+    | This market may resolve as soon as the FOMC’s statement for their December meeting with relevant data is issued. If no statement is released by the end date of the next scheduled meeting, this market will resolve to the "No change" bracket.
+inputs     sha256 84775449ea10e20a90cffb55e3a3c5e45f3e3ba70b401d2104dbca11e073bea5 (canonical JSON of the input data above)
+saved      docs/results/scores/jup_POLY-3215008/84775449ea10e20a90cffb55e3a3c5e45f3e3ba70b401d2104dbca11e073bea5.json
+anchored   https://explorer.solana.com/tx/474syvvqwQPmagCqEx6RCFR7dgjPTUZhKdqTgVGAXvtwhdp9Lo3RcS2J7Qm4XCJaetKowmoXUoi3Rw1xDzUDS4po?cluster=devnet

@@ -1,0 +1,10 @@
+$ npm run market -- resolve GGu3wDp6p9MmCX8zP9SVzW1iermhYCsZanrdaAQegHde
+market     GGu3wDp6p9MmCX8zP9SVzW1iermhYCsZanrdaAQegHde
+rule       YES iff SOL/USD > $54.09 in [2026-12-05T16:10:00.000Z, +120s]
+waiting    362s until the event time
+evidence   Pyth SOL/USD 53.9180 ± 0.0264 published 2026-12-05T16:10:15.000Z
+settled by GM432sJmbdsrr4nDFKtPVQeoE7Xss6vXLKmS4hz2iYGM with price 53.9180 published 2026-12-05T16:10:15.000Z
+outcome    record NO, pm-AMM NO, recomputed from committed rule NO
+MATCH      outcome computed from the committed rule matches settlement
+resolve tx https://explorer.solana.com/tx/t8kR7SexGHtFZ4g8L2ADHBdBxRpWt9d27W7Agre53VB5yL3v67TKNK6FMo8NmUpkRh7nsz1WufhR6vSuCFsqtyJ?cluster=devnet
+exit 0

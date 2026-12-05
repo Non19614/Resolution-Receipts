@@ -1,0 +1,6 @@
+market     4L59Nj3d5Q6eFbAUog2Eh9Wf2ziucGVmuGdk9S3xmqWx  (committed rules hash f1bbcb0acceec3cb…)
+attack     settle an evidence-flow market with the legacy resolve (first valid update submitted wins)
+result     REFUSED on-chain
+reason     Program log: AnchorError thrown in programs/resolution_trust/src/lib.rs:207. Error Code: UseEvidenceFlow. Error Number: 6019. Error Message: This market settles through submit_evidence and finalize, not resolve.
+expected   /UseEvidenceFlow|AlreadyResolved/  -> as expected
+tx         https://explorer.solana.com/tx/3TaQJgJy1AFT2fTF1LNuGmu8LKT2fBCi8e1a221qXmvqzDdBnf7koyo27A1TyXvHczkbgJb8fR2ZJbMyeFXQWij?cluster=devnet

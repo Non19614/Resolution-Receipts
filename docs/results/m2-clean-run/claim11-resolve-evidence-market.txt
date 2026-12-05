@@ -1,0 +1,14 @@
+market     DYDg73yB4fBYuYFzXRmUXVuaQorWjCyTZLoLzvxV9zpY
+rule       YES iff SOL/USD > $55.57 in [2026-12-05T17:10:00.000Z, +120s]
+selection  earliest in-window update wins (submit_evidence, then finalize)
+waiting    378s until the event time
+watching   the Pyth push feed until 2026-12-05T17:12:00.000Z (window end)
+seen       2026-12-05T17:09:56.000Z price 55.4167: not valid evidence (before window)
+submitted  2026-12-05T17:10:21.000Z price 55.4226 ± 0.0207 → NO candidate: https://explorer.solana.com/tx/5b5eqLSth7Q5nCrgjcLg3CWQXUvBJvidgaKnsJqEwtLnQRMn4XtQjXgT36qgU2fASYffhcqp2ohkJsjUJxbhSTLn?cluster=devnet
+seen       2026-12-05T17:10:56.000Z price 55.4199: not earlier than the recorded 2026-12-05T17:10:21.000Z, not submitted
+seen       2026-12-05T17:11:35.000Z price 55.2517: not earlier than the recorded 2026-12-05T17:10:21.000Z, not submitted
+waiting    54s until finalization opens (60s after the window, so earlier updates can still be submitted)
+settled by GM432sJmbdsrr4nDFKtPVQeoE7Xss6vXLKmS4hz2iYGM with price 55.4226 published 2026-12-05T17:10:21.000Z
+outcome    record NO, pm-AMM NO, recomputed from committed rule NO
+MATCH      outcome computed from the committed rule matches settlement
+resolve tx https://explorer.solana.com/tx/2s1ucsxGPPCKjYCpwBZAiX4GhsKfxvuUAqzuaBWy2xh3aQSkY5n9GeXRUbeKFrKrGDBTrrx4smzHxEmohT4oyDZR?cluster=devnet

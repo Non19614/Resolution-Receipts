@@ -1,0 +1,15 @@
+bought     YES with 5 mUSDC (quoted 9.5577, min 9.2709)
+pm-AMM YES 50.00% -> 53.03%
+tx         https://explorer.solana.com/tx/37erwnPG2Xd8Ta8eY8h2jUbWDD69RNNbn4p7ieoGGchZ97xnNAHEADCXM5zByXYm24M4381f19EVTk4EE4Cgr6rA?cluster=devnet
+
+bought     NO with 3 mUSDC (quoted 6.1319, min 5.9479)
+pm-AMM YES 53.03% -> 51.08%
+tx         https://explorer.solana.com/tx/zrz9rgZXZnUzv8LwUcz2xuuog54tLJx5mhmgefUAV42Vz7CcYthaCgUchK2P72Dq1fXyYwXP9159MBXA4yVFGWb?cluster=devnet
+
+bought     YES with 8 mUSDC (quoted 14.6798, min 14.2394)
+pm-AMM YES 51.08% -> 55.73%
+tx         https://explorer.solana.com/tx/2oSjmJziRJ1BDKqFATAV4TSZ3wB3W4TiRMA1U3br7F2DJnRxWzmGdjBxb6iDrNLpnV58aAZmha44ED8vbp5WYWXy?cluster=devnet
+
+bought     NO with 2 mUSDC (quoted 4.3601, min 4.2293)
+pm-AMM YES 55.73% -> 54.35%
+tx         https://explorer.solana.com/tx/2sVxFjyMH2Ncs2yq5WyzQUHj8hkzcbD4CzZMXNQXkFHiP8V6axGSKTdQQk4hkjRxFJWeR85cAHDoURQNCztniBfd?cluster=devnet

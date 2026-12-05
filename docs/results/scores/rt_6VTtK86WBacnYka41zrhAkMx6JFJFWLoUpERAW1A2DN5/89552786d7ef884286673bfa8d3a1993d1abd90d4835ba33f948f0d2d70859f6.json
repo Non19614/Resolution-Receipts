@@ -1,0 +1,90 @@
+{
+  "input": {
+    "subject": "rt:6VTtK86WBacnYka41zrhAkMx6JFJFWLoUpERAW1A2DN5",
+    "venue": "resolution-trust",
+    "title": "SOL/USD > $54.76 at 2026-12-16T00:00Z",
+    "rules": "Resolution Trust rules v1\nQuestion: Will SOL/USD be above $54.76 at 2026-12-16T00:00:00Z?\nResolves YES if and only if a fully verified Pyth price update for feed 0xef0d8b6fda2ceba41da15d4095d1da392a0d2f8ed0c6c7bc0f4cfac8c280b56d (SOL/USD), with publish_time from 1797379200 (2026-12-16T00:00:00Z) to 1797379320 (2026-12-16T00:02:00Z) inclusive, has price strictly greater than 5476 x 10^-2 and a confidence interval no wider than 100 bps of its price. Otherwise it resolves NO.\nThe first such update submitted to the Resolution Trust program (GVwDtXTzxxj1A9tLPfmkPmMSkjuthXZ4BBxnaDwxTmZP) settles the market. Anyone may submit it. No person can choose or change the outcome, and these rules cannot be edited after commitment.",
+    "status": "open",
+    "closeTime": 1797379200,
+    "resolveAt": 1797379320,
+    "oracle": {
+      "kind": "pyth",
+      "feedId": "ef0d8b6fda2ceba41da15d4095d1da392a0d2f8ed0c6c7bc0f4cfac8c280b56d",
+      "windowSecs": 120,
+      "maxConfBps": 100,
+      "lastPublishTime": 1796486315,
+      "lastPrice": "5415840801",
+      "lastConf": "2513330",
+      "expo": -8
+    },
+    "observedAt": 1796486324
+  },
+  "result": {
+    "methodVersion": 1,
+    "subject": "rt:6VTtK86WBacnYka41zrhAkMx6JFJFWLoUpERAW1A2DN5",
+    "score": 5,
+    "band": "low",
+    "subscores": {
+      "wording": 0,
+      "sources": 5,
+      "oracle": 5,
+      "disputeHistory": 10,
+      "settlementDelay": 7
+    },
+    "breakdown": {
+      "venue": "resolution-trust",
+      "venueLabel": "committed Pyth rule, permissionless on-chain settlement",
+      "venuePrior": {
+        "dispute": 10,
+        "delay": 5,
+        "points": 3
+      },
+      "marketSpecific": {
+        "wording": 0,
+        "sources": 5,
+        "oracle": 5,
+        "delayAdjustment": 2,
+        "points": 2.4
+      },
+      "unroundedTotal": 5.4
+    },
+    "findings": [
+      {
+        "subscore": "wording",
+        "points": -10,
+        "why": "outcome is a numeric comparison against a named feed"
+      },
+      {
+        "subscore": "sources",
+        "points": 5,
+        "why": "single machine source: Pyth feed ef0d8b6f…"
+      },
+      {
+        "subscore": "oracle",
+        "points": 4,
+        "why": "feed last updated 9s before observation (window 120s)"
+      },
+      {
+        "subscore": "oracle",
+        "points": 1,
+        "why": "confidence 4 bps of price vs limit 100 bps"
+      },
+      {
+        "subscore": "disputeHistory",
+        "points": 10,
+        "why": "unsourced v1 venue prior: committed Pyth rule, permissionless on-chain settlement"
+      },
+      {
+        "subscore": "settlementDelay",
+        "points": 5,
+        "why": "unsourced v1 venue prior: committed Pyth rule, permissionless on-chain settlement"
+      },
+      {
+        "subscore": "settlementDelay",
+        "points": 2,
+        "why": "settlement window 120s"
+      }
+    ],
+    "inputsHash": "89552786d7ef884286673bfa8d3a1993d1abd90d4835ba33f948f0d2d70859f6"
+  }
+}

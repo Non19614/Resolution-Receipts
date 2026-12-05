@@ -1,0 +1,84 @@
+{
+  "input": {
+    "subject": "rt:9YP6K8bgHZbouMkQ6xsFJBAdYbLqXDf8jwjeySapN3s8",
+    "venue": "resolution-trust",
+    "title": "SOL/USD > $55.29 at 2026-12-05T15:31Z",
+    "rules": "Resolution Trust rules v1\nQuestion: Will SOL/USD be above $55.29 at 2026-12-05T15:31:00Z?\nResolves YES if and only if a fully verified Pyth price update for feed 0xef0d8b6fda2ceba41da15d4095d1da392a0d2f8ed0c6c7bc0f4cfac8c280b56d (SOL/USD), with publish_time from 1796484660 (2026-12-05T15:31:00Z) to 1796484780 (2026-12-05T15:33:00Z) inclusive, has price strictly greater than 5529 x 10^-2 and a confidence interval no wider than 100 bps of its price. Otherwise it resolves NO.\nThe first such update submitted to the Resolution Trust program (GVwDtXTzxxj1A9tLPfmkPmMSkjuthXZ4BBxnaDwxTmZP) settles the market. Anyone may submit it. No person can choose or change the outcome, and these rules cannot be edited after commitment.",
+    "status": "open",
+    "closeTime": 1796484660,
+    "resolveAt": 1796484780,
+    "oracle": {
+      "kind": "pyth",
+      "feedId": "ef0d8b6fda2ceba41da15d4095d1da392a0d2f8ed0c6c7bc0f4cfac8c280b56d",
+      "windowSecs": 120,
+      "maxConfBps": 100,
+      "lastPublishTime": 1796484265,
+      "lastPrice": "5529358413",
+      "lastConf": "2077514",
+      "expo": -8
+    },
+    "observedAt": 1796484303
+  },
+  "result": {
+    "methodVersion": 1,
+    "subject": "rt:9YP6K8bgHZbouMkQ6xsFJBAdYbLqXDf8jwjeySapN3s8",
+    "score": 12,
+    "band": "low",
+    "subscores": {
+      "wording": 20,
+      "sources": 5,
+      "oracle": 17,
+      "disputeHistory": 10,
+      "settlementDelay": 7
+    },
+    "findings": [
+      {
+        "subscore": "wording",
+        "points": 20,
+        "why": "no explicit calendar date in the rules"
+      },
+      {
+        "subscore": "wording",
+        "points": -10,
+        "why": "outcome is a numeric comparison against a named feed"
+      },
+      {
+        "subscore": "sources",
+        "points": 5,
+        "why": "single machine source: Pyth feed ef0d8b6f…"
+      },
+      {
+        "subscore": "oracle",
+        "points": 16,
+        "why": "feed last updated 38s before observation (window 120s)"
+      },
+      {
+        "subscore": "oracle",
+        "points": 0.75,
+        "why": "confidence 3 bps of price vs limit 100 bps"
+      },
+      {
+        "subscore": "disputeHistory",
+        "points": 10,
+        "why": "v1 prior for committed Pyth rule, permissionless on-chain settlement"
+      },
+      {
+        "subscore": "settlementDelay",
+        "points": 5,
+        "why": "v1 prior for committed Pyth rule, permissionless on-chain settlement"
+      },
+      {
+        "subscore": "settlementDelay",
+        "points": 2,
+        "why": "settlement window 120s"
+      }
+    ],
+    "inputsHash": "48c3c65705f1df255d12f2d16d95d385d05544deb4550f3b0c4883ed56c83363"
+  },
+  "anchor": {
+    "tx": "5ZgbuYeB4kCsTdTaRoMH6waaBqLmCNUTGSo3UgWqo7pcMHg1Fx1UpkWpftjo4FfKhEAzVSusnEEpv84TCwKFW2QE",
+    "account": "ETDTfcQKAnmvvC2xeja6TyAbGSdmBauXvUhhKwUU92UG",
+    "anchorer": "GM432sJmbdsrr4nDFKtPVQeoE7Xss6vXLKmS4hz2iYGM",
+    "cluster": "devnet"
+  }
+}

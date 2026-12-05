@@ -1,0 +1,6 @@
+market     4L59Nj3d5Q6eFbAUog2Eh9Wf2ziucGVmuGdk9S3xmqWx  (committed rules hash f1bbcb0acceec3cb…)
+attack     call update_rules(new_hash) on the record
+result     REFUSED on-chain
+reason     Program log: AnchorError occurred. Error Code: InstructionFallbackNotFound. Error Number: 101. Error Message: Fallback functions are not supported.
+expected   /InstructionFallbackNotFound|Fallback functions are not supported|0x65/  -> as expected
+tx         https://explorer.solana.com/tx/53FR9xb2ectntAsAKicVW8xY7iSAq75ibBP9bn4jYMCGszLYotFcfepVrKRAQqtf3sHngAjwbTD7ekXP5SqQJpEX?cluster=devnet
