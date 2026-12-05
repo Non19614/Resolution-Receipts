@@ -146,6 +146,14 @@ The oracle sub-score's `selection` check reflects what the program enforces:
 
 ## 9. Sourced figures (`data/priors-v2.json`)
 
+> **Erratum (found in M3, 5 Dec 2026).** The figures below were computed from collected rows that contain **duplicates**: the collector's
+> one-day windows include both endpoints, so a market ending exactly at 00:00:00Z was collected twice (10,674 of the 55,200 rows, 19%). Over
+> **distinct** markets the figures are: 43,385 UMA-resolved markets (not 53,770), 326 disputed (not 421), a dispute rate of **0.751%**
+> (not 0.78%; 95% interval 0.67% to 0.84%), a settlement delay median of 3.1 h and **p90 of 30.2 h** (not 31.7 h)
+> (`docs/results/m3/priors-deduplicated.json`). v2 is frozen and still uses the original figures, because v2 anchors must stay verifiable. The
+> effect is about 0.3 points on a Polymarket total, the same for every Polymarket market, and rescoring with the corrected figures changes no
+> validation result. The correction belongs in a v3. Every number in this section describes the frozen figures unless it says "distinct".
+
 Source: Polymarket's own Gamma API, `GET /markets/keyset?closed=true&limit=100&end_date_min=D&end_date_max=D+1`, first page
 per end-date day, collected on 5 Dec 2026 by `scripts/collect-polymarket.ts` into `data/polymarket-closed.jsonl.gz`
 (sha256 of the uncompressed rows in the priors file). `scripts/compute-priors.ts` derives the figures; `test/v2.test.ts`

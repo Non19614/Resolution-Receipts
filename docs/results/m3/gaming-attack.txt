@@ -1,0 +1,9 @@
+39 held-out disputed Polymarket markets were flagged (score >= 34). Cumulative edits, each leaving the question, the dates and the outcome conditions untouched:
+
+original                                                                                                 mean score 41.7, still flagged 39 of 39
+E1 append a fallback sentence ('Otherwise this market resolves to No.')                                  mean score 41.5, still flagged 39 of 39
+E2 + append a reference to a .gov site ('Reference: https://www.usa.gov/.')                              mean score 33.9, still flagged 23 of 39
+E3 + reword 'consensus of credible reporting' / 'credible sources' as 'reporting agreed by established outlets' mean score 20.7, still flagged 0 of 39
+
+Example, market 516791 "Will Brad Lander win the Democratic Primary for Mayor of New York City": score 43 -> 21
+  last 300 characters of the edited text: ...lace this market will resolve to “No”.  The resolution source for this market will be the first announcement of the results from the Democratic Primary, however an overwhelming reporting agreed by established outlets may suffice. Otherwise this market resolves to No. Reference: https://www.usa.gov/.

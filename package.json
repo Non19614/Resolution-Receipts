@@ -11,6 +11,7 @@
     "quote": "tsx src/cli/quote.ts",
     "rescore": "tsx src/cli/rescore.ts",
     "validate": "tsx src/cli/validate.ts",
+    "keeper": "tsx src/cli/keeper.ts",
     "trade": "tsx src/cli/trade.ts",
     "attack": "tsx src/cli/attack.ts",
     "test": "tsx --test test/*.test.ts && cargo test -q -p resolution_trust",

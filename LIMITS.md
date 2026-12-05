@@ -3,7 +3,7 @@
 What Resolution Trust cannot know, what is devnet only, and what is crude, seeded or not built.
 Updated at the end of every milestone.
 
-_Last updated: M2 (real scoring method), 5 Dec 2026._
+_Last updated: M3 (validation and the headline number), 5 Dec 2026._
 
 ## 1. What is read live, and what is not
 
@@ -18,6 +18,7 @@ _Last updated: M2 (real scoring method), 5 Dec 2026._
 | **Pyth Hermes / Benchmarks** | **No: HTTP 401 without a key** on 5 Dec 2026 | Nothing. This is why settlement cannot fetch the exact first Pyth message after an event (§6) | Everything |
 | **PREDICT pm-AMM** on devnet | Yes | Market reserves, price, end time, resolved flag and winning side | pm-AMM mainnet |
 | Kalshi dispute or settlement-time data | **No** | None exists that we could source | All of it. See §2 |
+| **Validation set** (`data/validation/`) | **No, a committed snapshot** taken on 5 Dec 2026 | 948 Polymarket and 154 Kalshi markets with the rules text as fetched after resolution, from the Gamma API and Kalshi's API (third-party data, kept so `npm run validate` is offline) | Anything after 5 Dec 2026 |
 
 Not built: a live market list (`npm run markets -- --live`, claim 4) comes in M4.
 
@@ -27,7 +28,7 @@ Not built: a live market list (`npm run markets -- --live`, claim 4) comes in M4
 
 | Venue | disputeHistory | settlementDelay |
 |---|---|---|
-| `polymarket` | **Sourced:** 0.78% of 53,770 UMA-resolved markets were disputed (95% interval 0.71%–0.86%), plus this market's own history | **Sourced:** p90 31.7 h (median 3.1 h), `closedTime` minus `endDate` |
+| `polymarket` | **Sourced, with an erratum:** v2 uses 0.78% of 53,770 collected rows. Rows contained duplicates; over **distinct** markets it is **0.75% of 43,385** (95% interval 0.67%–0.84%). Plus this market's own history | **Sourced, with the same erratum:** v2 uses p90 31.7 h; over distinct markets p90 is 30.2 h (median 3.1 h), `closedTime` minus `endDate` |
 | `kalshi` | **n/a, excluded.** Kalshi publishes no dispute record we could source | **n/a, excluded.** The only public settled-market listing is dominated by very short contracts, so no unbiased sample exists |
 | `resolution-trust` | **n/a, excluded.** No dispute mechanism and no history | Derived from the mechanism (window + finalize delay), not a statistic |
 | any other venue | **n/a, excluded** | **n/a, excluded** |
@@ -57,7 +58,9 @@ values yet. M3 tests whether the scores they produce separate disputed from clea
 - **The oracle sub-score for markets without an on-chain oracle** is a flat 50, lowered for a named machine source and a
   stated clock time.
 - **Kalshi scores see the rules summary only**, not the rulebook that actually governs settlement.
-- **No validation.** There is no measured detection rate, false-alarm rate or baseline until M3. A score is not a probability.
+- **Validated in M3, and it failed to separate the classes.** On held-out past Polymarket markets the frozen score flags 53% of disputed and 41% of clean markets, with an AUC of 0.54 (95% interval 0.45 to 0.64), and it does not beat a keyword-only check (`docs/validation.md`). **It is not evidence that a market is safe or risky.** A score is not a probability.
+- **The score is gameable by wording.** Two added sentences and one synonym swap moved all 39 flagged held-out disputed markets below the cut-off (`docs/attacks.md` §I).
+- **The cut-off of 34 flags every Kalshi market** (controls score 34 to 54), because three high sub-scores are averaged. It means nothing for Kalshi.
 - **Method history.** v1 changed once during M1 without a version bump (two snapshots kept in
   `docs/results/scores-superseded/`). v1 is now pinned by hash and from M2 on any change gets a new version.
 
@@ -93,8 +96,10 @@ values yet. M3 tests whether the scores they produce separate disputed from clea
   - **Markets created from M2 on:** the update with the **earliest `publish_time`** wins; later ones are refused; finalization
     opens 60 s after the window. This removes free choice among in-window prices, **but only if some honest party submits the
     earliest update.** If nobody does, whoever submits a later one wins. This was demonstrated on devnet
-    (`docs/attacks.md` §F). The `market resolve` command is such a watcher, and a guarantee that does not need one needs Pyth's
-    Hermes history (401 without a key).
+    (`docs/attacks.md` §F). **This is the assumption claim 11 now states.** The public keeper (`npm run keeper`, `docs/keeper.md`) and `market resolve`
+    are such watchers, and anyone can run one. **We do not host a keeper with any uptime guarantee**, so a market's safety depends on someone running one
+    at its event time. A guarantee that does not need a watcher needs Pyth's Hermes history (401 without a key); **no verifiable command in this repository
+    requires a Hermes key**, by decision.
 - **The feed is sparse.** The devnet push feed updates about every 40 s, and the push account holds only the latest update.
   A watcher must therefore look at least every ~40 s through the window. The window thresholds in the oracle checks are based
   on this measurement (`docs/results/m2/pyth-push-cadence.txt`).
@@ -112,7 +117,7 @@ values yet. M3 tests whether the scores they produce separate disputed from clea
 
 ## 7. Not built yet (by milestone)
 
-- Validation set, baseline and headline number: M3.
+- A method that works: v3 (corrected priors, a defence against wording edits, a Kalshi-specific cut-off) **and a fresh held-out set to evaluate it**. The M3 test set is spent.
 - Hosted web app, live market list, Solflare connect and judge URL: M4.
 - On-chain mismatch flag, void path for markets nobody settles, frozen upgrade authority: M5.
 - CI: M6.

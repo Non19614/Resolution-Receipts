@@ -125,3 +125,36 @@ first Pyth message at or after the event, which needs Pyth's Hermes history; Her
   live at `subject@v2`; verified side by side on `jup:POLY-3215008` (v1 = 38, v2 = 22).
 - A transient `fetch failed` stopped one `update-rules` attack before it reached the chain; it was rerun, not counted as a result.
 - `quote` printed `disputeHistory null` instead of `n/a`; fixed.
+
+---
+
+# M3 additions (5 Dec 2026)
+
+## I. Gaming the score by editing the words
+
+R4.4 asks to try to game the score. `scripts/gaming-attack.ts` takes the 39 held-out disputed Polymarket markets that the frozen v2 flagged and applies
+three edits that leave the question, the dates and the outcome conditions untouched (output: `docs/results/m3/gaming-attack.txt`).
+
+| Cumulative edit | Mean score | Still flagged |
+|---|---|---|
+| none | 41.7 | 39 of 39 |
+| I1: append "Otherwise this market resolves to No." (a fallback sentence) | 41.5 | 39 of 39 |
+| I2: also append "Reference: https://www.usa.gov/." (a `.gov` host) | 33.9 | 23 of 39 |
+| I3: also reword "consensus of credible reporting" as "reporting agreed by established outlets" | 20.7 | **0 of 39** |
+
+**Result: the attack works.** Two added sentences and one synonym swap take every flagged market below the cut-off, and the score halves. v2 has no defence: it
+scores the words, and the words are the creator's to write. **Not fixed**: M3 only validates the frozen method; a defence (for example not crediting a URL
+that is not the deciding source, or scoring the meaning instead of the phrases) would be a v3 and would need a fresh held-out set. The consequence
+for what the score can claim is in `docs/validation.md` section 7 and LIMITS.md §3: it is not evidence that a market's wording is safe, only a
+description of its wording, and a creator can choose that description.
+
+## J. Ways the validation itself could have fooled us
+
+| # | Risk | What happened | Evidence |
+|---|---|---|---|
+| J1 | The label leaks into the score (the market's own dispute history) | **Prevented and tested:** the scorer is never given `umaStatuses`, `resolveAt` or anything after the end date | `test/validate.test.ts` checks every one of the 1,102 inputs |
+| J2 | Duplicate markets inflate the sample | **Happened, found, fixed, disclosed.** 19% of the collected rows were duplicates (day slices include both endpoints), including 220 repeated ids in the set; the same bug is in the frozen priors | `docs/results/m3/run1-with-duplicates/README.md`, `PROTOCOL.md` D1, `test/validation-set.test.ts` |
+| J3 | Tuning on the test set | **Prevented:** v2 and its mappings are pinned by hash before any scoring (`FREEZE.md`, `test/frozen-v2.test.ts`); the development split was scored first and changed nothing. The test set was scored twice (run 1 and the corrected run 2), which is disclosed, and it is spent for any future method | `docs/validation.md` section 2 |
+| J4 | Rules text edited after a dispute leaks the label | **Measured, small:** 3 disputed and 13 clean texts carry an edit marker; excluding them changes nothing | `docs/results/validation.json` |
+| J5 | One event counted many times | **Handled:** at most 3 markets per event, split by event, bootstrap resamples events | `test/validation-set.test.ts`, `src/validate.ts` |
+| J6 | A baseline that is a straw man | B1 is built from v2's own phrase table, so it is the strongest naive baseline available from this code: it does as well as the full score | `docs/validation.md` section 4 |

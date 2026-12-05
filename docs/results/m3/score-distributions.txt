@@ -1,0 +1,8 @@
+Kalshi clean controls              n=150 min 34 p25 43 median 47 p75 50 max 54
+Kalshi documented cases            n=  4 min 47 p25 50 median 50 p75 50 max 50
+  Kalshi controls wording          n=150 min 2 p25 10 median 27 p75 30 max 43
+  Kalshi controls sources          n=150 min 60 p25 70 median 70 p75 70 max 70
+  Kalshi controls oracle           n=150 min 35 p25 50 median 50 p75 50 max 50
+Polymarket test, disputed          n= 73 min 19 p25 28 median 36 p75 42 max 48
+Polymarket test, clean             n=209 min 18 p25 26 median 33 p75 42 max 51
+Polymarket all: share of ALL 948 markets with the boilerplate sentence: 42%
