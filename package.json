@@ -1,0 +1,29 @@
+{
+  "name": "resolution-trust",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Know how a prediction market will resolve before you trade, and check afterward that it did.",
+  "license": "MIT",
+  "scripts": {
+    "score": "tsx src/cli/score.ts",
+    "market": "tsx src/cli/market.ts",
+    "verify": "tsx src/cli/verify.ts",
+    "quote": "tsx src/cli/quote.ts",
+    "rescore": "tsx src/cli/rescore.ts",
+    "trade": "tsx src/cli/trade.ts",
+    "attack": "tsx src/cli/attack.ts",
+    "test": "tsx --test test/*.test.ts && cargo test -q -p resolution_trust",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@anchor-lang/core": "^1.2.2",
+    "@pm-amm/sdk": "^0.2.0",
+    "@solana/spl-token": "^0.4.15",
+    "@solana/web3.js": "^1.99.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "tsx": "^4.23.15",
+    "typescript": "^5.9.3"
+  }
+}

@@ -1,0 +1,48 @@
+{
+  "name": "o12-age-at-fresh-limit",
+  "kind": "derived",
+  "note": "age exactly 60s is still fresh: pass; 2.5",
+  "input": {
+    "subject": "rt:O12",
+    "venue": "resolution-trust",
+    "title": "rt:O12",
+    "rules": "Resolution Trust rules v2\nQuestion: Will SOL/USD be above $55.00 at 2026-12-05T16:40:00Z?\nCandidate evidence: a fully verified Pyth price update for feed 0xef0d8b6fda2ceba41da15d4095d1da392a0d2f8ed0c6c7bc0f4cfac8c280b56d (SOL/USD), with publish_time from 1796488800 (2026-12-05T16:40:00Z) to 1796488920 (2026-12-05T16:42:00Z) inclusive, and a confidence interval no wider than 100 bps of its price.\nSelection: the candidate with the earliest publish_time wins. Anyone may submit candidates to the Resolution Trust program (GVwDtXTzxxj1A9tLPfmkPmMSkjuthXZ4BBxnaDwxTmZP); a submission replaces the recorded candidate only if its publish_time is strictly earlier, and a later or equal one is refused.\nOutcome: the market resolves YES if and only if the winning candidate's price is strictly greater than 5500 x 10^-2. Otherwise it resolves NO.\nFinalization: anyone may finalize once 180 seconds have passed since 2026-12-05T16:40:00Z, and only if at least one candidate was submitted. No person can choose or change the outcome, and these rules cannot be edited after commitment.",
+    "status": "open",
+    "closeTime": 1796488800,
+    "resolveAt": 1796488920,
+    "observedAt": 1796487500,
+    "oracle": {
+      "kind": "pyth",
+      "feedId": "ef0d8b6fda2ceba41da15d4095d1da392a0d2f8ed0c6c7bc0f4cfac8c280b56d",
+      "observedFeedId": "ef0d8b6fda2ceba41da15d4095d1da392a0d2f8ed0c6c7bc0f4cfac8c280b56d",
+      "windowSecs": 120,
+      "maxConfBps": 100,
+      "selection": "earliest-in-window",
+      "finalizeDelaySecs": 60,
+      "lastPublishTime": 1796487440,
+      "lastPrice": "5500000000",
+      "lastConf": "2000000",
+      "expo": -8
+    }
+  },
+  "expected": {
+    "score": 3,
+    "band": "low",
+    "subscores": [
+      0,
+      5,
+      0,
+      null,
+      5
+    ],
+    "unrounded": 2.5,
+    "oracle": [
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass"
+    ]
+  },
+  "priorsSha256": "6e4fcffdb28ffc054610da73c6acec7f9e519e42b799edd0ad14ac32aa0a8d94"
+}

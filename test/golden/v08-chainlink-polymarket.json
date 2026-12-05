@@ -1,0 +1,28 @@
+{
+  "name": "v08-chainlink-polymarket",
+  "kind": "derived",
+  "note": "wording 10-8(50-50)=2; sources 35-10(resolution source)-15(chain.link)=10; oracle 50-20(machine host)-15(4:15 PM ET)=15; dispute 16; delay 19; 62/5=12.4",
+  "input": {
+    "subject": "jup:V08",
+    "venue": "polymarket",
+    "title": "jup:V08",
+    "rules": "This market resolves Up if the SOL/USD price at 4:15 PM ET on December 5, 2026 is higher than the price at 4:00 PM ET on the same day. The resolution source is https://data.chain.link/streams/sol-usd-twap-60s-streams. If no data is available the market resolves 50-50.",
+    "status": "open",
+    "closeTime": 1798000000,
+    "resolveAt": null,
+    "observedAt": 1796487500
+  },
+  "expected": {
+    "score": 12,
+    "band": "low",
+    "subscores": [
+      2,
+      10,
+      15,
+      16,
+      19
+    ],
+    "unrounded": 12.4
+  },
+  "priorsSha256": "6e4fcffdb28ffc054610da73c6acec7f9e519e42b799edd0ad14ac32aa0a8d94"
+}

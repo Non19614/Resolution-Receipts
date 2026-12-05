@@ -1,0 +1,32 @@
+{
+  "name": "v04-polymarket-disputed-once",
+  "kind": "derived",
+  "note": "market itself disputed once: dispute 80; (2+30+50+80+19)/5=36.2",
+  "input": {
+    "subject": "jup:V04",
+    "venue": "polymarket",
+    "title": "jup:V04",
+    "rules": "This market resolves Yes if the Federal Reserve raises the target range at its December 9, 2026 meeting, as stated in the FOMC statement at https://www.federalreserve.gov/monetarypolicy/openmarket.htm. Otherwise it resolves No.",
+    "status": "open",
+    "closeTime": 1798000000,
+    "resolveAt": null,
+    "observedAt": 1796487500,
+    "umaStatuses": [
+      "proposed",
+      "disputed"
+    ]
+  },
+  "expected": {
+    "score": 36,
+    "band": "medium",
+    "subscores": [
+      2,
+      30,
+      50,
+      80,
+      19
+    ],
+    "unrounded": 36.2
+  },
+  "priorsSha256": "6e4fcffdb28ffc054610da73c6acec7f9e519e42b799edd0ad14ac32aa0a8d94"
+}

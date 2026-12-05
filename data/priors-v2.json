@@ -1,0 +1,33 @@
+{
+  "version": 2,
+  "polymarket": {
+    "disputeRate": 0.00783,
+    "umaResolved": 53770,
+    "disputed": 421,
+    "wilson95": [
+      0.007119,
+      0.008611
+    ],
+    "delayHoursP50": 3.115833,
+    "delayHoursP90": 31.650556,
+    "delayN": 53769,
+    "window": {
+      "from": "2025-06-01",
+      "to": "2026-12-01",
+      "days": 533
+    }
+  },
+  "provenance": {
+    "source": "Polymarket Gamma API, GET https://gamma-api.polymarket.com/markets/keyset?closed=true&limit=100&end_date_min=D&end_date_max=D+1, first page per day",
+    "fields": "umaResolutionStatuses, endDate, closedTime",
+    "rawFile": "data/polymarket-closed.jsonl.gz (gzip of the collector output data/polymarket-closed.jsonl; rawSha256 is of the uncompressed bytes)",
+    "rawSha256": "c4fe995a298a13ad30337d1cb1a9d31914bedebc368544a6e7c624105cb41712",
+    "rawRows": 55200,
+    "rawDays": 547,
+    "dataThroughEndDate": "2026-12-04",
+    "excludedLast": "3 days",
+    "recordedShareRequired": 0.9,
+    "sampling": "up to 100 markets per end-date day (the first page of the API's default order); not a random sample",
+    "collector": "scripts/collect-polymarket.ts"
+  }
+}
