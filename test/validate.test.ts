@@ -67,3 +67,19 @@ test("LEAK GUARD: the scorer is never given the market's own dispute history or 
     assert.ok(!Number.isNaN(input.closeTime), `${r.id}: bad end date`);
   }
 });
+
+test("the corrected-priors sensitivity is faithful: with the frozen figures it reproduces the frozen v2 score for every Polymarket market", async () => {
+  const { score } = await import("../src/validate");
+  const rows = score(loadSet()).filter((r) => r.venue === "polymarket");
+  assert.ok(rows.length > 900);
+  const clamp = (n: number) => Math.max(0, Math.min(100, Math.round(n)));
+  const oldDelayBase = Math.round((priors.polymarket.delayHoursP90 / 168) * 100);
+  for (const r of rows) {
+    const adj = (r.subscores.settlementDelay as number) - oldDelayBase;
+    const dispute = clamp((priors.polymarket.disputeRate / 0.05) * 100);
+    const delay = clamp((priors.polymarket.delayHoursP90 / 168) * 100 + adj);
+    const total = clamp(((r.subscores.wording as number) + (r.subscores.sources as number) + (r.subscores.oracle as number) + dispute + delay) / 5);
+    assert.equal(total, r.score, `${r.id}: the sensitivity formula does not reproduce v2`);
+    assert.ok([-5, 0, 5, 10].includes(adj), `${r.id}: delay adjustment ${adj} is not a combination of the rules' -5 and +10`);
+  }
+});

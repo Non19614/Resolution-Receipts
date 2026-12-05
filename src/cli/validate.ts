@@ -8,7 +8,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { createHash } from "node:crypto";
-import { BASE_RATE, BOOTSTRAP_ITERATIONS, BOOTSTRAP_SEED, FLAG_THRESHOLD, METHODS, aucDifference, beats, loadSet, metrics, metricsWithCI, score, type CI, type Scored } from "../validate";
+import { BASE_RATE, CORRECTED_BASE_RATE, METHOD_CORRECTED, BOOTSTRAP_ITERATIONS, BOOTSTRAP_SEED, FLAG_THRESHOLD, METHODS, aucDifference, beats, loadSet, metrics, metricsWithCI, score, type CI, type Scored } from "../validate";
 import { parseArgs, run } from "./args";
 
 const ROOT = path.resolve(__dirname, "../..");
@@ -74,6 +74,11 @@ run(async () => {
     headline = { sentence, detection: rci(c.detection), falseAlarm: rci(c.falseAlarm), precisionAtBaseRate: rci(c.precisionAtBaseRate), auc: rci(c.auc), testPositives: testPoly.filter((r) => r.label === "disputed").length, testNegatives: testPoly.filter((r) => r.label === "clean").length };
     console.log(`\nHEADLINE\n${sentence}`);
     console.log(`(for scale: flagging every market would give a precision of ${P(BASE_RATE, 2)} at that base rate, the base rate itself)`);
+    const cc = metricsWithCI(testPoly, METHOD_CORRECTED);
+    const prec2 = metrics(testPoly, v2, CORRECTED_BASE_RATE).precisionAtBaseRate;
+    console.log(`sensitivity (not the headline): at the dispute rate over distinct markets, ${P(CORRECTED_BASE_RATE, 3)}, the same flags would be real disputes ${P(prec2, 1)} of the time.`);
+    console.log(`sensitivity (not the headline): with the deduplicated priors (a v3 candidate), detection ${PCI(cc.detection)}, false alarm ${PCI(cc.falseAlarm)}, AUC ${N(cc.auc)}`);
+    (headline as Record<string, unknown>).sensitivity = { correctedBaseRate: CORRECTED_BASE_RATE, precisionAtCorrectedBaseRate: r4(prec2), withDeduplicatedPriors: { detection: rci(cc.detection), falseAlarm: rci(cc.falseAlarm), auc: rci(cc.auc) } };
   }
 
   // ---- the disputed markets, with hit or miss

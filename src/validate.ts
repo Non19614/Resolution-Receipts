@@ -8,9 +8,12 @@ import zlib from "node:zlib";
 import { scoreWith, type ScoreInput } from "./scorer";
 import { VAGUE_PHRASES, venueFigures, BAND_MEDIUM_FROM, type ScoreResultV2 } from "./scoring/v2";
 import priors from "../data/priors-v2.json";
+import dedup from "../docs/results/m3/priors-deduplicated.json";
 
 export const FLAG_THRESHOLD = BAND_MEDIUM_FROM; // 34, the frozen "medium" band
 export const BASE_RATE: number = priors.polymarket.disputeRate; // 0.00783, the frozen figure
+/** The dispute rate over distinct markets (docs/results/m3/priors-deduplicated.json), for the labelled sensitivity analysis only. */
+export const CORRECTED_BASE_RATE: number = dedup.deduplicated.disputeRate;
 export const BOOTSTRAP_ITERATIONS = 2000;
 export const BOOTSTRAP_SEED = 20261205;
 
@@ -118,6 +121,23 @@ export function metrics(rows: Scored[], m: Method, pi = BASE_RATE): Metrics {
     auc: auc(pos.map(m.score), neg.map(m.score)),
   };
 }
+
+/**
+ * SENSITIVITY ONLY, not the frozen method. Recomputes a Polymarket total as v2 would with the deduplicated venue figures
+ * (what a v3 would do): only the two venue-base sub-scores change; the market-specific parts are taken from the frozen v2 result.
+ * The delay adjustment of the rules (-5 / +10) is recovered from the frozen sub-score, whose base rounds to 19.
+ */
+export function correctedPriorsScore(r: Scored): number {
+  if (r.venue !== "polymarket") return r.score;
+  const clamp = (n: number) => Math.max(0, Math.min(100, Math.round(n)));
+  const oldDelayBase = Math.round((priors.polymarket.delayHoursP90 / 168) * 100);
+  const adj = (r.subscores.settlementDelay as number) - oldDelayBase;
+  const dispute = clamp((dedup.deduplicated.disputeRate / 0.05) * 100);
+  const delay = clamp((dedup.deduplicated.delayHoursP90 / 168) * 100 + adj);
+  const subs = [r.subscores.wording, r.subscores.sources, r.subscores.oracle].map((x) => x as number);
+  return clamp((subs[0] + subs[1] + subs[2] + dispute + delay) / 5);
+}
+export const METHOD_CORRECTED: Method = { id: "v2-corrected-priors", label: "Sensitivity: v2 with deduplicated priors (a v3 candidate, not frozen v2)", score: correctedPriorsScore, flag: (r) => correctedPriorsScore(r) >= FLAG_THRESHOLD };
 
 // --- event-clustered bootstrap -----------------------------------------------------------------------------------------
 
