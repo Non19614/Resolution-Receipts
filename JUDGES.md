@@ -71,3 +71,6 @@ Claims 1, 4, 5, 6, 8, 12, 14, 15 and 16 are untouched by M2 and stay `planned`.
 
 Headline number, in the form fixed before any scoring: **on held-out past markets, the frozen score flags 53% of disputed Polymarket markets (95% 39% to 68%) and 41% of clean ones (95% 33% to 48%); at the real 0.78% dispute rate, 1.0% of its flags would be real disputes (95% 0.7% to 1.4%).**
 Run 1 (with duplicate markets) is kept in `docs/results/m3/run1-with-duplicates/` and is not the result.
+
+The primary-evidence market `ALbZFindpno8ozKbZqN9cnGAmsGgAJgynnEf2FNnGWUe` was also re-checked from a **fresh clone with no wallet and an empty home directory** (`docs/results/m3/clean-clone/`):
+`market -- resolve` prints MATCH (`claim11-resolve-keeper-market.txt`), `verify` prints VERIFIED (`claim9-verify-keeper-market.txt`) and `quote` prints the settled payout beside the risk score (`claim13-quote-keeper-market.txt`).

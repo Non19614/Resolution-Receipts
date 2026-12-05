@@ -1,0 +1,10 @@
+$ env -i PATH=... HOME=/tmp/rt-nokeys-home RT_WALLET=/nonexistent npm run -s market -- resolve ALbZFindpno8ozKbZqN9cnGAmsGgAJgynnEf2FNnGWUe
+market     ALbZFindpno8ozKbZqN9cnGAmsGgAJgynnEf2FNnGWUe
+rule       YES iff SOL/USD > $56.84 in [2026-12-05T18:09:00.000Z, +120s]
+selection  earliest in-window update wins (submit_evidence, then finalize)
+already resolved on-chain; checking it
+settled by GM432sJmbdsrr4nDFKtPVQeoE7Xss6vXLKmS4hz2iYGM with price 56.9815 published 2026-12-05T18:09:26.000Z
+outcome    record YES, pm-AMM YES, recomputed from committed rule YES
+MATCH      outcome computed from the committed rule matches settlement
+resolve tx https://explorer.solana.com/tx/3MTAu8ZiRNNsLTPp4WDYHsMm4gGnirnefWNnEd2tNwjzJCgNyKrgrVjBZAm2K5PWKZx4S1obxuPVezdMZ3tw6Jck?cluster=devnet  (found on-chain, slot 529829322)
+exit 0
