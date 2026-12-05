@@ -1,0 +1,18 @@
+$ RT_WALLET=/nonexistent npm run verify -- ALbZFindpno8ozKbZqN9cnGAmsGgAJgynnEf2FNnGWUe
+anchor     https://explorer.solana.com/address/G5BdmoHmTCSLktxaUjL3LJ4MHEGRLYQbkuLrTgVagsy7?cluster=devnet  (key rt:ALbZFindpno8ozKbZqN9cnGAmsGgAJgynnEf2FNnGWUe@v2)
+on-chain   score 3, sub-scores [0, 5, 0, n/a, 5], method v2, inputs d90a2271861b440b13f28fd5bce86fd87f96e59afbc23f0cff4e68fdae945350
+PASS  input snapshot for the anchored hash is published
+PASS  snapshot inputs hash to the anchored value
+PASS  anchored method version is a published method  v2 (published: v1, v2)
+PASS  anchor transaction succeeded and wrote this anchor  https://explorer.solana.com/tx/24aj3rkAckDF8QpAAgDHSUPBWTa7c1jnLnWorUeRJEFt4dSXXYnv1GgiLZYELa4wL19zGLsSKX6QgtBAz3s1j9Eb?cluster=devnet
+PASS  recomputed score (method v2) equals on-chain score  3 vs 3
+PASS  recomputed sub-scores equal on-chain sub-scores  [0, 5, 0, n/a, 5] over 5 sub-scores
+PASS  priors file is the one method v2 is pinned to  6e4fcffdb28ffc05…
+PASS  rules document hashes to the committed rules hash
+PASS  sources document hashes to the committed sources hash
+rules      version 2 (earliest in-window update wins)
+PASS  rules text rebuilt from the enforced on-chain rule matches the committed hash
+PASS  sources rebuilt from the enforced on-chain rule match the committed hash
+PASS  rules were committed before the event  414s before
+VERIFIED
+exit 0

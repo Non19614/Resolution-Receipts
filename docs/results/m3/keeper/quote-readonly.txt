@@ -1,0 +1,5 @@
+$ RT_WALLET=/nonexistent npm run quote -- ALbZFindpno8ozKbZqN9cnGAmsGgAJgynnEf2FNnGWUe
+market         SOL/USD > $56.84 at 2026-12-05T18:09Z
+pm-AMM price   settled YES: YES pays 1 mUSDC, NO pays 0 mUSDC (trading closed)
+resolution risk 3/100 (low)  wording 0 · sources 5 · oracle 0 · disputeHistory n/a · settlementDelay 5
+saved          docs/results/quotes/ALbZFindpno8ozKbZqN9cnGAmsGgAJgynnEf2FNnGWUe.json

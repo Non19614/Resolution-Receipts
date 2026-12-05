@@ -1,0 +1,232 @@
+$ sandbox-exec (deny outbound to remote hosts) env -i ... npx tsx --test test/*.test.ts
+TAP version 13
+# Subtest: canonical JSON ignores key order and undefined
+ok 1 - canonical JSON ignores key order and undefined
+  ---
+  duration_ms: 0.448333
+  ...
+# Subtest: rules and sources hashes are stable for the same parameters, and differ per version
+ok 2 - rules and sources hashes are stable for the same parameters, and differ per version
+  ---
+  duration_ms: 1.686959
+  ...
+# Subtest: every market created before M2 still matches its committed rules hash under the frozen v1 text
+ok 3 - every market created before M2 still matches its committed rules hash under the frozen v1 text
+  ---
+  duration_ms: 4.141
+  ...
+# Subtest: strike formatting
+ok 4 - strike formatting
+  ---
+  duration_ms: 0.074625
+  ...
+# Subtest: TS rule mirror matches the program's cases
+ok 5 - TS rule mirror matches the program's cases
+  ---
+  duration_ms: 0.427625
+  ...
+# Subtest: Pyth decoder reads a fully verified update and refuses partial ones
+ok 6 - Pyth decoder reads a fully verified update and refuses partial ones
+  ---
+  duration_ms: 0.448875
+  ...
+# Subtest: Pyth receiver constant
+ok 7 - Pyth receiver constant
+  ---
+  duration_ms: 0.156083
+  ...
+# Subtest: every published snapshot, of every method version, recomputes to its stored score, twice, offline
+ok 8 - every published snapshot, of every method version, recomputes to its stored score, twice, offline
+  ---
+  duration_ms: 9.280416
+  ...
+# Subtest: settlement check flags a wrong outcome anywhere it could appear
+ok 9 - settlement check flags a wrong outcome anywhere it could appear
+  ---
+  duration_ms: 0.172125
+  ...
+# Subtest: src/scoring/v1.ts is byte-for-byte the frozen file
+ok 10 - src/scoring/v1.ts is byte-for-byte the frozen file
+  ---
+  duration_ms: 0.635166
+  ...
+# Subtest: every published v1 snapshot still recomputes to its stored score and sub-scores
+ok 11 - every published v1 snapshot still recomputes to its stored score and sub-scores
+  ---
+  duration_ms: 11.153375
+  ...
+# Subtest: v1 behaviour is unchanged on the cases it was built for
+ok 12 - v1 behaviour is unchanged on the cases it was built for
+  ---
+  duration_ms: 0.417166
+  ...
+# Subtest: v2 code, priors and raw data are byte-for-byte the frozen files
+ok 13 - v2 code, priors and raw data are byte-for-byte the frozen files
+  ---
+  duration_ms: 1.236042
+  ...
+# Subtest: the venue-to-points mappings and thresholds are the ones fixed before validation
+ok 14 - the venue-to-points mappings and thresholds are the ones fixed before validation
+  ---
+  duration_ms: 0.350458
+  ...
+# Subtest: nothing happens before the event, or after the market is resolved
+ok 15 - nothing happens before the event, or after the market is resolved
+  ---
+  duration_ms: 0.60825
+  ...
+# Subtest: evidence flow: submits the first valid in-window update, skips later ones, then finalizes
+ok 16 - evidence flow: submits the first valid in-window update, skips later ones, then finalizes
+  ---
+  duration_ms: 0.132708
+  ...
+# Subtest: evidence flow: refuses to submit invalid evidence
+ok 17 - evidence flow: refuses to submit invalid evidence
+  ---
+  duration_ms: 0.083167
+  ...
+# Subtest: evidence flow: reports a market nobody can finalize instead of looping forever
+ok 18 - evidence flow: reports a market nobody can finalize instead of looping forever
+  ---
+  duration_ms: 0.103292
+  ...
+# Subtest: legacy flow: the first valid in-window update resolves, and a missed window is reported
+ok 19 - legacy flow: the first valid in-window update resolves, and a missed window is reported
+  ---
+  duration_ms: 0.076375
+  ...
+# Subtest: golden vectors: at least 20, derived and recorded, each reproduced exactly
+ok 20 - golden vectors: at least 20, derived and recorded, each reproduced exactly
+  ---
+  duration_ms: 4.872167
+  ...
+# Subtest: priors: the pinned hash, and every figure re-derived from the committed raw data
+ok 21 - priors: the pinned hash, and every figure re-derived from the committed raw data
+  ---
+  duration_ms: 88.584375
+  ...
+# Subtest: oracle checks flag stale, wide-confidence and wrong-feed reads, with exact boundaries
+ok 22 - oracle checks flag stale, wide-confidence and wrong-feed reads, with exact boundaries
+  ---
+  duration_ms: 0.2575
+  ...
+# Subtest: unavailable sub-scores are excluded and the weights renormalized over those that remain
+ok 23 - unavailable sub-scores are excluded and the weights renormalized over those that remain
+  ---
+  duration_ms: 0.399542
+  ...
+# Subtest: sub-scores round-trip through the on-chain encoding (null <-> 65535)
+ok 24 - sub-scores round-trip through the on-chain encoding (null <-> 65535)
+  ---
+  duration_ms: 0.148625
+  ...
+# Subtest: dates are recognised in common written forms; vague year-only phrases are not dates
+ok 25 - dates are recognised in common written forms; vague year-only phrases are not dates
+  ---
+  duration_ms: 0.065375
+  ...
+# Subtest: hosts: URLs are parsed and de-duplicated, trailing punctuation dropped
+ok 26 - hosts: URLs are parsed and de-duplicated, trailing punctuation dropped
+  ---
+  duration_ms: 0.107208
+  ...
+# Subtest: scoring is deterministic: 100 runs, key order and JSON round-trips never change a byte
+ok 27 - scoring is deterministic: 100 runs, key order and JSON round-trips never change a byte
+  ---
+  duration_ms: 2.363125
+  ...
+# Subtest: live runs can differ: changed inputs give a different inputs hash, never a silent score change
+ok 28 - live runs can differ: changed inputs give a different inputs hash, never a silent score change
+  ---
+  duration_ms: 0.224834
+  ...
+# Subtest: missing data: scoring refuses instead of producing a confident-looking number
+ok 29 - missing data: scoring refuses instead of producing a confident-looking number
+  ---
+  duration_ms: 0.347083
+  ...
+# Subtest: the dispatcher refuses unknown method versions and keeps v1 and v2 apart
+ok 30 - the dispatcher refuses unknown method versions and keeps v1 and v2 apart
+  ---
+  duration_ms: 0.869667
+  ...
+# Subtest: the validate command's whole import graph is offline and keyless
+ok 31 - the validate command's whole import graph is offline and keyless
+  ---
+  duration_ms: 2.769708
+  ...
+# Subtest: AUC on hand-computed cases, including ties
+ok 32 - AUC on hand-computed cases, including ties
+  ---
+  duration_ms: 0.504
+  ...
+# Subtest: detection, false alarm and precision at the base rate
+ok 33 - detection, false alarm and precision at the base rate
+  ---
+  duration_ms: 0.291875
+  ...
+# Subtest: the base rate is the frozen priors figure
+ok 34 - the base rate is the frozen priors figure
+  ---
+  duration_ms: 0.053625
+  ...
+# Subtest: bootstrap resamples whole events, is deterministic, and the interval brackets the estimate
+ok 35 - bootstrap resamples whole events, is deterministic, and the interval brackets the estimate
+  ---
+  duration_ms: 3.369708
+  ...
+# Subtest: beats means the whole interval is above zero
+ok 36 - beats means the whole interval is above zero
+  ---
+  duration_ms: 0.084083
+  ...
+# Subtest: LEAK GUARD: the scorer is never given the market's own dispute history or anything after the end date
+ok 37 - LEAK GUARD: the scorer is never given the market's own dispute history or anything after the end date
+  ---
+  duration_ms: 9.635667
+  ...
+# Subtest: the corrected-priors sensitivity is faithful: with the frozen figures it reproduces the frozen v2 score for every Polymarket market
+ok 38 - the corrected-priors sensitivity is faithful: with the frozen figures it reproduces the frozen v2 score for every Polymarket market
+  ---
+  duration_ms: 67.603792
+  ...
+# Subtest: the committed files are the ones the manifest describes
+ok 39 - the committed files are the ones the manifest describes
+  ---
+  duration_ms: 1.768625
+  ...
+# Subtest: every row has a rules text, a label, a source link and a recorded selection
+ok 40 - every row has a rules text, a label, a source link and a recorded selection
+  ---
+  duration_ms: 2.0375
+  ...
+# Subtest: the split is the registered one, and no event is on both sides
+ok 41 - the split is the registered one, and no event is on both sides
+  ---
+  duration_ms: 1.616875
+  ...
+# Subtest: labels follow the registered rules; caps per event hold; controls never come from a disputed event
+ok 42 - labels follow the registered rules; caps per event hold; controls never come from a disputed event
+  ---
+  duration_ms: 6.3635
+  ...
+# Subtest: controls were matched on end-date month: 3 per kept positive, or the shortfall is recorded
+ok 43 - controls were matched on end-date month: 3 per kept positive, or the shortfall is recorded
+  ---
+  duration_ms: 0.382584
+  ...
+# Subtest: every market appears once (a duplicate row double-counts a market and breaks event caps)
+ok 44 - every market appears once (a duplicate row double-counts a market and breaks event caps)
+  ---
+  duration_ms: 0.22425
+  ...
+1..44
+# tests 44
+# suites 0
+# pass 44
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 428.122458
+exit 0

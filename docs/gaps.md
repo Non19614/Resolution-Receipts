@@ -67,3 +67,26 @@ Per AGENTS.md: after each milestone, attack your own work and list the gaps.
 | PDA fee share of swaps cannot be withdrawn | Fees stuck (devnet mUSDC) | Later; stated in LIMITS |
 | Authority PDA funding: 0.03 SOL per create, leftover stays in PDA | Small SOL leak per create | M5: compute exact rent |
 | The open demo markets `6VTtK86W…` (legacy) and `At9vQNAe…` end 16 Dec 00:00Z, 120 s window | Each needs a watcher at that time, or it is stuck | Schedule a resolver, or M5 void path |
+
+## M3: validation and the headline number (5 Dec 2026)
+
+### Found during M3
+
+| # | What | Gap | Fix or status |
+|---|---|---|---|
+| 17 | Collector | Day windows include both endpoints, so markets ending at exactly 00:00:00Z were collected twice: **19% of the raw rows** were duplicates. It corrupted the validation set (220 repeated ids) **and the frozen v2 priors** (43,385 distinct UMA-resolved markets, not 53,770; dispute rate 0.751%, not 0.783%) | Set rebuilt over distinct markets, run 1 kept and disclosed, a test checks ids are unique. **The priors are not changed** (v2 is frozen and anchored); the correction is documented as an erratum and belongs in a v3. Found only because a printed table showed the same market twice, so the earlier tests were not enough |
+| 18 | The result | The frozen v2 score does not separate disputed from clean Polymarket markets (AUC 0.54, 95% 0.45 to 0.64) and does not beat a keyword-only check | **Open, reported.** Nothing was tuned to improve it. `docs/validation.md` |
+| 19 | The result | The score is gameable by wording: 3 harmless edits move all 39 flagged disputed markets below the cut-off | **Open.** `docs/attacks.md` §I. A defence is a v3 |
+| 20 | Kalshi | The cut-off 34 flags every Kalshi market (controls 34 to 54); the 4 documented cases score 47 to 50. Only 2 events have a documented controversy | **Open.** Kalshi is not validated, and the score means nothing there |
+| 21 | Kalshi sample | The registered Kalshi listing gave 4 markets, not 150 | Amended before scoring (`PROTOCOL.md` A1, A2) |
+| 22 | The test set | It was scored twice (run 1, then the corrected run 2) | Disclosed. It is spent: any new method needs a new held-out set |
+
+### Open gaps after M3 (the M2 list still applies except where replaced below)
+
+| Gap | Risk | Where it gets fixed |
+|---|---|---|
+| **The method does not work as a detector** (AUC 0.54, gameable, flags 41% of clean markets) | Presenting the score as evidence of risk would mislead | Reported plainly everywhere; a v3 with a fresh held-out set would be the next step, and is not started |
+| The frozen v2 priors contain the duplicate-row error | Polymarket totals are about 0.3 points off | Erratum in `docs/method.md` §9 and LIMITS §2; corrected in a v3 |
+| Earliest wins needs one honest watcher | A settler can still decide a market nobody watches | The public keeper (`docs/keeper.md`); we do not host one with an uptime guarantee. A guarantee without a watcher needs Hermes history (401 without a key; by decision no verifiable command needs one) |
+| The open demo markets (`6VTtK86W…`, `At9vQNAe…`) end on 16 Dec 00:00Z | Each needs a keeper running then, or it is stuck | Someone runs `npm run keeper` at that time; or the M5 void path |
+| Kalshi: no dispute record, one cut-off for 3 sub-scores | Kalshi scores are not comparable with Polymarket's | Needs a Kalshi-specific cut-off and data that does not exist yet |

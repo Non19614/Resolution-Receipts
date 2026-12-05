@@ -1,0 +1,9 @@
+{"t":"2026-12-05T18:01:57.061Z","event":"start","wallet":"GM432sJmbdsrr4nDFKtPVQeoE7Xss6vXLKmS4hz2iYGM","dryRun":false,"intervalSecs":2,"finalizeDelaySecs":60}
+{"t":"2026-12-05T18:01:58.549Z","event":"tracking","market":"At9vQNAeLftU52xckPA5CcChaEZx45cQu8dBnPAgjkSo","flow":"earliest-wins","endsAt":"2026-12-16T00:00:00.000Z"}
+{"t":"2026-12-05T18:01:58.764Z","event":"tracking","market":"6VTtK86WBacnYka41zrhAkMx6JFJFWLoUpERAW1A2DN5","flow":"legacy","endsAt":"2026-12-16T00:00:00.000Z"}
+{"t":"2026-12-05T18:01:58.979Z","event":"tracking","market":"2SLQSughuMmDMXmvrsL5ogczJ7WcMWgr7fEkn7biExMi","flow":"legacy","endsAt":"2026-12-05T15:52:00.000Z"}
+{"t":"2026-12-05T18:02:01.128Z","event":"tracking","market":"9Nnv4H2oWEWRQPKtVhmXhddy4VHm1jTSJhC4oxBxV6jJ","flow":"legacy","endsAt":"2026-12-05T15:41:00.000Z"}
+{"t":"2026-12-05T18:02:14.237Z","event":"tracking","market":"ALbZFindpno8ozKbZqN9cnGAmsGgAJgynnEf2FNnGWUe","flow":"earliest-wins","endsAt":"2026-12-05T18:09:00.000Z"}
+{"t":"2026-12-05T18:09:32.482Z","event":"submitted","market":"ALbZFindpno8ozKbZqN9cnGAmsGgAJgynnEf2FNnGWUe","publishTime":1796494166,"tx":"https://explorer.solana.com/tx/4vLECi1E6o369cVKMmXr7NTsWRNFzLwVKcEEdbMnzfZnMVRnUqg9BrcYgAK183LDqp6qesrkMxGLi8i674m91fNr?cluster=devnet"}
+{"t":"2026-12-05T18:12:04.606Z","event":"finalized","market":"ALbZFindpno8ozKbZqN9cnGAmsGgAJgynnEf2FNnGWUe","tx":"https://explorer.solana.com/tx/3MTAu8ZiRNNsLTPp4WDYHsMm4gGnirnefWNnEd2tNwjzJCgNyKrgrVjBZAm2K5PWKZx4S1obxuPVezdMZ3tw6Jck?cluster=devnet"}
+{"t":"2026-12-05T18:12:34.127Z","event":"stop"}

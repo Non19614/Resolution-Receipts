@@ -1,0 +1,12 @@
+spot       SOL/USD 56.8413 (Pyth, published 8s ago)
+creating   SOL/USD > $56.84 at 2026-12-05T18:09Z
+market     ALbZFindpno8ozKbZqN9cnGAmsGgAJgynnEf2FNnGWUe  https://explorer.solana.com/address/ALbZFindpno8ozKbZqN9cnGAmsGgAJgynnEf2FNnGWUe?cluster=devnet
+record     DsapFHyADnqDVRGh3YM7vYsBFQE9NQ3Hw5KXt5tgBeKU
+rules hash   bdabecb832c5bedbc216147c54fba1a59f9f6abbe1cea83cdffca470965d0fb2  (on-chain: bdabecb832c5bedbc216147c54fba1a59f9f6abbe1cea83cdffca470965d0fb2)
+sources hash e7ca2064bf2d86084350a50a1077119283fd7d2d0e09e30571aa88c204ebeee4  (on-chain: e7ca2064bf2d86084350a50a1077119283fd7d2d0e09e30571aa88c204ebeee4)
+committed  slot 529826837, 414s before the event
+pm-AMM     authority 6gHUw4ShktfWy6hwA2NC5G2YbnLkrei9B44iRtgoxmxe (Resolution Trust PDA), YES price 0.5000
+ends       2026-12-05T18:09:00.000Z, settlement window 120s, earliest in-window update wins, finalizable 180s after the event
+rules doc  docs/markets/ALbZFindpno8ozKbZqN9cnGAmsGgAJgynnEf2FNnGWUe.json
+create tx  https://explorer.solana.com/tx/2CkvhBcettHZsjqnQRVchAdBhGFxehFE2RnJ3uw7QAbePZUDnQqo1pkeeHjpcH23QdKJGGTG3Non7yuZqWpBQwCW?cluster=devnet
+deposit tx https://explorer.solana.com/tx/2ELxku7DnyNUdgGBL78rjTC53t4Q4Yd3yNYQCWMMndsuiiXT261NvMtytMRx3nqUjcREfBXU3cLeU27N45AUpv7P?cluster=devnet  (10 mUSDC liquidity)
