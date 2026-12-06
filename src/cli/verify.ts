@@ -76,10 +76,15 @@ run(async () => {
 
   if (isRt) {
     const rec = await fetchRecord(p, new PublicKey(id));
-    const doc = loadMarketDoc(id);
     if (!rec) throw new Error("record not found");
-    check("rules document hashes to the committed rules hash", sha256Hex(doc.rulesText) === Buffer.from(rec.rulesHash).toString("hex"));
-    check("sources document hashes to the committed sources hash", sha256Hex(canonicalJson(doc.sources)) === Buffer.from(rec.sourcesHash).toString("hex"));
+    let doc: ReturnType<typeof loadMarketDoc> | null = null;
+    try { doc = loadMarketDoc(id); } catch { /* browser-created market has no local file; verify purely from chain */ }
+    if (doc) {
+      check("rules document hashes to the committed rules hash", sha256Hex(doc.rulesText) === Buffer.from(rec.rulesHash).toString("hex"));
+      check("sources document hashes to the committed sources hash", sha256Hex(canonicalJson(doc.sources)) === Buffer.from(rec.sourcesHash).toString("hex"));
+    } else {
+      console.log(`note  no local docs/markets/${id}.json (market created in browser or elsewhere); verifying purely from on-chain parameters`);
+    }
     // The committed hashes must describe the rule the program actually enforces:
     // rebuild both documents from the on-chain parameters alone and re-hash.
     const feedId = Buffer.from(rec.feedId).toString("hex");
