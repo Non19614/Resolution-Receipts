@@ -364,17 +364,36 @@ export async function fetchScoreAnchor(p: AnchorProvider, anchorer: PublicKey, s
   return ((await (rtProgram(p).account as any).scoreAnchor.fetchNullable(scorePda(anchorer, subject))) as ScoreAnchorAccount) ?? null;
 }
 
-/** Current pm-AMM YES price (0..1) from on-chain reserves, per the pm-AMM HACKATHON.md formula. */
+/**
+ * Dynamic pm-AMM reserves decay proportionally to sqrt(T - t) between `lastAccrualTs` and `now`.
+ * Calling `priceFromReserves` or `estimateSwapOutput` with un-accrued reserves overestimates
+ * swap output and causes on-chain SlippageExceeded (6007 / 0x1777).
+ */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export function accruedReserves(a: any, nowSecs: number) {
+  const endTs = Number(a.endTs.toString());
+  const lastAccrualTs = Number((a.lastAccrualTs ?? a.startTs).toString());
+  const remaining = Math.max(0, endTs - nowSecs);
+  const prevRemaining = Math.max(remaining, endTs - lastAccrualTs);
+  const ratio = prevRemaining > 0 ? Math.sqrt(remaining / prevRemaining) : 0;
+  return {
+    endTs,
+    remaining,
+    lEff: i80f48ToNumber(a.lZero) * Math.sqrt(remaining),
+    reserveYes: i80f48ToNumber(a.reserveYes) * ratio,
+    reserveNo: i80f48ToNumber(a.reserveNo) * ratio,
+  };
+}
+
+/** Current pm-AMM YES price (0..1) from on-chain reserves, adjusted for time-decay accrual. */
 export async function pmMarketState(p: AnchorProvider, pmMarket: PublicKey) {
   const m = await pmClient(p).fetchMarket(pmMarket);
   if (!m) throw new Error(`pm-AMM market ${pmMarket.toBase58()} not found`);
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const a = m as any;
-  const endTs = Number(a.endTs.toString());
   const now = Math.floor(Date.now() / 1000);
-  const remaining = Math.max(0, endTs - now);
-  const lEff = i80f48ToNumber(a.lZero) * Math.sqrt(remaining);
-  const yesPrice = remaining > 0 ? priceFromReserves(i80f48ToNumber(a.reserveYes), i80f48ToNumber(a.reserveNo), lEff) : null;
+  const { endTs, remaining, lEff, reserveYes, reserveNo } = accruedReserves(a, now);
+  const yesPrice = remaining > 0 ? priceFromReserves(reserveYes, reserveNo, lEff) : null;
   return {
     authority: a.authority as PublicKey,
     endTs,

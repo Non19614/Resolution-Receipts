@@ -1,11 +1,11 @@
-import { estimateSwapOutput, i80f48ToNumber, priceFromReserves } from "@pm-amm/sdk";
+import { estimateSwapOutput, priceFromReserves } from "@pm-amm/sdk";
 import { getAccount, getAssociatedTokenAddressSync } from "@solana/spl-token";
 import { PublicKey } from "@solana/web3.js";
 import { MUSDC_MINT, PM_AMM_FAUCET, SOL_USD_PUSH } from "../../../src/constants";
 import { decide, type KeeperMarket } from "../../../src/keeper";
 import { readPythAccount } from "../../../src/pyth";
 import { buildReceipt } from "../../../src/receipt";
-import { ensureMusdc, finalizeMarket, pmClient, resolveMarket, returnVoidedLiquidity, submitEvidence, voidMarket } from "../../../src/tx";
+import { accruedReserves, ensureMusdc, finalizeMarket, pmClient, resolveMarket, returnVoidedLiquidity, submitEvidence, voidMarket } from "../../../src/tx";
 import { code, copyButton, h, iso, nowSecs } from "../dom";
 import { toast } from "../main";
 import { chainSnapshot, conn, onPageWalletChange, receiptContext, wallet, walletProvider } from "../state";
@@ -38,9 +38,9 @@ export async function renderMarket(root: HTMLElement, addr: string) {
       const st = await sdk.fetchMarket(m!.pmMarket);
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const a = st as any;
-      const remaining = Number(a.endTs.toString()) - nowSecs();
+      const { remaining, lEff, reserveYes, reserveNo } = accruedReserves(a, nowSecs());
       if (remaining <= 0) { priceEl.replaceChildren(h("div", { class: "n" }, a.resolved ? (Number(a.winningSide) === 1 ? "YES paid" : "NO paid") : "closed"), h("div", { class: "l" }, "trading has ended")); return; }
-      const yes = priceFromReserves(i80f48ToNumber(a.reserveYes), i80f48ToNumber(a.reserveNo), i80f48ToNumber(a.lZero) * Math.sqrt(remaining));
+      const yes = priceFromReserves(reserveYes, reserveNo, lEff);
       priceEl.replaceChildren(h("div", { class: "n", id: "yes-price" }, `${(yes * 100).toFixed(1)}%`), h("div", { class: "l" }, `pm-AMM price of YES (NO ${((1 - yes) * 100).toFixed(1)}%); opened at ${(Number(a.initialPriceBps) / 100).toFixed(0)}%`));
     } catch (e) { priceEl.replaceChildren(h("div", { class: "l" }, "Could not read the price: " + (e as Error).message)); }
     if (wallet.current) { try { bal.textContent = `your test USDC: ${(Number((await getAccount(conn, getAssociatedTokenAddressSync(MUSDC_MINT, wallet.current.publicKey))).amount) / 1e6).toFixed(2)}`; } catch { bal.textContent = "your test USDC: 0.00"; } } else bal.textContent = "";
@@ -55,10 +55,10 @@ export async function renderMarket(root: HTMLElement, addr: string) {
       const p = walletProvider(w), sdk = pmClient(p);
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const a: any = await sdk.fetchMarket(m!.pmMarket);
-      const remaining = Number(a.endTs.toString()) - nowSecs();
+      const { remaining, lEff, reserveYes, reserveNo } = accruedReserves(a, nowSecs());
       if (remaining <= 0) throw new Error("Trading has closed for this market.");
       const raw = Math.round(usdc * 1e6);
-      const est = estimateSwapOutput(i80f48ToNumber(a.reserveYes), i80f48ToNumber(a.reserveNo), i80f48ToNumber(a.lZero) * Math.sqrt(remaining), raw * 0.98, side);
+      const est = estimateSwapOutput(reserveYes, reserveNo, lEff, raw * 0.98, side);
       const minOut = Math.floor(est.output * 0.97);
       tradeMsg.textContent = `Approve the purchase in your wallet: ${usdc} test USDC for about ${(est.output / 1e6).toFixed(2)} ${side.toUpperCase()} (at least ${(minOut / 1e6).toFixed(2)}).`;
       await ensureMusdc(p, usdc);

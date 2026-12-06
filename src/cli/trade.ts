@@ -4,8 +4,8 @@
  * against the pm-AMM SDK's own quote (after the 2% fee).
  */
 import { PublicKey } from "@solana/web3.js";
-import { estimateSwapOutput, i80f48ToNumber } from "@pm-amm/sdk";
-import { ensureMusdc, hasWallet, pmClient, pmMarketState, provider } from "../chain";
+import { estimateSwapOutput } from "@pm-amm/sdk";
+import { accruedReserves, ensureMusdc, hasWallet, pmClient, pmMarketState, provider } from "../chain";
 import { WALLET_PATH, explorerTx } from "../config";
 import { appendLog } from "../store";
 import { parseArgs, run } from "./args";
@@ -22,11 +22,10 @@ run(async () => {
   if (!m) throw new Error("market not found");
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const a = m as any;
-  const remaining = Number(a.endTs.toString()) - Date.now() / 1000;
+  const { remaining, lEff, reserveYes, reserveNo } = accruedReserves(a, Date.now() / 1000);
   if (remaining <= 0) throw new Error("trading has closed for this market");
   const raw = Math.round(amount * 1e6);
-  const lEff = i80f48ToNumber(a.lZero) * Math.sqrt(remaining);
-  const est = estimateSwapOutput(i80f48ToNumber(a.reserveYes), i80f48ToNumber(a.reserveNo), lEff, raw * 0.98, side as "yes" | "no");
+  const est = estimateSwapOutput(reserveYes, reserveNo, lEff, raw * 0.98, side as "yes" | "no");
   const minOut = Math.floor(est.output * 0.97);
   await ensureMusdc(p, amount);
   const before = await pmMarketState(p, market);
