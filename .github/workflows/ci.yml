@@ -1,0 +1,38 @@
+name: CI
+
+on:
+  push:
+    branches: [master, main]
+  pull_request:
+
+jobs:
+  verify:
+    name: Typecheck, Unit Tests, Rust Program Tests, Bench, and Web Build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - name: Install JS dependencies
+        run: npm ci
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Settlement attack bench (offline local LiteSVM, no keys)
+        run: npm run bench
+
+      - name: Ensure committed bench output is up to date
+        run: git diff --exit-code docs/results/bench.json web/public/bench.json docs/bench.md
+
+      - name: Run TypeScript + Rust tests
+        run: npm test
+
+      - name: Build web app
+        run: npm run web:build

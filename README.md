@@ -2,9 +2,9 @@
 
 **A prediction market that settles itself by a rule committed before the event, plus a receipt anyone can recompute.**
 
-[Live demo ↗](https://resolution-trust.vercel.app/) · [Attack bench](docs/bench.md) · [Decisions log](docs/decisions.md)
+[Live demo ↗](https://resolution-trust.vercel.app/) · [Keeper status ↗](https://resolution-trust.vercel.app/status) · [Attack bench](docs/bench.md) · [Decisions log](docs/decisions.md) · _Demo video: not yet recorded_
 
-Solana devnet · pm-AMM · Pyth · Upgrade authority frozen (`Authority: none`)
+Solana devnet · pm-AMM · Pyth (SOL, BTC, ETH, XAU, JUP, PYTH) · Upgrade authority frozen (`Authority: none`)
 
 ---
 
@@ -26,9 +26,11 @@ If a market can't settle, anyone can void it after a 60 s grace period and match
 
 ## Try it in 60 seconds
 
-1. Open the [live app ↗](https://resolution-trust.vercel.app/), connect Solflare on devnet, pick a template, and publish.
-2. Share the link and trade YES or NO, priced by pm-AMM.
-3. Watch it settle via the always-on Railway keeper, then open the receipt and check every recomputed line.
+1. Open the [live app ↗](https://resolution-trust.vercel.app/), connect Solflare on devnet (or use the throwaway devnet wallet + automatic retry airdrop / [faucet.solana.com ↗](https://faucet.solana.com/) + 1-click test mUSDC faucet), pick a Pyth asset template, and publish.
+2. Share the link (Open Graph link previews show the question and live state) and trade YES or NO, sell before expiry, claim winnings after settlement, or redeem YES+NO pairs, priced by pm-AMM.
+3. Watch it settle via the always-on Railway keeper ([live heartbeat ↗](https://resolution-trust.vercel.app/status)), then open the receipt and check every recomputed line.
+
+**No-funds judge path (zero wallet, zero SOL):** open the pre-settled real Solflare receipt ([`D1s6Mbed…` ↗](https://resolution-trust.vercel.app/receipt/D1s6MbedDNVAd2HspXW63zE4hjgzsbtQL5gC3xBoGQcr)), the voided + LP-returned receipt ([`8nNKEcRu…` ↗](https://resolution-trust.vercel.app/receipt/8nNKEcRuqCqw43V1Fry1Uax5746KjaNpwbdEbesKmydQ)), the [103-variant bench ↗](https://resolution-trust.vercel.app/bench), [keeper status ↗](https://resolution-trust.vercel.app/status), or run the keyless CLI commands below (recorded runs in `docs/results/`).
 
 Or verify any receipt from the command line (**no wallet, no API keys**):
 
@@ -77,9 +79,26 @@ npm run web:dev                                                        # open th
 
 **Honest negative result (the old composite score, `npm run validate -- --baseline`):** on held-out past Polymarket markets, frozen v2 flags `53%` of disputed markets (95% CI 39%–68%) and `41%` of clean ones (33%–48%), precision `1.0%` vs `0.78%` base rate, AUC `0.54` (0.45–0.64), and loses to a keyword check (`docs/validation.md`). In the UI, the composite score is **replaced by a Resolution Profile of verifiable facts**; the old score remains only inside a clearly labelled **Wording panel** on `/check` with the validation warning, and **Kalshi is marked not validated**.
 
+## Why Solana
+
+Self-settling prediction markets with cryptographic receipts require three primitives in one atomic transaction: cheap account creation so every market can store its `Record`, `Evidence`, and pm-AMM accounts on-chain before the event; synchronous CPI composition so a frozen PDA (`6gHUw4Sh…`) owns the pm-AMM market authority and executes settlement or accrual without human signers; and on-chain Pyth `PriceUpdateV2` push accounts readable directly inside the settlement instruction with zero API keys or off-chain relays. Solana's upgradeable loader also lets us permanently revoke upgrade authority (`Authority: none`, [freeze tx](https://explorer.solana.com/tx/2LGE79wtVtZ4KAtXMucU9sCj42YCwwEHJEanhJZeFnQc3Z9QAAefVeJEBR2pPhNTTKVRYtw3We8B8BAVqyro5wZN?cluster=devnet)), turning "no one can edit committed rules" into an on-chain fact anyone can verify with `solana program show`.
+
+## How we use pm-AMM
+
+Resolution Receipts uses the **PREDICT pm-AMM** (`GV1FMGHRYBjQLaghE5fnGuYCuCcpdt3GD5xEX3TwN16y`) as its full pricing and liquidity engine, while locking resolution authority strictly to our frozen program PDA (`6gHUw4ShktfWy6hwA2NC5G2YbnLkrei9B44iRtgoxmxe`):
+
+| pm-AMM instruction | How Resolution Receipts uses it | Observed devnet transaction / status |
+|---|---|---|
+| `initialize_market` | Invoked via PDA-signed CPI inside `create_market` after validating rules/sources hashes, strike, window, and future `end_ts` | Observed on-chain — e.g. real Solflare market `D1s6Mbed…` [create tx](https://explorer.solana.com/tx/3i2kNQawHfxsCu4YeZSrSNTGk1tssS4sYdg2d4Yv6TEjdXvH48ZWJobtBwDTq2sgfPrC72kbcSuj51btRjqEsRaB?cluster=devnet) |
+| `deposit_liquidity` | Creator seeds initial test mUSDC liquidity immediately after market creation | Observed on-chain — e.g. `D1s6Mbed…` [deposit tx](https://explorer.solana.com/tx/25JFmypuPPaunELYS5DCqcukefThzkuYNKSCc5xVcjPCTx6GoW5CVFUk5guKFFypt1EgKcTiozGJgttTfvpctcZH?cluster=devnet) |
+| `swap` (`usdcToYes` / `usdcToNo`) | Buy YES or NO with accrued-reserve quotes (`accruedReserves`, 3% max slippage) in CLI and `/market/<addr>` | Observed on-chain — e.g. `At9vQNAe…` [YES buy](https://explorer.solana.com/tx/5RVrXtjMGaCG2Zy6WTZyydc9teVmxgzmFZziP6V84xjAEq5DetmrjQc8msmiXvHZJ1bFxF8kbnRi8bEnVi63TJJu?cluster=devnet), [NO buy](https://explorer.solana.com/tx/483fgBado6kLzMexCpWJmpthsqjzm2wdLkSoeQxo3ZDTmXWrzTupWWtGPamgxVMU9BkVQuz5jgaUVQfekE5dyY7K?cluster=devnet), [YES buy #2](https://explorer.solana.com/tx/3ZwHBtHxFyxBTKQSCrjQeJqPCwT6pfeTvRGForvNTzMQ6hmXmLnrLpuBwPbVTViKky1Mh34EtinHWdJuTMR5zDF9?cluster=devnet) |
+| `swap` (`yesToUsdc` / `noToUsdc`) & `claim_winnings` | Sell shares before expiry (`estimateSellOutput`, exact to the micro-USDC against `pm_amm.so` in local LiteSVM) and claim 1 mUSDC per winning share after settlement on `/market/<addr>` | Built in UI (`web/src/pages/market.ts`); sell quote verified in local LiteSVM; standalone devnet tx not yet recorded |
+| `resolve_market` | Invoked via PDA-signed CPI inside `finalize` using the earliest in-window Pyth update; direct creator calls fail with `Unauthorized (6008)` | Observed on-chain — e.g. Railway keeper on `D1s6Mbed…` [finalize tx](https://explorer.solana.com/tx/2L1cFe1eU2PsaGXmtxMJbywRN3dvH2ahGGmyrz9V5tpKqWj6dxqsFp82E58SkxGSSRLSdjRBEWBPYskTiXXo8GPr?cluster=devnet); creator override refused [tx](https://explorer.solana.com/tx/22t8e9cxidLcj5gYTK31GykaiWabZzKRWNwPmaWqYYceCeFUccFozqANVPhM3utLrFkY8mY6edm5QAUYTa5rrsC8?cluster=devnet) |
+| `accrue`, `claim_lp_residuals`, `redeem_pair` | `void_market` CPIs into `accrue` on timed-out markets; LPs reclaim matched YES+NO pairs as mUSDC (`redeem_pair` is also exposed anytime in `/market/<addr>`) | Observed on-chain — `8nNKEcRu…` returned `9.999999` of `10` mUSDC: [void+accrue](https://explorer.solana.com/tx/3rpG2utAa6PfevFYN2Tcf3sD88w9hoMV36uwrthF47Bwpou8nPsDqZY4Sq9waAoqyDUiYkhfPk5tc36EYFhoLcB8?cluster=devnet), [claim](https://explorer.solana.com/tx/2bowPwpibZkQobm8Gw3XDcJ7ZRAL6okhoRuqZjmz3MKFktvoLuLVskZ1dhm9vek7aRXoiX4ihYpTekatuvu1C8jQ?cluster=devnet), [redeem](https://explorer.solana.com/tx/66nxESHGXT3CJ7dz4iYeyBGLfLwFvxy277AcX832CyBhpN7tUAWnTDM5DV9vTtekRpAbYmwc3kHJNPi4xrw2yKQ1?cluster=devnet) |
+
 ## One memorable action: create, share, trade, settle (or void), recompute
 
-1. **Create from a template (`/create`):** pick asset (`SOL/USD`), threshold (preset or custom), and UTC date (default settlement window **300 s**). Before signing anything, the app previews the exact rules text, `rules_hash`, and `sources_hash`. **Solflare** signs in the browser via the Wallet Standard (with a labelled throwaway devnet wallet option for testing without an extension).
+1. **Create from a template (`/create`):** pick asset (`SOL/USD`, `BTC/USD`, `ETH/USD`, `XAU/USD`, `JUP/USD`, or `PYTH/USD`), threshold (preset or custom), and UTC date (default settlement window **300 s** for fast feeds, **3600 s** for slower devnet feeds). Before signing anything, the app previews the exact rules text, `rules_hash`, and `sources_hash`. **Solflare** signs in the browser via the Wallet Standard (with a labelled throwaway devnet wallet option for testing without an extension).
 2. **Share & trade (`/market/<address>`):** every created market has a shareable URL, live **PREDICT pm-AMM** pricing, Buy YES / Buy NO swaps, a Resolution Profile of facts, an "Act as a watcher now" fallback, and a "Void market & return LP liquidity" control if a window ever expires with no update.
 3. **Settle or void (`npm run keeper`):** a permissionless keeper watches devnet markets using a dedicated RPC (`RT_RPC_URL`) with fallback failover (`RT_RPC_FALLBACK`), submits the earliest valid in-window Pyth update, finalizes after 60 s, and calls `void_market` if a window closes with no update. No person — not even the creator — holds pm-AMM resolution authority.
 4. **Recompute (`/receipt/<address>` or CLI):** anyone opens the receipt page (or runs `npm run verify` + `npm run market -- resolve`) to re-derive the committed rules/sources hashes from on-chain parameters, check PDA authority, verify the Pyth update was in-window and earliest recorded (or verify `VOID` + unresolved pm-AMM), and recompute the outcome.
@@ -115,7 +134,7 @@ An hourly price market is judged by its prices and its liquidity. A resolution r
 | Real trader feedback | Protocol and blank log in [docs/user-check.md](docs/user-check.md) | 0 real trader sessions recorded yet |
 | Wrong-outcome mismatch on-chain | `checkSettlement` / `checkVoid` flag mismatches in unit tests and local LiteSVM bench (`O01`–`O05`, `V09`) | An actual on-chain mismatch flag instruction (planned for M5; program gives no way to write a wrong outcome) |
 | Single-side trader void refund | LPs recover matched YES+NO pairs via `void_market` + `claim_lp_residuals` + `redeem_pair` | Third-party `pm_amm` has no single-side void refund for unbalanced trader shares |
-| Mainnet & non-SOL feeds | Devnet SOL/USD only; BTC/ETH disabled in `/create` UI | Mainnet deployment, security audit, and additional fresh Pyth push feeds |
+| Mainnet & non-SOL devnet runs | 6 Pyth devnet push feeds (`SOL`, `BTC`, `ETH`, `XAU`, `JUP`, `PYTH`) wired into `/create`, `/status`, CLI, and keeper | Mainnet deployment, security audit, and live devnet settlement of a non-SOL feed (all 19 devnet markets created so far are `SOL/USD`) |
 
 ## Docs & decisions log
 
@@ -146,7 +165,7 @@ npm run score  -- POLY-3215008                     # v2 wording/venue score (+ o
 npm run validate [-- --baseline]                   # offline validation of frozen v2 on held-out set
 npm run rescore -- docs/results/scores/*/*.json    # offline determinism check across all published snapshots
 npm run attack -- <name> <PM_AMM_MARKET>           # send adversarial tx to devnet (docs/attacks.md)
-npm test                                           # 61 TS tests + 13 Rust program tests
+npm test                                           # 65 TS tests + 13 Rust program tests
 npm run typecheck                                  # TypeScript strict check
 ```
 
@@ -161,6 +180,21 @@ CLI write commands sign with `~/.config/solana/id.json` (`RT_WALLET`, `RT_RPC_UR
 | Pyth SOL/USD push account | `7UVimffxr9ow1uXYxsr4LHAcV58mLzhmwaeKvJ1pjLiE` |
 | Railway always-on keeper wallet (public key only) | `HN94h9hWtQWDJNEo97iwpfaq2JxyFw3ZXc4YtUdpUTc6` (`config/keepers.json`; secret stored only in Railway `RT_KEEPER_KEY_JSON`) |
 | Earlier local dev keeper wallet (public key only) | `BhEhgQG5uwFwF4dv8ApSYcFo8LpAFFYqCdzneW7te1iu` (`config/keepers.json`) |
+
+## Independence statement & neutral comparison
+
+**What of Strike was reviewed:** On 6 Dec 2026 — *after* Resolution Trust's Solana program, earliest-wins settlement flow, `void_market` timeout path, 103-variant local LiteSVM bench, Vercel web app, and Railway keeper were already built and deployed — the project owner pasted **Strike's public README** into the conversation so we could understand positioning in the same hackathon track. We **did not inspect Strike's repository source code, Solana program code, or live demo**, and **no code, copy, or design assets were copied or adapted from Strike**. Both projects independently use the same public open-source hackathon stack: PREDICT pm-AMM / `@pm-amm/sdk` (MIT), Pyth's public devnet push accounts, Anchor, Solana web3.js/spl-token, and Vite.
+
+**Neutral comparison (verified facts only; Strike column taken strictly from Strike's README, Resolution Receipts column backed by commands/txs in this repo):**
+
+| Aspect | Strike (per Strike's README) | Resolution Receipts (this repo) |
+|---|---|---|
+| Primary format | Automated hourly SOL/USD strike ladder (`k ∈ {-0.8, 0, +0.8}`, model fair-value seed) + perp hedge sizing | Template-driven self-settling markets (SOL, BTC, ETH, XAU, JUP, PYTH) + independently recomputable receipts + Polymarket/Kalshi Resolution Profile (`/check`) |
+| Oracle selection in window | First valid Pyth update submitted within 60 s after expiry (*"that window holds about two prices and a settler could pick either"*) | On-chain **earliest-wins** (`submit_evidence` + 60 s `finalize` correction delay; later/equal updates refused with `NotEarlier 6016`, residual no-watcher exposure `N01` disclosed) |
+| Missed oracle window fallback | Creator can settle **manually by hand** from 15 min after expiry (*"trusts the creator: the program cannot re-check the declared price"*, flagged `MANUAL`) | **No manual creator override.** Permissionless `void_market` seals `outcome = VOID` after 60 s grace and releases LP reserves via `accrue` (LP matched pairs returned; single-side pm-AMM trader shares may not recover) |
+| Program immutability | Upgrade authority status not stated in README | Upgrade authority **permanently frozen** on devnet (`Authority: none`, [freeze tx](https://explorer.solana.com/tx/2LGE79wtVtZ4KAtXMucU9sCj42YCwwEHJEanhJZeFnQc3Z9QAAefVeJEBR2pPhNTTKVRYtw3We8B8BAVqyro5wZN?cluster=devnet)) |
+| Testing & adversarial proof | 26 TS tests + 10 Rust tests + local validator e2e script | 65 TS tests + 13 Rust tests + offline keyless **103-variant / 13-class local LiteSVM attack bench** (`npm run bench`) + dated failure/decisions log (`docs/decisions.md`) |
+| Judge SOL onboarding | Auto-created browser burner wallet + keeper-run rate-limited devnet SOL gas station via `ntfy.sh` | Solflare (Wallet Standard) + throwaway devnet wallet + retry airdrop + `faucet.solana.com` link + no-funds inspection path (no server-funded SOL faucet) |
 
 ## What is new vs. open-source reuse
 

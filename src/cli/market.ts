@@ -5,7 +5,8 @@
  */
 import { PublicKey } from "@solana/web3.js";
 import { createMarket, fetchEvidence, fetchRecord, finalizeMarket, pmMarketState, provider, recordPda, resolveMarket, returnVoidedLiquidity, submitEvidence, voidMarket } from "../chain";
-import { RT_PROGRAM_ID, SOL_USD_FEED_ID, SOL_USD_PUSH, explorerAccount, explorerTx } from "../config";
+import { RT_PROGRAM_ID, explorerAccount, explorerTx } from "../config";
+import { PYTH_FEEDS, feedById, feedByName } from "../constants";
 import { readPythAccount, formatPrice } from "../pyth";
 import { DEFAULT_WINDOW_SECS, FINALIZE_DELAY_SECS, VOID_DELAY_SECS, evaluateRule, marketName, rulesText, sourcesDoc, strikeString, type PriceRuleParams } from "../rules";
 import { checkSettlement, checkVoid, sideName } from "../settle";
@@ -18,28 +19,31 @@ const num = (v: string | true | undefined, d: number) => (v === undefined || v =
 
 async function create(flags: Record<string, string | true>) {
   const p = provider();
-  const px = await readPythAccount(p.connection, SOL_USD_PUSH);
-  // Strike in cents (expo -2). Default: the current Pyth price rounded to the cent.
-  const strikeCents =
+  const assetName = flags.asset && flags.asset !== true ? String(flags.asset) : "SOL/USD";
+  const feed = feedByName(assetName);
+  if (!feed) throw new Error(`unknown asset ${assetName}; supported: ${PYTH_FEEDS.map((f) => f.name).join(", ")}`);
+  const px = await readPythAccount(p.connection, feed.pushAccount);
+  const scale = 10 ** -feed.strikeExpo;
+  const strikeVal =
     flags.strike !== undefined && flags.strike !== true
-      ? BigInt(Math.round(Number(flags.strike) * 100))
-      : BigInt(Math.round(Number(px.price) * 10 ** (px.expo + 2)));
+      ? BigInt(Math.round(Number(flags.strike) * scale))
+      : BigInt(Math.round(Number(px.price) * 10 ** (px.expo - feed.strikeExpo)));
   const minutes = num(flags.minutes, 10);
   if (minutes < 5) throw new Error("pm-AMM markets must last at least 300 s: use --minutes 5 or more");
   const rule: PriceRuleParams = {
-    feedId: SOL_USD_FEED_ID,
-    feedName: "SOL/USD",
-    strike: strikeCents,
-    strikeExpo: -2,
+    feedId: feed.id,
+    feedName: feed.name,
+    strike: strikeVal,
+    strikeExpo: feed.strikeExpo,
     // +60 s so rounding up to the minute never lands under pm-AMM's 300 s minimum at execution time.
     endTs: Math.ceil((now() + minutes * 60 + 60) / 60) * 60,
-    windowSecs: num(flags.window, DEFAULT_WINDOW_SECS),
+    windowSecs: num(flags.window, feed.defaultWindowSecs ?? DEFAULT_WINDOW_SECS),
     maxConfBps: num(flags["conf-bps"], 100),
   };
   const initialPriceBps = num(flags["price-bps"], 5000);
   const depositUsdc = num(flags.deposit, 50);
 
-  console.log(`spot       SOL/USD ${formatPrice(px.price, px.expo)} (Pyth, published ${now() - px.publishTime}s ago)`);
+  console.log(`spot       ${feed.name} ${formatPrice(px.price, px.expo)} (Pyth, published ${now() - px.publishTime}s ago)`);
   console.log(`creating   ${marketName(rule)}`);
   const c = await createMarket(p, rule, initialPriceBps, depositUsdc);
   const doc = {
@@ -87,8 +91,9 @@ async function resolve(id: string, flags: Record<string, string | true>) {
     windowSecs: rec.windowSecs,
     maxConfBps: rec.maxConfBps,
   };
+  const feed = feedById(rule.feedId);
   console.log(`market     ${id}`);
-  console.log(`rule       YES iff SOL/USD > $${strikeString(rule.strike, rule.strikeExpo)} in [${new Date(rule.endTs * 1000).toISOString()}, +${rule.windowSecs}s]`);
+  console.log(`rule       YES iff ${feed?.name ?? "feed"} > $${strikeString(rule.strike, rule.strikeExpo)} in [${new Date(rule.endTs * 1000).toISOString()}, +${rule.windowSecs}s]`);
 
   let sig: string | null = null;
   const evidence0 = await fetchEvidence(p, pmMarket);
@@ -100,14 +105,15 @@ async function resolve(id: string, flags: Record<string, string | true>) {
       console.log(`waiting    ${rule.endTs - now()}s until the event time`);
       while (now() < rule.endTs) await sleep(1000);
     }
+    if (!feed) throw new Error(`no push account configured for feed ${rule.feedId}`);
     if (!evidenceFlow) {
       // Legacy: poll the push feed until an update inside the committed window lands on-chain.
       for (;;) {
-        const px = await readPythAccount(p.connection, SOL_USD_PUSH);
+        const px = await readPythAccount(p.connection, feed.pushAccount);
         const verdict = evaluateRule(rule, px);
         if (verdict.ok) {
-          console.log(`evidence   Pyth SOL/USD ${formatPrice(px.price, px.expo)} ± ${formatPrice(px.conf, px.expo)} published ${new Date(px.publishTime * 1000).toISOString()}`);
-          sig = await resolveMarket(p, pmMarket);
+          console.log(`evidence   Pyth ${feed.name} ${formatPrice(px.price, px.expo)} ± ${formatPrice(px.conf, px.expo)} published ${new Date(px.publishTime * 1000).toISOString()}`);
+          sig = await resolveMarket(p, pmMarket, feed.pushAccount);
           break;
         }
         if (verdict.reason === "after window") throw new Error("the feed's latest update is after the settlement window; see LIMITS.md");
@@ -119,9 +125,9 @@ async function resolve(id: string, flags: Record<string, string | true>) {
       const windowEnd = rule.endTs + rule.windowSecs;
       let best = evidence0!.bestPublishTime.toNumber();
       let lastSeen = 0;
-      console.log(`watching   the Pyth push feed until ${new Date(windowEnd * 1000).toISOString()} (window end)`);
+      console.log(`watching   the Pyth ${feed.name} push feed until ${new Date(windowEnd * 1000).toISOString()} (window end)`);
       while (now() <= windowEnd + 5) {
-        const px = await readPythAccount(p.connection, SOL_USD_PUSH);
+        const px = await readPythAccount(p.connection, feed.pushAccount);
         if (px.publishTime !== lastSeen) {
           lastSeen = px.publishTime;
           const verdict = evaluateRule(rule, px);
@@ -130,7 +136,7 @@ async function resolve(id: string, flags: Record<string, string | true>) {
           else if (best !== 0 && px.publishTime >= best) console.log(`seen       ${at} price ${formatPrice(px.price, px.expo)}: not earlier than the recorded ${new Date(best * 1000).toISOString()}, not submitted`);
           else {
             try {
-              const t = await submitEvidence(p, pmMarket);
+              const t = await submitEvidence(p, pmMarket, feed.pushAccount);
               best = px.publishTime;
               console.log(`submitted  ${at} price ${formatPrice(px.price, px.expo)} ± ${formatPrice(px.conf, px.expo)} → ${verdict.yes ? "YES" : "NO"} candidate: ${explorerTx(t)}`);
               appendLog("markets.jsonl", { event: "submit_evidence", at: now(), pmMarket: id, tx: t, publishTime: px.publishTime });

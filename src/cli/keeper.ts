@@ -12,7 +12,8 @@ import fs from "node:fs";
 import { Connection, PublicKey } from "@solana/web3.js";
 import { AnchorProvider, Wallet } from "@anchor-lang/core";
 import { fetchEvidence, finalizeMarket, hasWallet, loadWallet, resolveMarket, rtProgram, submitEvidence, voidMarket } from "../chain";
-import { RPC_URL, SOL_USD_FEED_ID, SOL_USD_PUSH, WALLET_PATH, explorerTx } from "../config";
+import { RPC_URL, WALLET_PATH, explorerTx } from "../config";
+import { feedById } from "../constants";
 import { decide, type KeeperAction, type KeeperFeed, type KeeperMarket } from "../keeper";
 import { readPythAccount } from "../pyth";
 import { FINALIZE_DELAY_SECS, VOID_DELAY_SECS } from "../rules";
@@ -119,17 +120,22 @@ run(async () => {
       const end = Number(m.rec.endTs.toString());
       return t >= end && !m.stuckReported;
     });
-    // Poll the Pyth feed only while at least one market is inside its submission window.
-    const needsFeed = active.some((m) => {
+    // Poll only the Pyth push accounts needed by markets currently inside their submission window.
+    const neededFeeds = new Map<string, PublicKey>();
+    for (const m of active) {
       const end = Number(m.rec.endTs.toString());
-      return t <= end + m.rec.windowSecs + 10;
-    });
-    let feed: KeeperFeed | null = null;
-    if (needsFeed) {
+      if (t <= end + m.rec.windowSecs + 10) {
+        const fid = Buffer.from(m.rec.feedId).toString("hex");
+        const info = feedById(fid);
+        if (info) neededFeeds.set(fid, info.pushAccount);
+      }
+    }
+    const feeds = new Map<string, KeeperFeed>();
+    for (const [fid, push] of neededFeeds) {
       try {
-        const px = await withRpc("feed", (p) => readPythAccount(p.connection, SOL_USD_PUSH));
-        feed = { feedId: px.feedId, price: px.price, conf: px.conf, expo: px.expo, publishTime: px.publishTime };
-      } catch (e) { log("rpc-error", { during: "feed", error: String((e as Error).message).slice(0, 120) }); }
+        const px = await withRpc("feed", (p) => readPythAccount(p.connection, push));
+        feeds.set(fid, { feedId: px.feedId, price: px.price, conf: px.conf, expo: px.expo, publishTime: px.publishTime });
+      } catch (e) { log("rpc-error", { during: "feed", feed: fid.slice(0, 8), error: String((e as Error).message).slice(0, 120) }); }
     }
 
     for (const m of active) {
@@ -137,11 +143,14 @@ run(async () => {
       const key = m.pm.toBase58();
       try {
         const ev = m.evidenceFlow ? await withRpc("evidence", (p) => fetchEvidence(p, m.pm)) : null;
+        const fid = Buffer.from(m.rec.feedId).toString("hex");
+        const feedInfo = feedById(fid);
+        if (!feedInfo) continue; // unknown feed with no configured push account
         const market: KeeperMarket = {
           evidenceFlow: m.evidenceFlow,
           outcome: m.rec.outcome,
           rule: {
-            feedId: Buffer.from(m.rec.feedId).toString("hex"),
+            feedId: fid,
             strike: BigInt(m.rec.strike.toString()),
             strikeExpo: m.rec.strikeExpo,
             endTs: Number(m.rec.endTs.toString()),
@@ -150,18 +159,17 @@ run(async () => {
           },
           bestPublishTime: ev ? ev.bestPublishTime.toNumber() : 0,
         };
-        if (market.rule.feedId !== SOL_USD_FEED_ID) continue;
-        const action: KeeperAction = decide(t, market, feed);
+        const action: KeeperAction = decide(t, market, feeds.get(fid) ?? null);
         if (action.kind === "wait" || action.kind === "done") continue;
         if (action.kind === "stuck") { m.stuckReported = true; log("stuck", { market: key, why: action.why }); continue; }
         if (action.kind === "void" && !allowVoid) { m.stuckReported = true; log("voidable", { market: key, why: action.why }); continue; }
-        if (dry) { log("would-" + action.kind, { market: key, ...("publishTime" in action ? { publishTime: action.publishTime } : {}) }); m.retryAt = t + 30; continue; }
+        if (dry) { log("would-" + action.kind, { market: key, feed: feedInfo.name, ...("publishTime" in action ? { publishTime: action.publishTime } : {}) }); m.retryAt = t + 30; continue; }
 
         const sig = await withRpc(action.kind, (p) =>
           action.kind === "submit"
-            ? submitEvidence(p, m.pm)
+            ? submitEvidence(p, m.pm, feedInfo.pushAccount)
             : action.kind === "resolve"
-              ? resolveMarket(p, m.pm)
+              ? resolveMarket(p, m.pm, feedInfo.pushAccount)
               : action.kind === "void"
                 ? voidMarket(p, m.pm)
                 : finalizeMarket(p, m.pm),

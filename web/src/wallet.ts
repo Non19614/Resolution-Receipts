@@ -53,8 +53,22 @@ export function throwawayWallet(): WalletLike {
   };
 }
 
-export async function airdrop(conn: Connection, to: PublicKey, sol = 1) {
-  const sig = await conn.requestAirdrop(to, sol * 1e9);
-  await conn.confirmTransaction(sig, "confirmed");
-  return sig;
+const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/** Request devnet SOL with automatic retries and fallback to 0.5 SOL if devnet rate-limits 1 SOL. */
+export async function airdrop(conn: Connection, to: PublicKey, sol = 1, onStatus?: (msg: string) => void) {
+  const amounts = sol >= 1 ? [sol, 0.5, 0.25] : [sol, sol];
+  let lastErr: unknown;
+  for (let i = 0; i < amounts.length; i++) {
+    try {
+      onStatus?.(`Requesting ${amounts[i]} devnet SOL (attempt ${i + 1} of ${amounts.length})…`);
+      const sig = await conn.requestAirdrop(to, Math.round(amounts[i] * 1e9));
+      await conn.confirmTransaction(sig, "confirmed");
+      return { sig, sol: amounts[i] };
+    } catch (e) {
+      lastErr = e;
+      if (i + 1 < amounts.length) await wait(1200 * (i + 1));
+    }
+  }
+  throw new Error(`Devnet airdrop rate-limited after ${amounts.length} attempts (${(lastErr as Error).message.slice(0, 100)}). Use https://faucet.solana.com/ instead.`);
 }

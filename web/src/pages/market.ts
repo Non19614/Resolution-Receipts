@@ -1,14 +1,16 @@
-import { estimateSwapOutput, priceFromReserves } from "@pm-amm/sdk";
+import { BN } from "@anchor-lang/core";
+import { deriveNoMint, deriveYesMint, estimateSwapOutput, priceFromReserves } from "@pm-amm/sdk";
 import { getAccount, getAssociatedTokenAddressSync } from "@solana/spl-token";
 import { PublicKey } from "@solana/web3.js";
-import { MUSDC_MINT, PM_AMM_FAUCET, SOL_USD_PUSH } from "../../../src/constants";
+import { MUSDC_MINT, PM_AMM_FAUCET, PM_AMM_ID, feedById } from "../../../src/constants";
 import { decide, type KeeperMarket } from "../../../src/keeper";
 import { readPythAccount } from "../../../src/pyth";
 import { buildReceipt } from "../../../src/receipt";
-import { accruedReserves, ensureMusdc, finalizeMarket, pmClient, resolveMarket, returnVoidedLiquidity, submitEvidence, voidMarket } from "../../../src/tx";
+import { accruedReserves, ensureMusdc, estimateSellOutput, finalizeMarket, pmClient, resolveMarket, returnVoidedLiquidity, submitEvidence, voidMarket } from "../../../src/tx";
 import { code, copyButton, h, iso, nowSecs } from "../dom";
 import { toast } from "../main";
 import { chainSnapshot, conn, onPageWalletChange, receiptContext, wallet, walletProvider } from "../state";
+import { airdrop } from "../wallet";
 import { explorer, factsTable, phaseBadge, shareUrl } from "./common";
 
 export async function renderMarket(root: HTMLElement, addr: string) {
@@ -19,6 +21,9 @@ export async function renderMarket(root: HTMLElement, addr: string) {
   if (!m) { root.append(h("h1", {}, "Not a Resolution Trust market"), h("p", {}, "No Resolution Trust record exists for ", code(addr), " on devnet. If you just created it, wait a few seconds and reload.")); return; }
   const r = buildReceipt(m, receiptContext(snap.upgrade));
   const link = shareUrl(`/market/${addr}`), rlink = shareUrl(`/receipt/${addr}`);
+  const feedInfo = feedById(r.rule.feedId);
+  const yesMint = deriveYesMint(PM_AMM_ID, m.pmMarket);
+  const noMint = deriveNoMint(PM_AMM_ID, m.pmMarket);
 
   root.append(
     h("div", { class: "row" }, h("h1", { style: "margin:0" }, r.name), phaseBadge(r), h("span", { class: "badge neutral" }, r.flow === "earliest-wins" ? "earliest wins" : "legacy rule")),
@@ -27,11 +32,19 @@ export async function renderMarket(root: HTMLElement, addr: string) {
       h("div", { class: "small", style: "margin-top:6px" }, "Receipt: ", h("a", { href: `/receipt/${addr}`, "data-link": true }, rlink), " ", copyButton(rlink), "  ·  ", h("a", { href: explorer(addr), target: "_blank", rel: "noreferrer" }, "market on the explorer"))),
   );
 
-  // ---- trade
+  // ---- trade & position (buy, sell, claim winnings, redeem-pair)
   const priceEl = h("div", { class: "stat" }, h("div", { class: "n" }, "…"));
-  const tradeMsg = h("div", { class: "small", id: "trade-msg" });
+  const tradeMsg = h("div", { class: "small", id: "trade-msg", style: "margin-top:8px" });
   const amount = h("input", { id: "trade-amount", type: "number", min: "0.1", step: "0.1", value: "2" });
-  const bal = h("span", { class: "small muted", id: "usdc-bal" });
+  const sellAmt = h("input", { id: "sell-amount", type: "number", min: "0.1", step: "0.1", value: "1" });
+  const bal = h("div", { class: "small muted", id: "usdc-bal", style: "margin-top:8px" });
+  const posBox = h("div", { id: "position-box", style: "margin-top:12px" });
+
+  let heldYes = 0n, heldNo = 0n, marketOpen = false;
+  async function readBal(mint: PublicKey, owner: PublicKey): Promise<bigint> {
+    try { return (await getAccount(conn, getAssociatedTokenAddressSync(mint, owner))).amount; } catch { return 0n; }
+  }
+
   async function refreshPrice() {
     try {
       const sdk = pmClient(walletProvider(wallet.current ?? ({ publicKey: PublicKey.default, signTransaction: async (t: unknown) => t, signAllTransactions: async (t: unknown) => t } as never)));
@@ -39,12 +52,56 @@ export async function renderMarket(root: HTMLElement, addr: string) {
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const a = st as any;
       const { remaining, lEff, reserveYes, reserveNo } = accruedReserves(a, nowSecs());
-      if (remaining <= 0) { priceEl.replaceChildren(h("div", { class: "n" }, a.resolved ? (Number(a.winningSide) === 1 ? "YES paid" : "NO paid") : "closed"), h("div", { class: "l" }, "trading has ended")); return; }
-      const yes = priceFromReserves(reserveYes, reserveNo, lEff);
-      priceEl.replaceChildren(h("div", { class: "n", id: "yes-price" }, `${(yes * 100).toFixed(1)}%`), h("div", { class: "l" }, `pm-AMM price of YES (NO ${((1 - yes) * 100).toFixed(1)}%); opened at ${(Number(a.initialPriceBps) / 100).toFixed(0)}%`));
+      marketOpen = remaining > 0;
+      if (remaining <= 0) {
+        priceEl.replaceChildren(h("div", { class: "n" }, a.resolved ? (Number(a.winningSide) === 1 ? "YES paid" : "NO paid") : r.phase === "voided" ? "VOID" : "closed"), h("div", { class: "l" }, "trading has ended"));
+      } else {
+        const yes = priceFromReserves(reserveYes, reserveNo, lEff);
+        priceEl.replaceChildren(h("div", { class: "n", id: "yes-price" }, `${(yes * 100).toFixed(1)}%`), h("div", { class: "l" }, `pm-AMM price of YES (NO ${((1 - yes) * 100).toFixed(1)}%); opened at ${(Number(a.initialPriceBps) / 100).toFixed(0)}%`));
+      }
     } catch (e) { priceEl.replaceChildren(h("div", { class: "l" }, "Could not read the price: " + (e as Error).message)); }
-    if (wallet.current) { try { bal.textContent = `your test USDC: ${(Number((await getAccount(conn, getAssociatedTokenAddressSync(MUSDC_MINT, wallet.current.publicKey))).amount) / 1e6).toFixed(2)}`; } catch { bal.textContent = "your test USDC: 0.00"; } } else bal.textContent = "";
+
+    if (wallet.current) {
+      const owner = wallet.current.publicKey;
+      const [u, y, n] = await Promise.all([readBal(MUSDC_MINT, owner), readBal(yesMint, owner), readBal(noMint, owner)]);
+      heldYes = y; heldNo = n;
+      bal.textContent = `Wallet balances: ${(Number(u) / 1e6).toFixed(2)} test USDC · ${(Number(y) / 1e6).toFixed(2)} YES · ${(Number(n) / 1e6).toFixed(2)} NO`;
+      renderPosition();
+    } else {
+      heldYes = 0n; heldNo = 0n;
+      bal.textContent = "";
+      posBox.replaceChildren();
+    }
   }
+
+  function renderPosition() {
+    const pairs = heldYes < heldNo ? heldYes : heldNo;
+    const items: HTMLElement[] = [];
+    if (marketOpen && (heldYes > 0n || heldNo > 0n)) {
+      items.push(h("div", { class: "card", style: "margin:8px 0 0" },
+        h("strong", {}, "Sell shares before expiry"),
+        h("label", {}, "Shares to sell"), sellAmt,
+        h("div", { class: "row", style: "margin-top:8px" },
+          ...(heldYes > 0n ? [h("button", { class: "btn small", id: "sell-yes", type: "button", onclick: () => sell("yes") }, `Sell YES (${(Number(heldYes) / 1e6).toFixed(2)} held)`)] : []),
+          ...(heldNo > 0n ? [h("button", { class: "btn small ghost", id: "sell-no", type: "button", onclick: () => sell("no") }, `Sell NO (${(Number(heldNo) / 1e6).toFixed(2)} held)`)] : []))));
+    }
+    if (r.phase === "settled" && (heldYes > 0n || heldNo > 0n)) {
+      const winSide = r.settled!.outcome;
+      const winBal = winSide === "YES" ? heldYes : heldNo;
+      items.push(h("div", { class: "card", style: "margin:8px 0 0" },
+        h("strong", {}, "Claim winnings"),
+        h("p", { class: "small" }, `Market resolved ${winSide}. You hold ${(Number(winBal) / 1e6).toFixed(2)} winning ${winSide} shares (1 test USDC each).`),
+        h("button", { class: "btn", id: "claim-winnings", type: "button", onclick: claimWinnings }, winBal > 0n ? `Claim ${(Number(winBal) / 1e6).toFixed(2)} test USDC` : "Burn losing shares / claim")));
+    }
+    if (pairs > 0n) {
+      items.push(h("div", { class: "card", style: "margin:8px 0 0" },
+        h("strong", {}, "Redeem YES + NO pair"),
+        h("p", { class: "small" }, `You hold ${(Number(pairs) / 1e6).toFixed(4)} matched YES+NO pairs. Burn 1 YES + 1 NO for 1 test USDC anytime (pre- or post-resolution, including voided markets).`),
+        h("button", { class: "btn small ghost", id: "redeem-pair", type: "button", onclick: () => redeemPairs(pairs) }, `Redeem ${(Number(pairs) / 1e6).toFixed(4)} pairs → test USDC`)));
+    }
+    posBox.replaceChildren(...items);
+  }
+
   async function buy(side: "yes" | "no") {
     const w = wallet.current;
     if (!w) { toast("Connect Solflare first (top right)."); return; }
@@ -67,13 +124,64 @@ export async function renderMarket(root: HTMLElement, addr: string) {
       refreshPrice();
     } catch (e) { tradeMsg.textContent = "Could not trade: " + ((e as Error).message || String(e)).slice(0, 220); }
   }
+
+  async function sell(side: "yes" | "no") {
+    const w = wallet.current;
+    if (!w) { toast("Connect Solflare first (top right)."); return; }
+    const shares = Number(sellAmt.value);
+    if (!(shares > 0)) { toast("Enter shares to sell."); return; }
+    const raw = BigInt(Math.round(shares * 1e6));
+    const maxHeld = side === "yes" ? heldYes : heldNo;
+    const toSell = raw > maxHeld ? maxHeld : raw;
+    if (toSell <= 0n) { toast(`You do not hold any ${side.toUpperCase()} shares.`); return; }
+    tradeMsg.textContent = "Quoting sale…";
+    try {
+      const p = walletProvider(w), sdk = pmClient(p);
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const a: any = await sdk.fetchMarket(m!.pmMarket);
+      const { remaining, lEff, reserveYes, reserveNo } = accruedReserves(a, nowSecs());
+      if (remaining <= 0) throw new Error("Trading has closed for this market.");
+      const est = estimateSellOutput(reserveYes, reserveNo, lEff, Number(toSell), side);
+      const minOut = Math.floor(est.output * 0.97);
+      tradeMsg.textContent = `Approve the sale in your wallet: ${(Number(toSell) / 1e6).toFixed(2)} ${side.toUpperCase()} for about ${(est.output / 1e6).toFixed(2)} test USDC (at least ${(minOut / 1e6).toFixed(2)}).`;
+      const sig = await sdk.send.swap(m!.pmMarket, side === "yes" ? "yesToUsdc" : "noToUsdc", new BN(toSell.toString()), minOut);
+      tradeMsg.replaceChildren("Sold. ", h("a", { href: explorer(sig, "tx"), target: "_blank", rel: "noreferrer" }, "transaction"));
+      refreshPrice();
+    } catch (e) { tradeMsg.textContent = "Could not sell: " + ((e as Error).message || String(e)).slice(0, 220); }
+  }
+
+  async function claimWinnings() {
+    const w = wallet.current;
+    if (!w) { toast("Connect Solflare first (top right)."); return; }
+    tradeMsg.textContent = "Approve claim winnings in your wallet…";
+    try {
+      const sig = await pmClient(walletProvider(w)).send.claimWinnings(m!.pmMarket);
+      tradeMsg.replaceChildren("Claimed winnings. ", h("a", { href: explorer(sig, "tx"), target: "_blank", rel: "noreferrer" }, "transaction"));
+      refreshPrice();
+    } catch (e) { tradeMsg.textContent = "Could not claim winnings: " + ((e as Error).message || String(e)).slice(0, 220); }
+  }
+
+  async function redeemPairs(pairs: bigint) {
+    const w = wallet.current;
+    if (!w) { toast("Connect Solflare first (top right)."); return; }
+    tradeMsg.textContent = `Approve redeeming ${(Number(pairs) / 1e6).toFixed(4)} YES+NO pairs…`;
+    try {
+      const sig = await pmClient(walletProvider(w)).send.redeemPair(m!.pmMarket, new BN(pairs.toString()));
+      tradeMsg.replaceChildren(`Redeemed ${(Number(pairs) / 1e6).toFixed(4)} test USDC. `, h("a", { href: explorer(sig, "tx"), target: "_blank", rel: "noreferrer" }, "transaction"));
+      refreshPrice();
+    } catch (e) { tradeMsg.textContent = "Could not redeem pairs: " + ((e as Error).message || String(e)).slice(0, 220); }
+  }
+
   onPageWalletChange(refreshPrice);
 
   root.append(h("h2", {}, "Trade"), h("div", { class: "card" },
     h("div", { class: "grid c2" }, priceEl, h("div", {}, h("label", {}, "Amount (test USDC)"), amount, h("div", { class: "row", style: "margin-top:10px" },
-      h("button", { class: "btn", id: "buy-yes", type: "button", onclick: () => buy("yes") }, "Buy YES"), h("button", { class: "btn ghost", id: "buy-no", type: "button", onclick: () => buy("no") }, "Buy NO"),
-      h("button", { class: "btn small ghost", type: "button", onclick: async () => { const w = wallet.current; if (!w) return toast("Connect a wallet first."); try { const res = await fetch(PM_AMM_FAUCET, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ wallet: w.publicKey.toBase58() }) }); toast(res.ok ? "1,000 test USDC sent" : "The faucet said: " + (await res.text()).slice(0, 100)); } catch (e) { toast("Faucet unreachable: " + (e as Error).message); } setTimeout(refreshPrice, 2500); } }, "Get test USDC")), bal)),
-    tradeMsg,
+      h("button", { class: "btn", id: "buy-yes", type: "button", onclick: () => buy("yes") }, "Buy YES"),
+      h("button", { class: "btn ghost", id: "buy-no", type: "button", onclick: () => buy("no") }, "Buy NO"),
+      h("button", { class: "btn small ghost", type: "button", onclick: async () => { const w = wallet.current; if (!w) return toast("Connect a wallet first."); try { const res = await fetch(PM_AMM_FAUCET, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ wallet: w.publicKey.toBase58() }) }); toast(res.ok ? "1,000 test USDC sent" : "The faucet said: " + (await res.text()).slice(0, 100)); } catch (e) { toast("Faucet unreachable: " + (e as Error).message); } setTimeout(refreshPrice, 2500); } }, "Get test USDC"),
+      h("button", { class: "btn small ghost", type: "button", onclick: async () => { const w = wallet.current; if (!w) return toast("Connect a wallet first."); try { const res = await airdrop(conn, w.publicKey, 1, (msg) => toast(msg, 3000)); toast(`${res.sol} devnet SOL arrived`); } catch (e) { toast((e as Error).message, 9000); } } }, "Get devnet SOL"),
+      h("a", { class: "btn small ghost", href: "https://faucet.solana.com/", target: "_blank", rel: "noreferrer" }, "Solana faucet ↗")), bal)),
+    posBox, tradeMsg,
     h("div", { class: "callout bad", id: "void-trade-warning", style: "margin-top:10px" }, h("strong", {}, "Void warning: "), "If this market cannot settle and is voided, only LP liquidity (matched YES+NO pairs) is returned. Single-side YES or NO holders may be unable to recover their funds because the third-party pm-AMM has no single-side void refund."),
     h("p", { class: "small muted" }, "Trading uses the PREDICT pm-AMM (2% fee on the USDC leg). Test USDC only; the pm-AMM program is not audited.")));
   refreshPrice();
@@ -83,15 +191,16 @@ export async function renderMarket(root: HTMLElement, addr: string) {
   async function settleNow() {
     const w = wallet.current;
     if (!w) { toast("Connect Solflare first (top right)."); return; }
-    settleMsg.textContent = "Reading the Pyth feed…";
+    if (!feedInfo) { settleMsg.textContent = `No devnet Pyth push account is configured for feed ${r.rule.feedId}.`; return; }
+    settleMsg.textContent = `Reading the Pyth ${feedInfo.name} feed…`;
     try {
-      const px = await readPythAccount(conn, SOL_USD_PUSH);
+      const px = await readPythAccount(conn, feedInfo.pushAccount);
       const ev = m!.evidence;
       const km: KeeperMarket = { evidenceFlow: !!ev, outcome: m!.record.outcome, rule: r.rule, bestPublishTime: ev ? Number(ev.bestPublishTime.toString()) : 0 };
       const act = decide(nowSecs(), km, { feedId: px.feedId, price: px.price, conf: px.conf, expo: px.expo, publishTime: px.publishTime });
       const p = walletProvider(w);
-      if (act.kind === "submit") { const s = await submitEvidence(p, m!.pmMarket); settleMsg.replaceChildren("Submitted the update published ", iso(act.publishTime), ". ", h("a", { href: explorer(s, "tx"), target: "_blank", rel: "noreferrer" }, "transaction")); }
-      else if (act.kind === "resolve") { const s = await resolveMarket(p, m!.pmMarket); settleMsg.replaceChildren("Resolved. ", h("a", { href: explorer(s, "tx"), target: "_blank", rel: "noreferrer" }, "transaction")); }
+      if (act.kind === "submit") { const s = await submitEvidence(p, m!.pmMarket, feedInfo.pushAccount); settleMsg.replaceChildren("Submitted the update published ", iso(act.publishTime), ". ", h("a", { href: explorer(s, "tx"), target: "_blank", rel: "noreferrer" }, "transaction")); }
+      else if (act.kind === "resolve") { const s = await resolveMarket(p, m!.pmMarket, feedInfo.pushAccount); settleMsg.replaceChildren("Resolved. ", h("a", { href: explorer(s, "tx"), target: "_blank", rel: "noreferrer" }, "transaction")); }
       else if (act.kind === "finalize") { const s = await finalizeMarket(p, m!.pmMarket); settleMsg.replaceChildren("Finalized. ", h("a", { href: explorer(s, "tx"), target: "_blank", rel: "noreferrer" }, "transaction")); }
       else if (act.kind === "void") { const s = await voidMarket(p, m!.pmMarket); settleMsg.replaceChildren("Voided on-chain (no valid in-window update). ", h("a", { href: explorer(s, "tx"), target: "_blank", rel: "noreferrer" }, "transaction"), " LPs can now reclaim matched liquidity below."); }
       else settleMsg.textContent = act.kind === "wait" ? `Nothing to do right now: ${act.why}.` : act.kind === "stuck" ? act.why : "Already settled or voided.";
@@ -112,6 +221,7 @@ export async function renderMarket(root: HTMLElement, addr: string) {
       if (ret.redeemSig) parts.push(" (", h("a", { href: explorer(ret.redeemSig, "tx"), target: "_blank", rel: "noreferrer" }, "redeem tx"), ")");
       if (ret.remainingYes > 0 || ret.remainingNo > 0) parts.push(` · remaining unpaired YES ${ret.remainingYes.toFixed(4)}, NO ${ret.remainingNo.toFixed(4)}`);
       settleMsg.replaceChildren(...parts);
+      refreshPrice();
     } catch (e) { settleMsg.textContent = "Could not void/reclaim: " + ((e as Error).message || String(e)).slice(0, 240); }
   }
   root.append(h("h2", {}, "Settlement"), h("div", { class: "card" },

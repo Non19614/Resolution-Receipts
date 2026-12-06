@@ -3,7 +3,7 @@
  * verified on chain, stated by the rules, or a known limit) and CHECKS (things anyone can recompute, each with the command that does it).
  * Pure: data in, structure out. No composite score anywhere. Shared by the CLI and the browser.
  */
-import { SOL_USD_FEED_ID } from "./constants";
+import { feedById } from "./constants";
 import { authorityPda } from "./pdas";
 import type { RtMarket } from "./read";
 import { FINALIZE_DELAY_SECS, VOID_DELAY_SECS, evaluateRule, rulesHash, sourcesHash, strikeString, type PriceRuleParams, type RulesVersion } from "./rules";
@@ -30,7 +30,6 @@ export interface Receipt {
 
 const hex = (a: ArrayLike<number>) => Buffer.from(Array.from(a)).toString("hex");
 const iso = (t: number) => new Date(t * 1000).toISOString().replace(".000Z", "Z");
-const FEED_NAMES: Record<string, string> = { [SOL_USD_FEED_ID]: "SOL/USD" };
 const priceString = (price: bigint, expo: number) => (Number(price) * 10 ** expo).toFixed(Math.min(8, Math.max(2, -expo > 4 ? 4 : -expo)));
 
 export interface ReceiptContext {
@@ -47,7 +46,7 @@ export function buildReceipt(m: RtMarket, ctx: ReceiptContext): Receipt {
   const r = m.record, pm = m.pm, ev = m.evidence;
   const key = m.pmMarket.toBase58();
   const feedId = hex(r.feedId);
-  const rule: PriceRuleParams = { feedId, feedName: FEED_NAMES[feedId] ?? "unknown feed", strike: BigInt(r.strike.toString()), strikeExpo: r.strikeExpo, endTs: Number(r.endTs.toString()), windowSecs: r.windowSecs, maxConfBps: r.maxConfBps };
+  const rule: PriceRuleParams = { feedId, feedName: feedById(feedId)?.name ?? "unknown feed", strike: BigInt(r.strike.toString()), strikeExpo: r.strikeExpo, endTs: Number(r.endTs.toString()), windowSecs: r.windowSecs, maxConfBps: r.maxConfBps };
   const flow = ev ? "earliest-wins" : "legacy";
   const version: RulesVersion = ev ? 2 : 1;
   const windowEnd = rule.endTs + rule.windowSecs;

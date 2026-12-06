@@ -4,7 +4,7 @@
  * event; anyone holding these documents can recompute the hashes.
  */
 import { canonicalJson, sha256 } from "./hash";
-import { PM_AMM_ID, PYTH_RECEIVER_ID, RT_PROGRAM_ID, SOL_USD_FEED_ID, SOL_USD_PUSH } from "./constants";
+import { PM_AMM_ID, PYTH_RECEIVER_ID, RT_PROGRAM_ID, feedById } from "./constants";
 
 export interface PriceRuleParams {
   feedId: string; // hex, 32 bytes
@@ -87,7 +87,7 @@ export function sourcesDoc(p: PriceRuleParams, version: RulesVersion = RULES_VER
         feedId: `0x${p.feedId}`,
         feedName: p.feedName,
         receiverProgram: PYTH_RECEIVER_ID.toBase58(),
-        pushAccount: p.feedId === SOL_USD_FEED_ID ? SOL_USD_PUSH.toBase58() : null,
+        pushAccount: feedById(p.feedId)?.pushAccount.toBase58() ?? null,
         verification: "full",
       },
     ],

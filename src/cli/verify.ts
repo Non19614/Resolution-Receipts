@@ -8,7 +8,8 @@
  */
 import { PublicKey } from "@solana/web3.js";
 import { fetchEvidence, fetchRecord, fetchScoreAnchor, hasWallet, provider, scorePda } from "../chain";
-import { PUBLISHED_ANCHORER, RT_PROGRAM_ID, SOL_USD_FEED_ID, explorerAccount, explorerTx } from "../config";
+import { PUBLISHED_ANCHORER, RT_PROGRAM_ID, explorerAccount, explorerTx } from "../config";
+import { feedById } from "../constants";
 import { rulesText, sourcesDoc, type PriceRuleParams } from "../rules";
 import { canonicalJson, sha256Hex } from "../hash";
 import { PRIORS_SHA256, SUBSCORE_KEYS, SUPPORTED_VERSIONS, anchorSubject, inputsHash, scoreWith, subscoreValues, subscoresFromChain } from "../scorer";
@@ -88,7 +89,7 @@ run(async () => {
     // The committed hashes must describe the rule the program actually enforces:
     // rebuild both documents from the on-chain parameters alone and re-hash.
     const feedId = Buffer.from(rec.feedId).toString("hex");
-    const feedName = { [SOL_USD_FEED_ID]: "SOL/USD" }[feedId];
+    const feedName = feedById(feedId)?.name;
     // Markets created from M2 on have an evidence account and rules text v2; older ones keep the frozen v1 text.
     const version = (await fetchEvidence(p, new PublicKey(id))) ? 2 : 1;
     console.log(`rules      version ${version} (${version === 2 ? "earliest in-window update wins" : "legacy: first valid in-window update submitted wins"})`);

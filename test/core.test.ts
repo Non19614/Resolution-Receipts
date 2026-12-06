@@ -7,6 +7,8 @@ import { canonicalJson, sha256Hex } from "../src/hash";
 import { decodePriceUpdate } from "../src/pyth";
 import { evaluateRule, rulesHash, rulesText, rulesTextV1, sourcesDoc, sourcesHash, strikeString, type PriceRuleParams } from "../src/rules";
 import { PYTH_RECEIVER_ID, SOL_USD_FEED_ID } from "../src/config";
+import { PYTH_FEEDS, feedById, feedByName } from "../src/constants";
+import { accruedReserves, estimateSellOutput } from "../src/tx";
 import { checkSettlement } from "../src/settle";
 import { rescoreSnapshot } from "../src/cli/rescore";
 import type { MarketDoc, ScoreSnapshot } from "../src/store";
@@ -109,4 +111,49 @@ test("settlement check flags a wrong outcome anywhere it could appear", () => {
   const badEvidence = checkSettlement({ recordOutcome: 2, pmResolved: true, pmWinningSide: 2, recomputed: { ok: false, reason: "after window" } });
   assert.equal(badEvidence.match, false);
   assert.equal(checkSettlement({ recordOutcome: 0, pmResolved: false, pmWinningSide: 0, recomputed: ruleSaysNo }).match, false);
+});
+
+test("PYTH_FEEDS registry resolves all configured feeds by id and name", () => {
+  assert.equal(PYTH_FEEDS.length, 6);
+  for (const f of PYTH_FEEDS) {
+    assert.equal(f.id.length, 64, `${f.name} feed id must be 32 bytes hex`);
+    assert.equal(feedById(f.id)?.name, f.name);
+    assert.equal(feedById(`0x${f.id.toUpperCase()}`)?.name, f.name);
+    assert.equal(feedByName(f.name.toLowerCase())?.id, f.id);
+  }
+  assert.equal(feedById("00".repeat(32)), undefined);
+});
+
+test("accruedReserves scales dynamic pm-AMM reserves by sqrt(remaining / prevRemaining)", () => {
+  const toI80F48 = (n: number) => ({ toString: () => (BigInt(n) << 48n).toString() });
+  const m = {
+    endTs: { toString: () => "1100" },
+    lastAccrualTs: { toString: () => "1000" },
+    lZero: toI80F48(2),
+    reserveYes: toI80F48(100),
+    reserveNo: toI80F48(100),
+  };
+  // At t=1075, remaining=25 vs prevRemaining=100 => ratio = sqrt(25/100) = 0.5
+  const r = accruedReserves(m, 1075);
+  assert.equal(r.remaining, 25);
+  assert.ok(Math.abs(r.reserveYes - 50) < 1e-9);
+  assert.ok(Math.abs(r.reserveNo - 50) < 1e-9);
+  assert.ok(Math.abs(r.lEff - 10) < 1e-9);
+  // After expiry, reserves decay to 0
+  const exp = accruedReserves(m, 1200);
+  assert.equal(exp.remaining, 0);
+  assert.equal(exp.reserveYes, 0);
+  assert.equal(exp.lEff, 0);
+});
+
+test("estimateSellOutput is symmetric at 50/50 reserves and respects 2% fee & non-negative bounds", () => {
+  // At 50/50 (x = y = L * phi(0)), selling S YES or S NO must give identical USDC output < 0.5 * S * 0.98
+  const L = 25;
+  const r0 = L * (1 / Math.sqrt(2 * Math.PI));
+  const yesOut = estimateSellOutput(r0, r0, L, 4, "yes").output;
+  const noOut = estimateSellOutput(r0, r0, L, 4, "no").output;
+  assert.ok(yesOut > 0 && yesOut < 4 * 0.5 * 0.98, `expected positive concave output, got ${yesOut}`);
+  assert.ok(Math.abs(yesOut - noOut) < 1e-12, `symmetry mismatch: ${yesOut} vs ${noOut}`);
+  assert.equal(estimateSellOutput(r0, r0, 0, 4, "yes").output, 0);
+  assert.equal(estimateSellOutput(r0, r0, L, 0, "no").output, 0);
 });

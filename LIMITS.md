@@ -14,7 +14,7 @@ _Last updated: 6 Dec 2026 (program upgrade authority permanently frozen on devne
 | └ Kalshi-sourced markets | Yes, via Jupiter only | Only listed with `provider=kalshi`. Scored live: `OAIAGI-29`, `KXVENEZUELALEADER-26DEC31-NMAD`, `KXTRUMPPARDONS-29JAN21-ETRU` | Kalshi's own API and the **full rulebook PDF**: we score the rules summary only |
 | **Polymarket Gamma API** (`gamma-api.polymarket.com`) | Yes, **per Polymarket score**: `GET /markets?condition_ids=…` | This market's own UMA status history (`umaResolutionStatuses`) | Votes, voters, stakes |
 | **Polymarket Gamma API**, collected once on 5 Dec 2026 | **No, a committed snapshot** | 55,200 closed markets (up to 100 per end-date day), `data/polymarket-closed.jsonl.gz`, the source of the v2 venue figures | Anything after 5 Dec 2026 |
-| **Pyth** SOL/USD push account on devnet | Yes | Price, confidence, exponent, publish time, feed id, for our own markets' oracle checks and settlement | Any other feed (the BTC/USD account is used only as an attack input) |
+| **Pyth** push accounts on devnet (`SOL/USD`, `BTC/USD`, `ETH/USD`, `XAU/USD`, `JUP/USD`, `PYTH/USD`) | Yes | Price, confidence, exponent, publish time, feed id, for our own markets' oracle checks, `/status` freshness, and settlement | Feeds not in `PYTH_FEEDS` (stale feeds on devnet such as BONK/WIF/JTO/LINK/SUI are excluded) |
 | **Pyth Hermes / Benchmarks** | **No: HTTP 401 without a key** on 5 Dec 2026 | Nothing. This is why settlement cannot fetch the exact first Pyth message after an event (§6) | Everything |
 | **PREDICT pm-AMM** on devnet | Yes | Market reserves, price, end time, resolved flag and winning side | pm-AMM mainnet |
 | Kalshi dispute or settlement-time data | **No** | None exists that we could source | All of it. See §2 |
@@ -89,7 +89,7 @@ values yet. M3 tests whether the scores they produce separate disputed from clea
 ## 6. Markets created through Resolution Trust (devnet only)
 
 - **Devnet only.** Neither the Resolution Trust program nor the pm-AMM program is audited.
-- **One rule type:** a Pyth feed strictly above a strike at a time. Only SOL/USD has a known push account in the CLI.
+- **One rule type, six configured Pyth devnet feeds:** a Pyth feed strictly above a strike at a time. `SOL/USD`, `BTC/USD`, and `ETH/USD` push every ~7–90 s on devnet (default 300 s window); `XAU/USD`, `JUP/USD`, and `PYTH/USD` push more slowly (~30–45 min on devnet, default 3600 s window). Both `/create` and `/status` read live publish age from devnet and warn when a feed is slow.
 - **Two settlement rules exist, by when the market was created:**
   - **Markets created before M2 (legacy, 7 of them):** the first valid in-window update submitted wins, so the settler can
     choose among the in-window prices. Their committed rules text says so, and they keep that rule.
@@ -105,7 +105,7 @@ values yet. M3 tests whether the scores they produce separate disputed from clea
   on this measurement (`docs/results/m2/pyth-push-cadence.txt`).
 - **If nobody settles inside the window, the market can now be voided (`void_market`) after the 60 s void delay**, locking `record.outcome = VOID (3)` so pm-AMM can never resolve to YES/NO and calling `pm_amm::accrue` so LPs can reclaim matched YES+NO liquidity as mUSDC (`claim_lp_residuals` + `redeem_pair`). Proven live on devnet market `8nNKEcRu…`: `9.999999` of `10.000000` mUSDC returned (`docs/results/m4/void-demo.txt`).
   - **Honest limit of third-party `pm_amm`:** `pm_amm` binary `Market` has no single-side void refund instruction. LPs with balanced reserves recover ~100% (minus 1 micro-USDC fixed-point rounding dust) when no trades occurred; if traders bought one-sided YES or NO before a void, only matched YES+NO pairs redeem 1:1 to USDC via `redeem_pair`, so unbalanced single-side tokens require pairing with the opposite side to redeem.
-  - Three older devnet markets (`9Nnv4H2o…`, `2SLQSugh…`, `Eo4RzHWs…`) are currently awaiting void on-chain; `8nNKEcRu…` was voided and its LP liquidity returned.
+  - Three older devnet markets (`9Nnv4H2o…`, `2SLQSugh…`, `Eo4RzHWs…`) were auto-voided on devnet by the Railway keeper on 6 Dec 2026 (`docs/results/m4/keeper/railway/`); `8nNKEcRu…` was voided and its LP liquidity returned.
   - Newly created markets now default to a **300 s** (5-minute) settlement window instead of 120 s. The two existing open demo markets (`6VTtK86W…` legacy and `At9vQNAe…` earliest-wins) keep their committed 120 s window ending 16 Dec 00:00Z.
 - **The mismatch check is off-chain** (`market -- resolve` in the CLI). The on-chain mismatch flag is M5.
 - **pm-AMM fee share.** Half of each swap fee goes to the program's PDA, which has no withdraw instruction.
@@ -126,12 +126,13 @@ values yet. M3 tests whether the scores they produce separate disputed from clea
 - **Hosting status:**
   - **Vercel hosting:** live at <https://resolution-trust.vercel.app/> (`vercel.json`, `npm run web:build` → `web/dist`).
   - **Always-on keeper host:** live on Railway (`resolution-trust-keeper` / `keeper`, `sleepApplication: false`, `HN94h9hW…`), verified settling 3 consecutive markets + auto-voiding 3 timed-out markets (`docs/results/m4/keeper/railway/`). Currently uses public `https://api.devnet.solana.com` until a dedicated devnet RPC URL is swapped into Railway's `RT_RPC_URL` variable.
+- **Sell (`yesToUsdc`/`noToUsdc`) and `claim_winnings` in UI:** wired into `/market/<addr>` with exact accrued-reserve sell quoting (`estimateSellOutput`, verified to the micro-USDC against `pm_amm.so` in local LiteSVM); standalone devnet sell/claim transactions are not yet recorded.
 - **Real trader feedback (`docs/user-check.md`):** 0 real trader sessions recorded yet.
 
 ## 9. Not built yet (by milestone)
 
 - Real trader feedback sessions (`docs/user-check.md`, currently 0 recorded) and optional dedicated paid RPC swap on Railway: remaining M4 items.
 - On-chain mismatch flag: M5.
-- CI running `npm test`, `npm run bench`, `npm run typecheck`, `npm run web:build`: M6.
+- CI running `npm test`, `npm run bench`, `npm run typecheck`, `npm run web:build`: workflow added in `.github/workflows/ci.yml` (M6).
 - Demo video, cited external sources (`docs/sources.md`), and final submission polish: M7.
 - A scoring method that actually predicts disputes (v3 + a fresh held-out set): deferred — the primary product is now Resolution Receipts, not a predictive score.

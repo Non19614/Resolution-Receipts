@@ -23,7 +23,8 @@ export async function renderHome(root: HTMLElement) {
   root.append(
     h("h1", {}, "Resolution receipts"),
     h("p", { class: "lead" }, "Make a prediction market whose rules are locked on-chain before it starts. When it settles you get a receipt that anyone can recompute: from the chain, in the browser or with one command."),
-    h("div", { class: "row" }, h("a", { class: "btn big", href: "/create", "data-link": true, id: "cta-create" }, "Create a market, get a receipt"), h("a", { class: "btn ghost big", href: "/check", "data-link": true }, "Check a Polymarket or Kalshi market")),
+    h("div", { class: "row" }, h("a", { class: "btn big", href: "/create", "data-link": true, id: "cta-create" }, "Create a market, get a receipt"), h("a", { class: "btn ghost big", href: "/status", "data-link": true }, "Keeper status"), h("a", { class: "btn ghost big", href: "/check", "data-link": true }, "Check Polymarket / Kalshi")),
+    h("div", { class: "callout", style: "margin-top:12px" }, h("strong", {}, "No devnet SOL? Try the no-funds path: "), "open a ", h("a", { href: "/receipt/D1s6MbedDNVAd2HspXW63zE4hjgzsbtQL5gC3xBoGQcr", "data-link": true }, "real Solflare + Railway settled receipt"), ", a ", h("a", { href: "/receipt/8nNKEcRuqCqw43V1Fry1Uax5746KjaNpwbdEbesKmydQ", "data-link": true }, "voided + LP-returned receipt"), ", or the ", h("a", { href: "/bench", "data-link": true }, "103-variant local LiteSVM bench"), " — no wallet or funds needed."),
     h("h2", {}, "The measured number"), bench,
     h("h2", {}, "Live from devnet"), counters,
     h("h2", {}, "How a receipt works"),

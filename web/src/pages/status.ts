@@ -1,0 +1,95 @@
+import { PublicKey } from "@solana/web3.js";
+import { PYTH_FEEDS, RT_PROGRAM_ID } from "../../../src/constants";
+import { readPythAccount } from "../../../src/pyth";
+import { KEEPERS } from "../config";
+import { h, iso, nowSecs, short } from "../dom";
+import { conn, liveStats } from "../state";
+import { explorer } from "./common";
+
+function ago(secs: number): string {
+  if (secs < 60) return `${secs}s ago`;
+  if (secs < 3600) return `${Math.floor(secs / 60)}m ${secs % 60}s ago`;
+  if (secs < 86400) return `${Math.floor(secs / 3600)}h ${Math.floor((secs % 3600) / 60)}m ago`;
+  return `${Math.floor(secs / 86400)}d ago`;
+}
+
+export async function renderStatus(root: HTMLElement) {
+  const countersEl = h("div", { class: "grid c3" }, h("div", { class: "card muted" }, "Reading devnet…"));
+  const keepersEl = h("div", {}, h("p", { class: "muted" }, "Checking keeper balances and latest on-chain heartbeats…"));
+  const feedsEl = h("div", {}, h("p", { class: "muted" }, "Checking Pyth devnet push feeds…"));
+  const progEl = h("div", { class: "card muted" }, "Checking program upgrade authority…");
+
+  root.append(
+    h("h1", {}, "System status & keeper heartbeat"),
+    h("p", { class: "lead" }, "Live telemetry read straight from Solana devnet in your browser — no backend cache, no API keys."),
+    h("h2", {}, "Live devnet counters"), countersEl,
+    h("h2", {}, "Program immutability"), progEl,
+    h("h2", {}, "Keeper heartbeat"),
+    h("p", { class: "small muted" }, "Read directly from Solana devnet: each keeper's live SOL balance, its most recent confirmed on-chain transaction, and how many markets it settled or voided. Because the keeper only sends a transaction when a market needs evidence, finalization, or voiding, an idle gap between markets is normal."),
+    keepersEl,
+    h("h2", {}, "Pyth devnet push feeds"), feedsEl,
+  );
+
+  // 1. Live stats + program authority + keeper stats
+  liveStats(true).then(async ({ snap, stats, receipts }) => {
+    countersEl.replaceChildren(
+      h("div", { class: "card stat" }, h("div", { class: "n" }, stats.created), h("div", { class: "l" }, "markets created"), h("div", { class: "small muted" }, `${stats.earliestWins} earliest-wins · ${stats.legacy} legacy`)),
+      h("div", { class: "card stat" }, h("div", { class: "n" }, stats.settledByKeeper), h("div", { class: "l" }, "settled by keeper"), h("div", { class: "small muted" }, `${stats.settled} settled total · ${stats.voided} voided · ${stats.open} open`)),
+      h("div", { class: "card stat" }, h("div", { class: "n" }, stats.mismatches), h("div", { class: "l" }, "mismatches"), h("div", { class: "small muted" }, `of ${stats.settled + stats.voided} checked · ${stats.stuck} awaiting void`)),
+    );
+
+    progEl.className = `callout ${snap.upgrade === null ? "ok" : "bad"}`;
+    progEl.replaceChildren(
+      h("strong", {}, snap.upgrade === null ? "Program upgrade authority: FROZEN (Authority: none). " : `Program upgrade authority NOT frozen (${snap.upgrade}). `),
+      h("a", { href: explorer(RT_PROGRAM_ID.toBase58()), target: "_blank", rel: "noreferrer" }, short(RT_PROGRAM_ID.toBase58())),
+      snap.upgrade === null ? " — nobody can upgrade the program or add a rule-editing instruction." : "",
+    );
+
+    const rows = await Promise.all(KEEPERS.map(async (k) => {
+      const pk = new PublicKey(k.pubkey);
+      const settledCount = receipts.filter((r) => r.settled?.settler === k.pubkey).length;
+      const voidedCount = receipts.filter((r) => r.voided?.settler === k.pubkey).length;
+      let sol = "?", lastTx: string | null = null, lastTime: number | null = null;
+      try { sol = ((await conn.getBalance(pk)) / 1e9).toFixed(4) + " SOL"; } catch { /* ignore */ }
+      try {
+        const sigs = await conn.getSignaturesForAddress(pk, { limit: 1 }, "confirmed");
+        if (sigs[0]) { lastTx = sigs[0].signature; lastTime = sigs[0].blockTime ?? null; }
+      } catch { /* ignore */ }
+      const ageStr = lastTime ? `${ago(Math.max(0, nowSecs() - lastTime))} (${iso(lastTime)})` : "no on-chain tx yet";
+      return h("tr", {},
+        h("td", {}, h("a", { href: explorer(k.pubkey), target: "_blank", rel: "noreferrer" }, short(k.pubkey)), h("div", { class: "small muted" }, k.label)),
+        h("td", {}, sol),
+        h("td", {}, `${settledCount} settled · ${voidedCount} voided`),
+        h("td", {}, lastTx ? h("span", {}, h("a", { href: explorer(lastTx, "tx"), target: "_blank", rel: "noreferrer" }, lastTx.slice(0, 10) + "…"), h("div", { class: "small muted" }, ageStr)) : h("span", { class: "muted" }, ageStr)),
+      );
+    }));
+    keepersEl.replaceChildren(h("table", {},
+      h("thead", {}, h("tr", {}, h("th", {}, "Keeper wallet"), h("th", {}, "Devnet SOL"), h("th", {}, "On-chain work"), h("th", {}, "Last confirmed tx (heartbeat)"))),
+      h("tbody", {}, ...rows)));
+  }).catch((e) => {
+    countersEl.replaceChildren(h("div", { class: "callout bad" }, `Could not read devnet: ${(e as Error).message}`));
+    keepersEl.replaceChildren();
+  });
+
+  // 2. Live Pyth feed health
+  Promise.all(PYTH_FEEDS.map(async (f) => {
+    try {
+      const px = await readPythAccount(conn, f.pushAccount);
+      const age = Math.max(0, nowSecs() - px.publishTime);
+      const val = (Number(px.price) * 10 ** px.expo).toFixed(f.strikeExpo <= -4 ? 4 : 2);
+      const fresh = age <= 300;
+      return h("tr", {},
+        h("td", {}, h("strong", {}, f.label)),
+        h("td", {}, `$${val}`),
+        h("td", {}, h("span", { class: `badge ${fresh ? "ok" : "warn"}` }, fresh ? `fresh (${age}s)` : `slow (${ago(age)})`)),
+        h("td", {}, h("a", { href: explorer(f.pushAccount.toBase58()), target: "_blank", rel: "noreferrer" }, short(f.pushAccount.toBase58()))),
+      );
+    } catch {
+      return h("tr", {}, h("td", {}, f.label), h("td", {}, "—"), h("td", {}, h("span", { class: "badge bad" }, "unreachable")), h("td", {}, short(f.pushAccount.toBase58())));
+    }
+  })).then((rows) => {
+    feedsEl.replaceChildren(h("table", {},
+      h("thead", {}, h("tr", {}, h("th", {}, "Asset"), h("th", {}, "Spot price"), h("th", {}, "Devnet freshness"), h("th", {}, "Pyth push account"))),
+      h("tbody", {}, ...rows)));
+  });
+}

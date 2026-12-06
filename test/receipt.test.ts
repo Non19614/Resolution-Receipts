@@ -6,7 +6,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { BN } from "@anchor-lang/core";
 import { Keypair, PublicKey } from "@solana/web3.js";
-import { SOL_USD_FEED_ID } from "../src/constants";
+import { PYTH_FEEDS, SOL_USD_FEED_ID } from "../src/constants";
 import { authorityPda } from "../src/pdas";
 import type { RtMarket } from "../src/read";
 import { buildReceipt, type ReceiptContext } from "../src/receipt";
@@ -108,4 +108,27 @@ test("the live counters count by who settled, voided, and count mismatches", () 
   assert.equal(stats.stuck, 2);
   assert.equal(stats.legacy, 1);
   assert.equal(stats.earliestWins, 7);
+});
+
+test("multi-asset receipt recomputation works for non-SOL Pyth feeds (e.g. BTC/USD)", () => {
+  const btc = PYTH_FEEDS.find((f) => f.name === "BTC/USD")!;
+  const btcRule: PriceRuleParams = { feedId: btc.id, feedName: btc.name, strike: 9_500_000n, strikeExpo: -2, endTs: 1_000_000, windowSecs: 300, maxConfBps: 100 };
+  const publish = btcRule.endTs + 20;
+  const m: RtMarket = {
+    pmMarket: Keypair.generate().publicKey,
+    record: {
+      creator: other, pmMarket: other, marketId: new BN(2),
+      rulesHash: bytes(rulesHash(btcRule, 2)), sourcesHash: bytes(sourcesHash(btcRule, 2)), feedId: bytes(Buffer.from(btc.id, "hex")),
+      strike: new BN(btcRule.strike.toString()), strikeExpo: btcRule.strikeExpo, endTs: new BN(btcRule.endTs), windowSecs: btcRule.windowSecs, maxConfBps: btcRule.maxConfBps,
+      committedTs: new BN(btcRule.endTs - 400), committedSlot: new BN(124), outcome: 1,
+      settlePrice: new BN("9600000000000"), settleConf: new BN("100000000"), settleExpo: -8, settlePublishTime: new BN(publish), settlePostedSlot: new BN(1), settleSlot: new BN(2), settler: keeper,
+    } as never,
+    evidence: { pmMarket: other, bestPublishTime: new BN(publish), price: new BN(0), conf: new BN(0), expo: -8, postedSlot: new BN(0), yes: true, submitter: keeper, submissions: 1 } as never,
+    pm: { authority: authorityPda(), endTs: btcRule.endTs, resolved: true, winningSide: 1, initialPriceBps: 5000, name: "BTC/USD > 95000.00", raw: {} },
+  };
+  const r = buildReceipt(m, ctx(btcRule.endTs + 500));
+  assert.equal(r.phase, "settled");
+  assert.deepEqual(r.failing, []);
+  assert.equal(r.rule.feedName, "BTC/USD");
+  assert.equal(r.settled?.outcome, "YES");
 });

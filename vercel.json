@@ -3,6 +3,38 @@
   "installCommand": "npm ci",
   "buildCommand": "npm run web:build",
   "outputDirectory": "web/dist",
-  "rewrites": [{ "source": "/((?!assets/|bench.json).*)", "destination": "/index.html" }],
-  "headers": [{ "source": "/(.*)", "headers": [{ "key": "X-Content-Type-Options", "value": "nosniff" }, { "key": "Referrer-Policy", "value": "no-referrer" }] }]
+  "rewrites": [
+    {
+      "source": "/market/:addr",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*(Twitterbot|facebookexternalhit|Discordbot|Slackbot|TelegramBot|WhatsApp|LinkedInBot|Applebot|bingbot|Googlebot).*"
+        }
+      ],
+      "destination": "/api/preview?kind=market&addr=:addr"
+    },
+    {
+      "source": "/receipt/:addr",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*(Twitterbot|facebookexternalhit|Discordbot|Slackbot|TelegramBot|WhatsApp|LinkedInBot|Applebot|bingbot|Googlebot).*"
+        }
+      ],
+      "destination": "/api/preview?kind=receipt&addr=:addr"
+    },
+    { "source": "/((?!assets/|api/|bench\\.json|og-card\\.png).*)", "destination": "/index.html" }
+  ],
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        { "key": "X-Content-Type-Options", "value": "nosniff" },
+        { "key": "Referrer-Policy", "value": "no-referrer" }
+      ]
+    }
+  ]
 }

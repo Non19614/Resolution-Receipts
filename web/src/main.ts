@@ -9,6 +9,7 @@ import { renderMarket } from "./pages/market";
 import { renderReceipt } from "./pages/receipt";
 import { renderBench } from "./pages/bench";
 import { renderCheck } from "./pages/check";
+import { renderStatus } from "./pages/status";
 
 const app = document.getElementById("app")!;
 const view = h("main");
@@ -44,6 +45,7 @@ const routes: [RegExp, (m: RegExpMatchArray, root: HTMLElement) => void | Promis
   [/^\/receipt\/([1-9A-HJ-NP-Za-km-z]{32,44})\/?$/, (m, r) => renderReceipt(r, m[1])],
   [/^\/bench\/?$/, (_m, r) => renderBench(r)],
   [/^\/check\/?$/, (_m, r) => renderCheck(r)],
+  [/^\/status\/?$/, (_m, r) => renderStatus(r)],
 ];
 
 async function route() {
@@ -66,7 +68,7 @@ window.addEventListener("popstate", route);
 app.append(
   h("header", { class: "top" },
     h("a", { class: "brand", href: "/", "data-link": true }, "✓ Resolution receipts"),
-    h("nav", {}, h("a", { href: "/create", "data-link": true }, "Create a market"), h("a", { href: "/bench", "data-link": true }, "Attack bench"), h("a", { href: "/check", "data-link": true }, "Check a Polymarket or Kalshi market")),
+    h("nav", {}, h("a", { href: "/create", "data-link": true }, "Create a market"), h("a", { href: "/bench", "data-link": true }, "Attack bench"), h("a", { href: "/status", "data-link": true }, "Status"), h("a", { href: "/check", "data-link": true }, "Check Polymarket / Kalshi")),
     walletBox),
   view,
   h("footer", {}, "Solana devnet only. Mock USDC, no real money. Neither the Resolution Trust program nor the pm-AMM program is audited."),

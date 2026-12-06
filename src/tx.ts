@@ -18,12 +18,14 @@ import {
 import {
   METAPLEX_PROGRAM_ID,
   PmAmmClient,
+  capitalPhi,
   deriveMarketPda,
   deriveMarketVault,
   deriveMetadataPda,
   deriveNoMint,
   deriveYesMint,
   i80f48ToNumber,
+  phi,
   priceFromReserves,
   randomU48,
 } from "@pm-amm/sdk";
@@ -383,6 +385,22 @@ export function accruedReserves(a: any, nowSecs: number) {
     reserveYes: i80f48ToNumber(a.reserveYes) * ratio,
     reserveNo: i80f48ToNumber(a.reserveNo) * ratio,
   };
+}
+
+/**
+ * Exact closed-form USDC output (net of 2% pm-AMM fee) for selling `sharesIn` YES or NO tokens
+ * into an accrued pm-AMM pool (verified to the micro-USDC against pm_amm.so in LiteSVM).
+ */
+export function estimateSellOutput(reserveYes: number, reserveNo: number, lEff: number, sharesIn: number, side: "yes" | "no"): { output: number } {
+  if (lEff <= 0 || sharesIn <= 0) return { output: 0 };
+  if (side === "yes") {
+    const u = (reserveNo - reserveYes - sharesIn) / lEff;
+    const yNew = lEff * (u * capitalPhi(u) + phi(u));
+    return { output: Math.max(0, (reserveNo - yNew) * 0.98) };
+  }
+  const u = (reserveNo + sharesIn - reserveYes) / lEff;
+  const xNew = lEff * (u * capitalPhi(u) + phi(u) - u);
+  return { output: Math.max(0, (reserveYes - xNew) * 0.98) };
 }
 
 /** Current pm-AMM YES price (0..1) from on-chain reserves, adjusted for time-decay accrual. */
