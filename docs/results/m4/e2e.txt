@@ -1,0 +1,27 @@
+# Browser end-to-end run (real headless Chromium, Solana devnet, MOCK Solflare via the Wallet Standard)
+PASS  home: live counters come from the chain and the bench number is shown
+      14 markets created, 0 mismatches, bench headline "62 of 94"
+PASS  receipt of a market settled by the builder wallet: every check passes, recomputed in the page
+      All 8 checks pass; outcome YES
+PASS  receipt of a stuck market says it cannot be finalized
+      stuck state shown
+PASS  attack bench page lists every attack and shows the ones that get through
+      94 attacks listed, 4 missed
+PASS  external market check: wording panel carries the validation warning; Kalshi is marked not validated
+      warning and Kalshi banner shown
+PASS  no script errors on the read-only pages
+      none
+PASS  fund a throwaway test wallet (SOL from the builder wallet, test USDC from the pm-AMM faucet)
+      8b4HhBCo… funded
+PASS  create: connect through the Wallet Standard, preview the rules and hashes before signing
+      connected as "Solflare" (mock); previewed rules hash 80aa3946d408…
+PASS  create: sign the three transactions and land on the shareable market page
+      market Eo4RzHWs55WhdFKdr2WqPbH4eFVXPRKrLKi7FZahxatL
+PASS  create: the rules hash stored on-chain equals the one previewed before signing
+      both 80aa3946d408bde3…
+PASS  trade: buy YES through the pm-AMM and see the price move
+      YES 50.0% to 55.9%
+PASS  the new market has a receipt that says it is waiting for its event
+      All 5 checks pass; the keeper settles it after its event
+
+12 of 12 steps passed

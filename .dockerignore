@@ -1,0 +1,11 @@
+node_modules
+target
+.git
+web/dist
+docs
+test
+bench
+*.jsonl
+*.log
+wallet*.json
+.env

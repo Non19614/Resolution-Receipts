@@ -577,6 +577,93 @@
         }
       ],
       "args": []
+    },
+    {
+      "name": "void_market",
+      "docs": [
+        "Voids an unsettled market after the settlement window and void delay have passed with no",
+        "valid in-window evidence. Permissionless. Locks `record.outcome = OUTCOME_VOID` so the",
+        "pm-AMM market can never be resolved to YES or NO, and CPIs into `pm_amm::accrue` so LPs",
+        "can immediately claim residuals and redeem matched pairs back to collateral."
+      ],
+      "discriminator": [
+        243,
+        175,
+        46,
+        124,
+        95,
+        101,
+        39,
+        69
+      ],
+      "accounts": [
+        {
+          "name": "settler",
+          "signer": true
+        },
+        {
+          "name": "record",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  114,
+                  101,
+                  99,
+                  111,
+                  114,
+                  100
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "pm_market"
+              }
+            ]
+          }
+        },
+        {
+          "name": "evidence",
+          "docs": [
+            "or an uninitialized system-owned PDA for pre-M2 legacy markets."
+          ],
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  101,
+                  118,
+                  105,
+                  100,
+                  101,
+                  110,
+                  99,
+                  101
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "pm_market"
+              }
+            ]
+          }
+        },
+        {
+          "name": "pm_market",
+          "writable": true,
+          "relations": [
+            "record"
+          ]
+        },
+        {
+          "name": "pm_amm_program",
+          "address": "GV1FMGHRYBjQLaghE5fnGuYCuCcpdt3GD5xEX3TwN16y"
+        }
+      ],
+      "args": []
     }
   ],
   "accounts": [
@@ -671,6 +758,19 @@
         173,
         254,
         145
+      ]
+    },
+    {
+      "name": "Voided",
+      "discriminator": [
+        32,
+        48,
+        163,
+        95,
+        71,
+        91,
+        86,
+        179
       ]
     }
   ],
@@ -774,6 +874,16 @@
       "code": 6019,
       "name": "UseEvidenceFlow",
       "msg": "This market settles through submit_evidence and finalize, not resolve"
+    },
+    {
+      "code": 6020,
+      "name": "TooEarlyToVoid",
+      "msg": "Too early to void: the settlement window and void delay have not passed"
+    },
+    {
+      "code": 6021,
+      "name": "EvidenceExists",
+      "msg": "Cannot void: valid in-window evidence has already been submitted"
     }
   ],
   "types": [
@@ -1166,6 +1276,30 @@
                 32
               ]
             }
+          },
+          {
+            "name": "slot",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Voided",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "record",
+            "type": "pubkey"
+          },
+          {
+            "name": "pm_market",
+            "type": "pubkey"
+          },
+          {
+            "name": "settler",
+            "type": "pubkey"
           },
           {
             "name": "slot",

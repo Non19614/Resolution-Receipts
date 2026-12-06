@@ -5,3 +5,12 @@ target/
 wallet*.json
 data/polymarket-closed.jsonl
 data/polymarket-closed.progress.json
+# keys and keeper state: never committed (config/keepers.json holds public keys only and IS committed)
+.env
+.env.*
+/keeper.json
+/keeper.jsonl
+*-keypair.json
+id.json
+rt-keeper*.json
+web/dist/

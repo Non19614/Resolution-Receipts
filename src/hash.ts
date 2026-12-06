@@ -1,4 +1,5 @@
-import { createHash } from "node:crypto";
+import { sha256 as nobleSha256 } from "@noble/hashes/sha2.js";
+import { Buffer } from "buffer";
 
 /** JSON with object keys sorted at every level, so equal data always hashes equally. */
 export function canonicalJson(v: unknown): string {
@@ -15,5 +16,6 @@ export function canonicalJson(v: unknown): string {
     .join(",")}}`;
 }
 
-export const sha256 = (data: string | Buffer): Buffer => createHash("sha256").update(data).digest();
-export const sha256Hex = (data: string | Buffer): string => sha256(data).toString("hex");
+/** Pure-JS SHA-256 (@noble/hashes) so the same code hashes identically in Node and in the browser. */
+export const sha256 = (data: string | Uint8Array): Buffer => Buffer.from(nobleSha256(typeof data === "string" ? new TextEncoder().encode(data) : data));
+export const sha256Hex = (data: string | Uint8Array): string => sha256(data).toString("hex");

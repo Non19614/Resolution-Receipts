@@ -1,0 +1,20 @@
+
+> resolution-trust@0.1.0 market
+> tsx src/cli/market.ts void 8nNKEcRuqCqw43V1Fry1Uax5746KjaNpwbdEbesKmydQ
+
+market     8nNKEcRuqCqw43V1Fry1Uax5746KjaNpwbdEbesKmydQ
+void tx    https://explorer.solana.com/tx/3rpG2utAa6PfevFYN2Tcf3sD88w9hoMV36uwrthF47Bwpou8nPsDqZY4Sq9waAoqyDUiYkhfPk5tc36EYFhoLcB8?cluster=devnet
+claim tx   https://explorer.solana.com/tx/2bowPwpibZkQobm8Gw3XDcJ7ZRAL6okhoRuqZjmz3MKFktvoLuLVskZ1dhm9vek7aRXoiX4ihYpTekatuvu1C8jQ?cluster=devnet
+redeem tx  https://explorer.solana.com/tx/66nxESHGXT3CJ7dz4iYeyBGLfLwFvxy277AcX832CyBhpN7tUAWnTDM5DV9vTtekRpAbYmwc3kHJNPi4xrw2yKQ1?cluster=devnet
+returned   9.999999 mUSDC (remaining YES 0.000000, NO 0.000001)
+
+> resolution-trust@0.1.0 market
+> tsx src/cli/market.ts resolve 8nNKEcRuqCqw43V1Fry1Uax5746KjaNpwbdEbesKmydQ
+
+market     8nNKEcRuqCqw43V1Fry1Uax5746KjaNpwbdEbesKmydQ
+rule       YES iff SOL/USD > $56.08 in [2026-12-05T19:03:00.000Z, +120s]
+selection  earliest in-window update wins (submit_evidence, then finalize)
+already resolved on-chain; checking it
+voided by  GM432sJmbdsrr4nDFKtPVQeoE7Xss6vXLKmS4hz2iYGM at slot 530194583
+outcome    record VOID, pm-AMM UNRESOLVED (no YES/NO payout)
+MATCH      market was voided with no evidence and pm-AMM stayed unresolved

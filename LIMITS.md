@@ -3,7 +3,7 @@
 What Resolution Trust cannot know, what is devnet only, and what is crude, seeded or not built.
 Updated at the end of every milestone.
 
-_Last updated: M3 (validation and the headline number), 5 Dec 2026._
+_Last updated: 6 Dec 2026 (void/timeout path deployed & proven on devnet, 13-class / 103-variant local LiteSVM bench, keeper RPC failover + 300 s default window; Vercel & always-on keeper awaiting owner logins)._
 
 ## 1. What is read live, and what is not
 
@@ -20,7 +20,7 @@ _Last updated: M3 (validation and the headline number), 5 Dec 2026._
 | Kalshi dispute or settlement-time data | **No** | None exists that we could source | All of it. See §2 |
 | **Validation set** (`data/validation/`) | **No, a committed snapshot** taken on 5 Dec 2026 | 948 Polymarket and 154 Kalshi markets with the rules text as fetched after resolution, from the Gamma API and Kalshi's API (third-party data, kept so `npm run validate` is offline) | Anything after 5 Dec 2026 |
 
-Not built: a live market list (`npm run markets -- --live`, claim 4) comes in M4.
+Not built as a CLI command: `npm run markets -- --live` (claim 4). The web app (`/check`) fetches live Jupiter Prediction markets directly in the browser.
 
 ## 2. Which scoring figures are sourced, and which are not
 
@@ -103,22 +103,27 @@ values yet. M3 tests whether the scores they produce separate disputed from clea
 - **The feed is sparse.** The devnet push feed updates about every 40 s, and the push account holds only the latest update.
   A watcher must therefore look at least every ~40 s through the window. The window thresholds in the oracle checks are based
   on this measurement (`docs/results/m2/pyth-push-cadence.txt`).
-- **If nobody settles inside the window, the market cannot settle** (no void path yet). This has already happened for real:
-  `9Nnv4H2o…` (ended 15:41Z) and `2SLQSugh…` (ended 15:52Z), both created on 5 Dec by the owner from another terminal
-  (confirmed, authorized), were never settled and now cannot be settled by the push-account method. They stay as live
-  evidence of the gap. The open legacy demo market `6VTtK86W…` (ends 16 Dec 00:00Z, 120 s window) and the open current demo
-  market `At9vQNAe…` (same end time) each need someone to run `market -- resolve` at that time.
+- **If nobody settles inside the window, the market can now be voided (`void_market`) after the 60 s void delay**, locking `record.outcome = VOID (3)` so pm-AMM can never resolve to YES/NO and calling `pm_amm::accrue` so LPs can reclaim matched YES+NO liquidity as mUSDC (`claim_lp_residuals` + `redeem_pair`). Proven live on devnet market `8nNKEcRu…`: `9.999999` of `10.000000` mUSDC returned (`docs/results/m4/void-demo.txt`).
+  - **Honest limit of third-party `pm_amm`:** `pm_amm` binary `Market` has no single-side void refund instruction. LPs with balanced reserves recover ~100% (minus 1 micro-USDC fixed-point rounding dust) when no trades occurred; if traders bought one-sided YES or NO before a void, only matched YES+NO pairs redeem 1:1 to USDC via `redeem_pair`, so unbalanced single-side tokens require pairing with the opposite side to redeem.
+  - Three older devnet markets (`9Nnv4H2o…`, `2SLQSugh…`, `Eo4RzHWs…`) are currently awaiting void on-chain; `8nNKEcRu…` was voided and its LP liquidity returned.
+  - Newly created markets now default to a **300 s** (5-minute) settlement window instead of 120 s. The two existing open demo markets (`6VTtK86W…` legacy and `At9vQNAe…` earliest-wins) keep their committed 120 s window ending 16 Dec 00:00Z.
 - **The mismatch check is off-chain** (`market -- resolve` in the CLI). The on-chain mismatch flag is M5.
 - **pm-AMM fee share.** Half of each swap fee goes to the program's PDA, which has no withdraw instruction.
-- **Program upgrade authority is still the deployer's key, and it was used once in M2** to deploy the evidence flow
-  (upgrade tx `6Q3jKrKg…`, slot 529809024; account extended by 50,000 bytes). The upgrade kept every legacy account layout
-  and the legacy settlement path, and the legacy check re-verified every pre-M2 anchor and market
-  (`docs/results/m2/legacy-check/`). It shows what an upgrade can do. Freezing the authority is M5.
+- **Program upgrade authority is still the deployer's key, and it was used twice:** once in M2 to deploy the evidence flow (upgrade tx `6Q3jKrKg…`, slot 529809024; extended by 50,000 bytes) and once in M4 to add `void_market` (upgrade tx `5HSkSzae…`; extended by 30,000 bytes). Both upgrades kept every legacy account layout and settlement path intact. It shows what an upgrade can do. Freezing the authority is M5.
 
-## 7. Not built yet (by milestone)
+## 7. Web app, attack bench, hosting, and trader feedback
 
-- A method that works: v3 (corrected priors, a defence against wording edits, a Kalshi-specific cut-off) **and a fresh held-out set to evaluate it**. The M3 test set is spent.
-- Hosted web app, live market list, Solflare connect and judge URL: M4.
-- On-chain mismatch flag, void path for markets nobody settles, frozen upgrade authority: M5.
-- CI: M6.
-- README framing, cited sources and demo video: M7.
+- **Settlement attack bench (`npm run bench`, `docs/bench.md`):** tests the real compiled binaries (`resolution_trust.so`, `pm_amm.so`, `mpl_token_metadata.so`) inside **local LiteSVM** across **13 distinct attack classes (103 scripted variants)** with **fabricated Pyth accounts** (owner set to the Pyth receiver by fiat). It does **not** test Pyth or Wormhole signature verification, devnet RPC reliability, transaction landing, or the keeper process.
+- **Browser e2e (`npm run e2e`, `docs/results/m4/e2e.txt`):** passed 12/12 steps against real devnet in headless Chromium using a **mock Solflare wallet** registered via the Wallet Standard. It exercises the app's Wallet Standard code path, **not** the real Solflare browser extension clicked by a human.
+- **Not deployed yet:**
+  - **Vercel hosting:** `vercel.json` is configured and `npm run web:build` succeeds, but it is not yet deployed to the owner's Vercel account (`vercel` CLI requires owner login).
+  - **Always-on keeper host:** `Dockerfile`, `render.yaml` (non-sleeping Background Worker), `deploy/run-keeper.sh`, and `config/keepers.json` are ready with dedicated RPC + failover support, but the remote host is not logged in / provisioned yet and the 3-consecutive-markets remote verification has not run yet.
+- **Real trader feedback (`docs/user-check.md`):** 0 real trader sessions recorded yet.
+
+## 8. Not built yet (by milestone)
+
+- Live hosted Vercel URL (on owner's account), always-on non-sleeping keeper host settling 3 consecutive markets via dedicated RPC, real Solflare extension pass, and real trader feedback sessions (`docs/user-check.md`): remaining M4 deployment/human steps.
+- On-chain mismatch flag, frozen upgrade authority: M5.
+- CI running `npm test`, `npm run bench`, `npm run typecheck`, `npm run web:build`: M6.
+- Demo video, cited external sources (`docs/sources.md`), and final submission polish: M7.
+- A scoring method that actually predicts disputes (v3 + a fresh held-out set): deferred — the primary product is now Resolution Receipts, not a predictive score.

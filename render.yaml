@@ -1,0 +1,19 @@
+# Render Blueprint for a non-sleeping Background Worker running the permissionless keeper.
+# Render Background Workers do NOT sleep (unlike free Web Services).
+# Set RT_KEEPER_KEY_JSON and RT_RPC_URL ONLY in the Render dashboard as secret environment variables — never commit them.
+services:
+  - type: worker
+    name: resolution-trust-keeper
+    runtime: node
+    plan: starter
+    buildCommand: npm ci
+    startCommand: ./deploy/run-keeper.sh
+    envVars:
+      - key: RT_KEEPER_KEY_JSON
+        sync: false
+      - key: RT_RPC_URL
+        sync: false
+      - key: RT_RPC_FALLBACK
+        value: https://api.devnet.solana.com
+      - key: KEEPER_LOG
+        value: /tmp/keeper.jsonl

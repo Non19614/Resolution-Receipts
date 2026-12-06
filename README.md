@@ -1,82 +1,146 @@
-# Resolution Trust
+# Resolution Receipts (Resolution Trust)
 
-Know how a prediction market will resolve before you trade, and check afterward that it did.
+**Create a prediction market whose rules are locked on-chain before it starts, and get a receipt anyone can recompute after it settles.**
 
-> **Status: milestone M3, validation (CLI only, Solana devnet).** The method was validated on held-out past markets and **the result is
-> negative: the risk score does not separate disputed markets from clean ones.** Read [docs/validation.md](docs/validation.md) before
-> relying on any score. The settlement and verification half of the product works and is verified end to end.
-> The full README, with the cited problem and try-it-now, comes in M7 ([MILESTONES.md](MILESTONES.md)).
+## The problem
 
-## The measured result
+In most prediction markets, traders only discover how a market will *actually* resolve after money is already locked: rules live off-chain, a human or committee can interpret them late, and after settlement there is no self-contained check that proves the payout followed the rules committed before the event.
 
-On held-out past Polymarket markets, the frozen v2 score flags **53%** of disputed markets (95% interval 39% to 68%) and **41%** of clean ones
-(33% to 48%). At the real 0.78% dispute rate, **1.0%** of its flags would be real disputes (0.7% to 1.4%), against 0.78% for flagging every
-market. Its ranking has an AUC of 0.54 (0.45 to 0.64), and a keyword-only check does as well. The score is also gameable by editing the
-words (`docs/attacks.md` §I), and it flags every Kalshi market. Method, set, protocol (pre-registered), every miss one by one, and what the
-score cannot detect: [docs/validation.md](docs/validation.md). Nothing was tuned after seeing results; one data bug was found and disclosed.
+We originally tested whether a composite text risk score could warn traders before they enter. On held-out past Polymarket markets, **that score failed** (AUC 0.54, flags 53% of disputed markets and 41% of clean ones, gameable with two added sentences; [docs/validation.md](docs/validation.md)). What *did* work — and resisted every direct on-chain attack — is locking machine-checkable rules and sources on-chain before the event, handing market resolution authority to a program PDA no person controls, settling from the earliest valid oracle update submitted (or voiding after timeout to return LP liquidity), and issuing a **resolution receipt** anyone can recompute.
 
-## What works
-
-1. **Settles by the committed rule, and anyone can check it.** The Resolution Trust program stores a market's rules hash, sources hash and a
-   machine-checkable Pyth rule *before* the event, creates the **PREDICT pm-AMM** market with its own PDA as authority (so no person can resolve
-   it by hand), and settles from fully verified Pyth updates: the **earliest in-window update wins**, a later one is refused, anyone finalizes.
-   `npm run market -- resolve` and `npm run verify` recompute the outcome and the committed hashes from the chain.
-2. **A public keeper settles markets automatically** (`npm run keeper`, [docs/keeper.md](docs/keeper.md)). It needs no key but a funded devnet
-   wallet for fees. The one assumption: at least one honest watcher submits the earliest update. We do not host a keeper with an uptime guarantee.
-3. **Scores are anchored on-chain** with the hash of the exact inputs; the snapshot is published, so anyone recomputes it. Method v1 is frozen and
-   its anchors keep verifying; v2 anchors sit beside them.
-4. **The score itself** (`npm run score`): five sub-scores, `n/a` where there is no sourced data, the venue-level and market-specific parts
-   separately, the oracle checks and the input data used. See the result above for what it is worth.
-
-## Try it, starting from a market that is already resolved
-
-Primary evidence: a market **settled by the keeper alone** (no command run by hand), scored and anchored before its event.
+## Try it now (no wallet, no API keys)
 
 ```bash
 npm install
-npm run verify -- ALbZFindpno8ozKbZqN9cnGAmsGgAJgynnEf2FNnGWUe          # anchored score recomputes; committed rules re-hash
-npm run market -- resolve ALbZFindpno8ozKbZqN9cnGAmsGgAJgynnEf2FNnGWUe # outcome recomputed from the committed rule matches settlement
-npm run quote -- ALbZFindpno8ozKbZqN9cnGAmsGgAJgynnEf2FNnGWUe          # settled payout next to the risk score
-npm run validate -- --baseline                                           # the validation, offline, no keys
+npm run bench                                                          # 103 scripted variants across 13 attack classes (local LiteSVM, offline)
+npm run stats                                                          # live devnet counters: created, settled by keeper, voided, mismatches
+npm run verify -- 2iwMrdTTdzppF1Syiaa9PRCnj4iBAmQhPKWFXWhmqodu         # re-hash committed rules & sources from devnet
+npm run market -- resolve 2iwMrdTTdzppF1Syiaa9PRCnj4iBAmQhPKWFXWhmqodu # recompute outcome from the settling Pyth update (NO, MATCH)
+npm run market -- resolve 8nNKEcRuqCqw43V1Fry1Uax5746KjaNpwbdEbesKmydQ # verify a voided devnet market where LP liquidity was returned (VOID, MATCH)
+npm run validate -- --baseline                                         # reproduce the negative validation of the old risk score (offline)
+npm run web:dev                                                        # open the web app locally (create, trade, receipt, bench, profile)
 ```
 
-All four need no wallet and no key. Also: a market settled through the earliest-wins flow from a clean copy (`DYDg73yB4fBYuYFzXRmUXVuaQorWjCyTZLoLzvxV9zpY`),
-a legacy market created before M2 (`q3LeEonJyHv2KFWBwBC5s8zBbtFPp3K1kdhhaNxayHk`), and two **open** demo markets that end on 16 Dec 2026 at 00:00Z
-(`At9vQNAeLftU52xckPA5CcChaEZx45cQu8dBnPAgjkSo`, earliest-wins, three of its trades seeded by us, see LIMITS.md §4; and the legacy `6VTtK86WBacnYka41zrhAkMx6JFJFWLoUpERAW1A2DN5`).
-**Each open market needs a keeper running at its event time, or it gets stuck.**
+All seven commands need **no wallet file and no API key**.
+- **Primary keeper-settled devnet receipt:** [`2iwMrdTTdzppF1Syiaa9PRCnj4iBAmQhPKWFXWhmqodu`](https://explorer.solana.com/address/2iwMrdTTdzppF1Syiaa9PRCnj4iBAmQhPKWFXWhmqodu?cluster=devnet) (settled by dedicated keeper wallet `BhEhgQG5…` — [submit tx](https://explorer.solana.com/tx/bVcsrP2XC1diopfW1SLmnPCsoyszTc6sxhms2mu9UM2cDAVE1DmBpFZZHKziDpmvWDcE97w4KBdvzcboiGTDUAB?cluster=devnet), [finalize tx](https://explorer.solana.com/tx/2vnWnR4yC2aMdTku6zRpcHy4f7KhsVEee4CRMYLWaZfXVLDHJ5wVBttUBTSgTLfbeREy2uwiAjsGbcBB73fKYvFk?cluster=devnet)).
+- **Voided + LP liquidity returned devnet receipt:** [`8nNKEcRuqCqw43V1Fry1Uax5746KjaNpwbdEbesKmydQ`](https://explorer.solana.com/address/8nNKEcRuqCqw43V1Fry1Uax5746KjaNpwbdEbesKmydQ?cluster=devnet) (`9.999999` of `10.000000` mUSDC returned — [void tx](https://explorer.solana.com/tx/3rpG2utAa6PfevFYN2Tcf3sD88w9hoMV36uwrthF47Bwpou8nPsDqZY4Sq9waAoqyDUiYkhfPk5tc36EYFhoLcB8?cluster=devnet), [claim tx](https://explorer.solana.com/tx/2bowPwpibZkQobm8Gw3XDcJ7ZRAL6okhoRuqZjmz3MKFktvoLuLVskZ1dhm9vek7aRXoiX4ihYpTekatuvu1C8jQ?cluster=devnet), [redeem tx](https://explorer.solana.com/tx/66nxESHGXT3CJ7dz4iYeyBGLfLwFvxy277AcX832CyBhpN7tUAWnTDM5DV9vTtekRpAbYmwc3kHJNPi4xrw2yKQ1?cluster=devnet)).
 
-## Commands (see [JUDGES.md](JUDGES.md) for expected output and evidence)
+## The measured number (local LiteSVM)
+
+**`68 of 103` scripted variants across `13` distinct attack classes** (94 baseline settlement variants + 9 void/liquidity-return variants) are **REFUSED** on-chain by the compiled Solana program inside **local LiteSVM** (`npm run bench`, deterministic offline VM loading the real `resolution_trust.so`, `pm_amm.so`, and `mpl_token_metadata.so` binaries; full definitions & table in [docs/bench.md](docs/bench.md), machine output in [docs/results/bench.json](docs/results/bench.json)):
+
+| Result | Count | Meaning |
+|---|---:|---|
+| **REFUSED** | 68 | Rejected by the compiled on-chain program with the expected error (late/early/stale update, wrong feed, exponent overflow, wide confidence, forged Pyth account, rule edit/recommit, double settle, replay, account substitution, direct creator override, early void, void with evidence, post-void settle) |
+| **FLAGGED** | 10 | Accepted or corrupted state impossible for the program to produce, detected by off-chain receipt recomputation (`checkSettlement` / `checkVoid` / hash re-derivation) |
+| **HANDLED** | 18 | Legitimate actions, exact boundaries, and recovery controls (honest YES/NO settlement, exponent scaling, void + LP liquidity return `V01`) |
+| **NEEDS_WATCHER** | 3 | Safe outcome holds **only because** an honest watcher submitted the earliest in-window update before finalization |
+| **MISSED** | 4 | Attack or failure succeeds with neither the program nor post-settlement recomputation detecting it |
+
+**The 4 misses (named upfront):**
+1. **`G05` — Legacy: choose which update settles (first submitted wins):** applies only to the 7 pre-M2 legacy markets; attacker settles from a later in-window price while the earliest price said YES.
+2. **`N01` — Suppress the earliest update (no watcher):** without any honest watcher posting `t1`, the attacker posts only `t2` and flips the outcome; post-settlement checks still say `match=true` because the chain never saw `t1`.
+3. **`N04` — Correction arrives after finalize:** if the attacker finalizes before the honest watcher posts `t1`, `t1` is refused (`AlreadyResolved`) and the outcome stays NO.
+4. **`N06` — Nobody submits any in-window update:** without a watcher, `finalize` fails (`NoEvidence`) and the market never reaches YES/NO (mitigated for LPs by `void_market` + matched-pair liquidity return in `V01`, while single-side trader tokens in third-party pm-AMM still require pairing to redeem).
+
+**The 3 watcher-dependent cases (named upfront):**
+1. **`N02` — Same sequence WITH an honest watcher:** watcher posts `t1` first; attacker's `t2` is refused (`NotEarlier`) and market settles YES.
+2. **`N03` — Honest late correction:** attacker posts `t2` first; watcher posts earlier `t1` before finalization and replaces `t2` by design; settles YES.
+3. **`N05` — Watcher beats the finalize delay at the last second:** finalize at `+59s` is refused (`TooEarlyToFinalize`), watcher posts `t1` at `+59s`, and market settles YES at `+60s`.
+
+**Live devnet counters (`npm run stats`, snapshot on 6 Dec 2026):** `15` markets created (`8` earliest-wins, `7` legacy), `9` settled (`1` by dedicated keeper wallet `BhEhgQG5…`, `8` by builder wallet), `1` voided (LP liquidity returned), `2` open, `3` awaiting void, **`0` mismatches** across all `10` terminal markets.
+
+**Honest negative result (the old composite score, `npm run validate -- --baseline`):** on held-out past Polymarket markets, frozen v2 flags `53%` of disputed markets (95% CI 39%–68%) and `41%` of clean ones (33%–48%), precision `1.0%` vs `0.78%` base rate, AUC `0.54` (0.45–0.64), and loses to a keyword check (`docs/validation.md`). In the UI, the composite score is **replaced by a Resolution Profile of verifiable facts**; the old score remains only inside a clearly labelled **Wording panel** on `/check` with the validation warning, and **Kalshi is marked not validated**.
+
+## One memorable action: create, share, trade, settle (or void), recompute
+
+1. **Create from a template (`/create`):** pick asset (`SOL/USD`), threshold (preset or custom), and UTC date (default settlement window **300 s**). Before signing anything, the app previews the exact rules text, `rules_hash`, and `sources_hash`. **Solflare** signs in the browser via the Wallet Standard (with a labelled throwaway devnet wallet option for testing without an extension).
+2. **Share & trade (`/market/<address>`):** every created market has a shareable URL, live **PREDICT pm-AMM** pricing, Buy YES / Buy NO swaps, a Resolution Profile of facts, an "Act as a watcher now" fallback, and a "Void market & return LP liquidity" control if a window ever expires with no update.
+3. **Settle or void (`npm run keeper`):** a permissionless keeper watches devnet markets using a dedicated RPC (`RT_RPC_URL`) with fallback failover (`RT_RPC_FALLBACK`), submits the earliest valid in-window Pyth update, finalizes after 60 s, and calls `void_market` if a window closes with no update. No person — not even the creator — holds pm-AMM resolution authority.
+4. **Recompute (`/receipt/<address>` or CLI):** anyone opens the receipt page (or runs `npm run verify` + `npm run market -- resolve`) to re-derive the committed rules/sources hashes from on-chain parameters, check PDA authority, verify the Pyth update was in-window and earliest recorded (or verify `VOID` + unresolved pm-AMM), and recompute the outcome.
+
+## What this does that hourly price markets do not
+
+An hourly price market is judged by its prices and its liquidity. A resolution receipt is judged by whether its settlement can be checked afterwards. Every market created here locks its rules text and source specification as SHA-256 hashes on-chain before the event, hands the pm-AMM resolution authority to a program PDA that no person controls, enforces an earliest-wins oracle evidence window (and permissionless timeout void + LP liquidity return) on-chain, and ends with a self-contained receipt that anyone can recompute in the browser or from the command line without trusting our servers. Alongside the working path, we publish every way it fails: a 103-variant local LiteSVM bench across 13 attack classes (naming all 4 misses and 3 watcher cases upfront), a demonstrated suppression attack against our own earliest-wins rule, real devnet markets that missed their window, and a dated log of design failures ([docs/decisions.md](docs/decisions.md)). This compares against the generic design of an hourly price market; we have not read or copied Strike's code.
+
+## Observed on chain vs. built, not observed
+
+### Observed on chain (Solana devnet)
+
+| Capability | What was observed | Command or transaction |
+|---|---|---|
+| Commit rules + sources hash & create pm-AMM market under PDA authority | 15 markets created on devnet; rules/sources hashes match rebuilt parameters; pm-AMM authority is PDA `6gHUw4Sh…` | `npm run stats`; e.g. `2iwMrdTT…` [create tx](https://explorer.solana.com/tx/znK3HjPSYWDod8UJsnmyug5nYSC7eNSTxXTKHNCtpb2ft4GwFp9JTxE8p65ZqqH89i6x2QbkQbM8zRJDieGy19Z?cluster=devnet) |
+| Void after timeout & return LP liquidity on devnet | Upgraded program ([deploy tx](https://explorer.solana.com/tx/5HSkSzaeAkVgRSi8ZACu9vkjXxeJHoMVPB2vtGqY5CGL2Fw4TK4aDzR7os8xF2ob5KePME7BnMrut8rRh9BFbqDU?cluster=devnet)); voided timed-out market `8nNKEcRu…` and returned `9.999999` of `10.000000` mUSDC to LP (`VOID, MATCH`) | [void tx](https://explorer.solana.com/tx/3rpG2utAa6PfevFYN2Tcf3sD88w9hoMV36uwrthF47Bwpou8nPsDqZY4Sq9waAoqyDUiYkhfPk5tc36EYFhoLcB8?cluster=devnet), [claim tx](https://explorer.solana.com/tx/2bowPwpibZkQobm8Gw3XDcJ7ZRAL6okhoRuqZjmz3MKFktvoLuLVskZ1dhm9vek7aRXoiX4ihYpTekatuvu1C8jQ?cluster=devnet), [redeem tx](https://explorer.solana.com/tx/66nxESHGXT3CJ7dz4iYeyBGLfLwFvxy277AcX832CyBhpN7tUAWnTDM5DV9vTtekRpAbYmwc3kHJNPi4xrw2yKQ1?cluster=devnet), `docs/results/m4/void-demo.txt` |
+| Dedicated keeper wallet settles an earliest-wins market alone (local run) | Wallet `BhEhgQG5…` discovered, submitted first in-window Pyth update, and finalized `2iwMrdTT…` to NO (`0` mismatches) | [submit tx](https://explorer.solana.com/tx/bVcsrP2XC1diopfW1SLmnPCsoyszTc6sxhms2mu9UM2cDAVE1DmBpFZZHKziDpmvWDcE97w4KBdvzcboiGTDUAB?cluster=devnet), [finalize tx](https://explorer.solana.com/tx/2vnWnR4yC2aMdTku6zRpcHy4f7KhsVEee4CRMYLWaZfXVLDHJ5wVBttUBTSgTLfbeREy2uwiAjsGbcBB73fKYvFk?cluster=devnet), `docs/results/m4/keeper/keeper-dedicated.txt` |
+| Direct creator override, rule edit, wrong feed, fake oracle, early/late/replay/double settle refused on-chain | Failed devnet transactions sent with preflight disabled (`Unauthorized`, `InstructionFallbackNotFound`, `WrongFeed`, `NotPythAccount`, `BeforeWindow`, `NotEarlier`, `AlreadyResolved`) | `npm run attack -- <name> <MARKET>`, [docs/attacks.md](docs/attacks.md) §A, §B, §E |
+| Residual suppression attack succeeds without a watcher | Attacker skipped update #1 and finalized `GxgTAp9D…` from update #2 | [submit tx](https://explorer.solana.com/tx/2k9FB31Z7DyBvwybJpeaMumdE6H5aNB9c5L67p13LhHWaJwSsf5G5EQ1K6NveW7d58x2xuuAv73wgWaDdgje1JnU?cluster=devnet), [finalize tx](https://explorer.solana.com/tx/3RTx7diiQe9P5zZoiQ4yoQynoV7oDtCL5A4F69uXQVCTsmc3achJTWWNJeeDCghs8qabys4sVY5SC7MkV7zFKDed?cluster=devnet), `docs/attacks.md` §F1 |
+| Browser create → on-chain hash check → pm-AMM YES swap → receipt recomputation | 12/12 steps passed in headless Chromium against devnet (`Eo4RzHWs…`, YES moved `50.0%` → `55.9%`), using a **mock** Solflare registered via Wallet Standard | `npm run e2e`, `docs/results/m4/e2e.txt` |
+| Score anchoring & version coexistence (v1 + v2) | `jup:POLY-3215008` verified for both v1 (38) and v2 (22) anchors without overwriting | `npm run verify -- POLY-3215008`, `docs/results/m2-clean-run/` |
+
+### Built, not observed
+
+| Item | What is built in this repo | What has **not** been observed yet |
+|---|---|---|
+| Hosted web app on Vercel | `vercel.json`, `npm run web:build` (`web/dist`) passes cleanly | Live deployment on the owner's Vercel account (`vercel` CLI requires owner login) |
+| Real Solflare extension signing | Wallet Standard integration in `web/src/wallet.ts` tested via mock Solflare in `npm run e2e` | Human clicking through the real Solflare browser extension against the hosted URL |
+| Always-on hosted keeper (3 consecutive settlements) | `Dockerfile`, `render.yaml`, `deploy/run-keeper.sh`, dedicated RPC + failover retry in `src/cli/keeper.ts`, 300 s default window | Remote non-sleeping keeper host running with host-secret keypair & dedicated RPC settling 3 consecutive markets (requires host login + secret setup) |
+| Real trader feedback | Protocol and blank log in [docs/user-check.md](docs/user-check.md) | 0 real trader sessions recorded yet |
+| Wrong-outcome mismatch on-chain | `checkSettlement` / `checkVoid` flag mismatches in unit tests and local LiteSVM bench (`O01`–`O05`, `V09`) | An actual on-chain mismatch flag instruction (planned for M5; program gives no way to write a wrong outcome) |
+| Single-side trader void refund & frozen upgrade authority | LPs recover matched YES+NO pairs via `void_market` + `claim_lp_residuals` + `redeem_pair`; upgrade authority shown in every receipt | Third-party `pm_amm` has no single-side void refund for unbalanced trader shares; upgrade authority (`GM432sJm…`) is not frozen yet (M5) |
+| Mainnet & non-SOL feeds | Devnet SOL/USD only; BTC/ETH disabled in `/create` UI | Mainnet deployment, security audit, and additional fresh Pyth push feeds |
+
+## Docs & decisions log
+
+- **[docs/decisions.md](docs/decisions.md)** — dated incident & architecture log (Pyth update selection & Hermes 401, earliest-wins & its demonstrated attack, duplicate-data bug, failed composite score, receipt reframing, void/timeout path).
+- **[docs/bench.md](docs/bench.md)** — category definitions (`REFUSED`, `FLAGGED`, `HANDLED`, `NEEDS_WATCHER`, `MISSED`), 13 distinct classes / 103 variants in local LiteSVM, "Bad news first", and bench limits.
+- **[LIMITS.md](LIMITS.md)** — honest boundaries of live data, devnet, test money, keeper uptime, single-side pm-AMM void limits, and unbuilt features.
+- **[JUDGES.md](JUDGES.md)** — claim-by-claim commands, expected outputs, evidence links, and status (including reworded claim 6).
+- **[docs/validation.md](docs/validation.md)** — pre-registered M3 validation of frozen v2, misses one by one, and baseline comparison.
+- **[docs/keeper.md](docs/keeper.md)** — how the permissionless keeper works (dedicated RPC, failover, auto-void) and what it does not promise.
+- **[docs/user-check.md](docs/user-check.md)** — protocol and log for real trader feedback (0 sessions yet).
+
+## All commands
 
 ```bash
-npm run score  -- POLY-3215008                 # v2 score + anchor (subject@v2) of a live Jupiter market
-npm run score  -- POLY-3215008 --no-anchor --method 1   # the frozen v1 score of the same market
-npm run market -- create --minutes 6           # devnet: commit rules, create pm-AMM market, add 50 mUSDC liquidity
-npm run keeper                                 # settle every market: submit the earliest update, finalize (docs/keeper.md)
-npm run market -- resolve <PM_AMM_MARKET>      # the same, for one market, then check outcome vs rule
-npm run validate [-- --baseline]               # frozen v2 on the committed validation set, offline (docs/validation.md)
-npm run verify -- <MARKET_ID>                  # recompute the anchored score with its own method version, re-hash rules/sources
-npm run quote  -- <PM_AMM_MARKET>              # pm-AMM price and risk score side by side
-npm run trade  -- <PM_AMM_MARKET> yes|no 5     # buy on pm-AMM (3% max slippage vs SDK quote)
-npm run rescore -- docs/results/scores/*/*.json  # offline: every snapshot, each with its own method version
-npm run attack -- <name> <PM_AMM_MARKET>       # adversarial checks, see docs/attacks.md
-npm test                                       # frozen-method pins, 25 golden vectors, the validation-set audit, statistics, program tests
+npm run bench                                      # offline local LiteSVM attack bench (13 classes / 103 variants, no keys)
+npm run stats [-- --json]                          # live devnet counters (markets created, keeper-settled, voided, mismatches)
+npm run web:dev                                    # start the web UI locally on http://localhost:5173
+npm run web:build                                  # build web/dist for Vercel
+npm run e2e                                        # headless Chromium e2e against devnet (uses mock Solflare + builder SOL)
+npm run market -- create --minutes 6               # devnet: commit rules (300s default window), create pm-AMM market, add liquidity
+npm run market -- void <PM_AMM_MARKET>             # devnet: void timed-out market and return LP liquidity as mUSDC
+npm run keeper                                     # permissionless watcher: submit earliest update, finalize, or void after timeout
+npm run market -- resolve <PM_AMM_MARKET>          # read-only on settled/voided market (recompute outcome vs rule)
+npm run verify -- <MARKET_ID>                      # re-hash rules/sources and verify anchored scores
+npm run quote  -- <PM_AMM_MARKET>                  # pm-AMM price alongside score/status
+npm run trade  -- <PM_AMM_MARKET> yes|no 5         # buy on pm-AMM (3% max slippage vs SDK quote)
+npm run score  -- POLY-3215008                     # v2 wording/venue score (+ optional anchor)
+npm run validate [-- --baseline]                   # offline validation of frozen v2 on held-out set
+npm run rescore -- docs/results/scores/*/*.json    # offline determinism check across all published snapshots
+npm run attack -- <name> <PM_AMM_MARKET>           # send adversarial tx to devnet (docs/attacks.md)
+npm test                                           # 61 TS tests + 13 Rust program tests
+npm run typecheck                                  # TypeScript strict check
 ```
 
-The CLI signs with `~/.config/solana/id.json` on devnet. Override it with `RT_WALLET` and `RT_RPC_URL`. **Nothing here needs a Hermes key or any other key.**
-Without a wallet, `score` prints but does not anchor, and `verify`, `quote`, `validate` and `market -- resolve` (on a settled market) are read-only.
+CLI write commands sign with `~/.config/solana/id.json` (`RT_WALLET`, `RT_RPC_URL`, and `RT_RPC_FALLBACK` override defaults). **No command requires a Hermes key or any third-party API key.**
 
-## Deployed (devnet)
+## Deployed (Solana devnet)
 
-| | |
+| Component | Address |
 |---|---|
-| Resolution Trust program | `GVwDtXTzxxj1A9tLPfmkPmMSkjuthXZ4BBxnaDwxTmZP` (upgraded in M2 to add the evidence flow; legacy markets keep their rule) |
+| Resolution Trust program | `GVwDtXTzxxj1A9tLPfmkPmMSkjuthXZ4BBxnaDwxTmZP` (upgraded 6 Dec 2026 with `void_market`, tx `5HSkSzae…`; upgrade authority `GM432sJmbdsrr4nDFKtPVQeoE7Xss6vXLKmS4hz2iYGM`, NOT frozen) |
 | PREDICT pm-AMM program | `GV1FMGHRYBjQLaghE5fnGuYCuCcpdt3GD5xEX3TwN16y` |
 | Pyth SOL/USD push account | `7UVimffxr9ow1uXYxsr4LHAcV58mLzhmwaeKvJ1pjLiE` |
+| Dedicated keeper wallet (public key only) | `BhEhgQG5uwFwF4dv8ApSYcFo8LpAFFYqCdzneW7te1iu` (`config/keepers.json`) |
 
-## What is new vs borrowed
+## What is new vs. open-source reuse
 
-All code in this repo was written during the hackathon. It uses, without copying code from them:
-the PREDICT pm-AMM program and `@pm-amm/sdk` (MIT, https://github.com/sparkfun-labs/pm-amm),
-the Pyth receiver's `PriceUpdateV2` account layout, Jupiter Prediction's public API, Polymarket's Gamma API and Kalshi's public API
-(third-party market data; the Polymarket figures and the validation set in `data/` were collected from them on 5 Dec 2026, rules texts included, and kept
-so the validation reruns offline). Anchor and the Solana libraries are standard dependencies.
+All application, program, bench, and UI code in this repository was written during this hackathon. We **did not read or copy Strike's code**. Third-party open-source software, binaries, protocols, and datasets used (and declared here):
+
+- **PREDICT pm-AMM & `@pm-amm/sdk`** (MIT, <https://github.com/sparkfun-labs/pm-amm>): on-chain AMM program invoked via CPI, SDK for quotes/swaps/liquidity withdrawal, and `bench/fixtures/pm_amm.so` (dumped once from devnet so `npm run bench` runs offline; see `bench/fixtures/README.md`).
+- **Metaplex Token Metadata** (`bench/fixtures/mpl_token_metadata.so`, open source): dumped once from devnet because pm-AMM's `initialize_market` CPIs into it during offline bench runs.
+- **Pyth Network** (`PriceUpdateV2` receiver account layout): decoded directly in Rust and TypeScript; no Pyth vendor SDK copied.
+- **LiteSVM** (`litesvm`, MIT/Apache-2.0): local Solana VM used by `npm run bench`.
+- **Wallet Standard** (`@wallet-standard/app`, `@wallet-standard/features`, `@solana/wallet-standard-features`): standard browser wallet discovery/signing interface used to connect Solflare without bundling a vendor adapter.
+- **Standard dependencies:** `@anchor-lang/core`, `@solana/web3.js`, `@solana/spl-token`, `@noble/hashes`, `buffer`, `vite`, `tsx`, `typescript`, `playwright-core`.
+- **Third-party market data snapshots (`data/`):** collected on 5 Dec 2026 from Jupiter Prediction's public API, Polymarket's Gamma API, and Kalshi's public API so `npm run validate` and `npm test` run offline.

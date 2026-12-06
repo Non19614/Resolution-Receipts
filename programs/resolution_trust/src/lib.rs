@@ -39,6 +39,7 @@ pub const EVIDENCE_SEED: &[u8] = b"evidence";
 /// pm-AMM instruction discriminators, from its published IDL.
 const IX_INITIALIZE_MARKET: [u8; 8] = [35, 35, 189, 193, 155, 48, 170, 203];
 const IX_RESOLVE_MARKET: [u8; 8] = [155, 23, 80, 173, 46, 74, 23, 239];
+const IX_ACCRUE: [u8; 8] = [23, 76, 128, 149, 229, 247, 72, 228];
 
 /// Offsets inside the pm-AMM `Market` account (after the 8-byte discriminator).
 const PM_MARKET_AUTHORITY: usize = 8;
@@ -48,6 +49,7 @@ const PM_MARKET_END_TS: usize = 8 + 32 + 8 + 32 * 4 + 8;
 pub const OUTCOME_NONE: u8 = 0;
 pub const OUTCOME_YES: u8 = 1;
 pub const OUTCOME_NO: u8 = 2;
+pub const OUTCOME_VOID: u8 = 3;
 
 pub const SUBSCORES: usize = 5;
 
@@ -341,6 +343,57 @@ pub mod resolution_trust {
         });
         Ok(())
     }
+
+    /// Voids an unsettled market after the settlement window and void delay have passed with no
+    /// valid in-window evidence. Permissionless. Locks `record.outcome = OUTCOME_VOID` so the
+    /// pm-AMM market can never be resolved to YES or NO, and CPIs into `pm_amm::accrue` so LPs
+    /// can immediately claim residuals and redeem matched pairs back to collateral.
+    pub fn void_market(ctx: Context<VoidMarket>) -> Result<()> {
+        let r = &ctx.accounts.record;
+        require!(r.outcome == OUTCOME_NONE, RtError::AlreadyResolved);
+
+        let ev_info = &ctx.accounts.evidence;
+        if ev_info.owner == &crate::ID && !ev_info.data_is_empty() {
+            let data = ev_info.try_borrow_data()?;
+            let mut slice: &[u8] = &data;
+            let ev = Evidence::try_deserialize(&mut slice)?;
+            require_keys_eq!(ev.pm_market, ctx.accounts.pm_market.key(), RtError::BadPmMarket);
+            require!(ev.best_publish_time == 0, RtError::EvidenceExists);
+        } else {
+            // Legacy market (pre-M2): evidence PDA must be uninitialized (system-owned and empty).
+            require!(
+                ev_info.owner == &anchor_lang::system_program::ID && ev_info.data_is_empty(),
+                RtError::BadPmMarket
+            );
+        }
+
+        let now = Clock::get()?;
+        let after = rule::void_after(r.end_ts, r.window_secs).ok_or(RtError::Overflow)?;
+        require!(now.unix_timestamp >= after, RtError::TooEarlyToVoid);
+
+        // Trigger final pm-AMM reserve accrual so expired pool liquidity is released to LPs.
+        let ix = Instruction {
+            program_id: PM_AMM_ID,
+            accounts: vec![AccountMeta::new(ctx.accounts.pm_market.key(), false)],
+            data: IX_ACCRUE.to_vec(),
+        };
+        anchor_lang::solana_program::program::invoke(
+            &ix,
+            &[ctx.accounts.pm_market.to_account_info()],
+        )?;
+
+        let r = &mut ctx.accounts.record;
+        r.outcome = OUTCOME_VOID;
+        r.settle_slot = now.slot;
+        r.settler = ctx.accounts.settler.key();
+        emit!(Voided {
+            record: r.key(),
+            pm_market: r.pm_market,
+            settler: r.settler,
+            slot: now.slot,
+        });
+        Ok(())
+    }
 }
 
 fn price_rule(r: &Record) -> PriceRule {
@@ -512,6 +565,28 @@ pub struct Finalize<'info> {
     pub pm_amm_program: UncheckedAccount<'info>,
 }
 
+#[derive(Accounts)]
+pub struct VoidMarket<'info> {
+    pub settler: Signer<'info>,
+    #[account(
+        mut,
+        seeds = [RECORD_SEED, pm_market.key().as_ref()],
+        bump = record.bump,
+        has_one = pm_market
+    )]
+    pub record: Account<'info, Record>,
+    /// CHECK: either the initialized Evidence PDA (checked in `void_market` for best_publish_time == 0)
+    /// or an uninitialized system-owned PDA for pre-M2 legacy markets.
+    #[account(seeds = [EVIDENCE_SEED, pm_market.key().as_ref()], bump)]
+    pub evidence: UncheckedAccount<'info>,
+    /// CHECK: bound to the record by has_one; pm-AMM `accrue` runs on it.
+    #[account(mut)]
+    pub pm_market: UncheckedAccount<'info>,
+    /// CHECK: address-checked.
+    #[account(address = PM_AMM_ID)]
+    pub pm_amm_program: UncheckedAccount<'info>,
+}
+
 #[account]
 #[derive(InitSpace)]
 pub struct Record {
@@ -615,6 +690,14 @@ pub struct Resolved {
     pub settler: Pubkey,
 }
 
+#[event]
+pub struct Voided {
+    pub record: Pubkey,
+    pub pm_market: Pubkey,
+    pub settler: Pubkey,
+    pub slot: u64,
+}
+
 #[error_code]
 pub enum RtError {
     #[msg("The event end time must be in the future when rules are committed")]
@@ -657,6 +740,10 @@ pub enum RtError {
     TooEarlyToFinalize,
     #[msg("This market settles through submit_evidence and finalize, not resolve")]
     UseEvidenceFlow,
+    #[msg("Too early to void: the settlement window and void delay have not passed")]
+    TooEarlyToVoid,
+    #[msg("Cannot void: valid in-window evidence has already been submitted")]
+    EvidenceExists,
 }
 
 #[cfg(test)]

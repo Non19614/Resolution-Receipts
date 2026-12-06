@@ -1,0 +1,14 @@
+2026-12-05T18:55:13.585Z start      wallet=BhEhgQG5uwFwF4dv8ApSYcFo8LpAFFYqCdzneW7te1iu dryRun=false intervalSecs=2 finalizeDelaySecs=60
+2026-12-05T18:55:14.508Z tracking   market=At9vQNAeLftU52xckPA5CcChaEZx45cQu8dBnPAgjkSo flow=earliest-wins endsAt=2026-12-16T00:00:00.000Z
+2026-12-05T18:55:14.963Z tracking   market=6VTtK86WBacnYka41zrhAkMx6JFJFWLoUpERAW1A2DN5 flow=legacy endsAt=2026-12-16T00:00:00.000Z
+2026-12-05T18:55:15.163Z tracking   market=2SLQSughuMmDMXmvrsL5ogczJ7WcMWgr7fEkn7biExMi flow=legacy endsAt=2026-12-05T15:52:00.000Z
+2026-12-05T18:55:15.373Z tracking   market=9Nnv4H2oWEWRQPKtVhmXhddy4VHm1jTSJhC4oxBxV6jJ flow=legacy endsAt=2026-12-05T15:41:00.000Z
+2026-12-05T18:55:30.499Z tracking   market=8nNKEcRuqCqw43V1Fry1Uax5746KjaNpwbdEbesKmydQ flow=earliest-wins endsAt=2026-12-05T19:03:00.000Z
+2026-12-05T18:55:45.329Z tracking   market=2iwMrdTTdzppF1Syiaa9PRCnj4iBAmQhPKWFXWhmqodu flow=earliest-wins endsAt=2026-12-05T19:05:00.000Z
+2026-12-05T19:05:08.352Z stuck      market=8nNKEcRuqCqw43V1Fry1Uax5746KjaNpwbdEbesKmydQ why=no valid in-window update was submitted, so the market cannot be finalized
+2026-12-05T19:05:25.950Z submitted  market=2iwMrdTTdzppF1Syiaa9PRCnj4iBAmQhPKWFXWhmqodu publishTime=1796497521 tx=https://explorer.solana.com/tx/bVcsrP2XC1diopfW1SLmnPCsoyszTc6sxhms2mu9UM2cDAVE1DmBpFZZHKziDpmvWDcE97w4KBdvzcboiGTDUAB?cluster=devnet
+2026-12-05T19:06:45.837Z rpc-error  during=feed error=failed to get info about account 7UVimffxr9ow1uXYxsr4LHAcV58mLzhmwaeKvJ1pjLiE: TypeError: fetch failed
+2026-12-05T19:08:06.683Z finalized  market=2iwMrdTTdzppF1Syiaa9PRCnj4iBAmQhPKWFXWhmqodu tx=https://explorer.solana.com/tx/2vnWnR4yC2aMdTku6zRpcHy4f7KhsVEee4CRMYLWaZfXVLDHJ5wVBttUBTSgTLfbeREy2uwiAjsGbcBB73fKYvFk?cluster=devnet
+2026-12-05T19:12:12.332Z rpc-error  during=discover error=fetch failed
+2026-12-05T19:12:26.838Z rpc-error  during=discover error=fetch failed
+2026-12-05T19:34:24.898Z tracking   market=Eo4RzHWs55WhdFKdr2WqPbH4eFVXPRKrLKi7FZahxatL flow=earliest-wins endsAt=2026-12-05T19:46:00.000Z

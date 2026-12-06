@@ -90,3 +90,17 @@ Per AGENTS.md: after each milestone, attack your own work and list the gaps.
 | Earliest wins needs one honest watcher | A settler can still decide a market nobody watches | The public keeper (`docs/keeper.md`); we do not host one with an uptime guarantee. A guarantee without a watcher needs Hermes history (401 without a key; by decision no verifiable command needs one) |
 | The open demo markets (`6VTtK86W…`, `At9vQNAe…`) end on 16 Dec 00:00Z | Each needs a keeper running then, or it is stuck | Someone runs `npm run keeper` at that time; or the M5 void path |
 | Kalshi: no dispute record, one cut-off for 3 sub-scores | Kalshi scores are not comparable with Polymarket's | Needs a Kalshi-specific cut-off and data that does not exist yet |
+
+## Resolution Receipts reframing & pre-M4 check (6 Dec 2026)
+
+### Gaps attacked and found
+
+| # | Area | Gap | Status |
+|---|---|---|---|
+| 23 | Settlement bench (`npm run bench`) | `bench/run.ts` wrote `docs/results/bench.json` and `docs/bench.md` but did not update `web/public/bench.json`, risking drift between CLI and web UI | Fixed in `bench/run.ts` |
+| 24 | Web SPA wallet listeners | `renderCreate` and `renderMarket` appended to `wallet.listeners` on every route visit without cleaning up previous page listeners | Fixed in `web/src/state.ts` and `web/src/main.ts` |
+| 25 | Dedicated keeper liveness & stuck markets | 2 of 3 short-window markets (`8nNKEcRu…`, `Eo4RzHWs…`) went stuck during local dev runs | Partially mitigated: added `void_market` + LP liquidity return (proven live on `8nNKEcRu…`: `9.999999` / `10` mUSDC returned), widened default window to 300 s, added RPC failover & retries. Remaining: single-side pm-AMM trader shares still need pairing to redeem, and 3 consecutive remote-host settlements await remote host deployment |
+| 26 | Browser e2e vs real Solflare | `npm run e2e` uses a mock Solflare via Wallet Standard; real Solflare browser extension and hosted Vercel URL have not been tested by a human yet | Open — requires owner Vercel login + real Solflare pass |
+| 27 | Always-on keeper host | `Dockerfile`, `render.yaml`, and `deploy/run-keeper.sh` are ready, but remote host is not logged in / provisioned yet | Open — requires owner Render/VPS login + host secrets |
+| 28 | Real trader feedback | `docs/user-check.md` exists with 0 recorded sessions | Open — awaiting hosted URL + real trader sessions |
+| 29 | Program hardening | Upgrade authority still not frozen (`GM432sJm…`), no on-chain mismatch flag | Open — M5 |

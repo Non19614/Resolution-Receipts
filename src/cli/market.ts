@@ -1,13 +1,14 @@
 /**
- * npm run market -- create [--strike 54.50] [--minutes 10] [--window 120] [--conf-bps 100] [--deposit 50] [--price-bps 5000]
+ * npm run market -- create [--strike 54.50] [--minutes 10] [--window 300] [--conf-bps 100] [--deposit 50] [--price-bps 5000]
  * npm run market -- resolve MARKET_ID [--no-wait]
+ * npm run market -- void MARKET_ID [--withdraw-only]
  */
 import { PublicKey } from "@solana/web3.js";
-import { createMarket, fetchEvidence, fetchRecord, finalizeMarket, pmMarketState, provider, recordPda, resolveMarket, submitEvidence } from "../chain";
+import { createMarket, fetchEvidence, fetchRecord, finalizeMarket, pmMarketState, provider, recordPda, resolveMarket, returnVoidedLiquidity, submitEvidence, voidMarket } from "../chain";
 import { RT_PROGRAM_ID, SOL_USD_FEED_ID, SOL_USD_PUSH, explorerAccount, explorerTx } from "../config";
 import { readPythAccount, formatPrice } from "../pyth";
-import { FINALIZE_DELAY_SECS, evaluateRule, marketName, rulesText, sourcesDoc, strikeString, type PriceRuleParams } from "../rules";
-import { checkSettlement, sideName } from "../settle";
+import { DEFAULT_WINDOW_SECS, FINALIZE_DELAY_SECS, VOID_DELAY_SECS, evaluateRule, marketName, rulesText, sourcesDoc, strikeString, type PriceRuleParams } from "../rules";
+import { checkSettlement, checkVoid, sideName } from "../settle";
 import { appendLog, loadMarketDoc, saveMarketDoc } from "../store";
 import { parseArgs, run } from "./args";
 
@@ -32,7 +33,7 @@ async function create(flags: Record<string, string | true>) {
     strikeExpo: -2,
     // +60 s so rounding up to the minute never lands under pm-AMM's 300 s minimum at execution time.
     endTs: Math.ceil((now() + minutes * 60 + 60) / 60) * 60,
-    windowSecs: num(flags.window, 120),
+    windowSecs: num(flags.window, DEFAULT_WINDOW_SECS),
     maxConfBps: num(flags["conf-bps"], 100),
   };
   const initialPriceBps = num(flags["price-bps"], 5000);
@@ -153,6 +154,15 @@ async function resolve(id: string, flags: Record<string, string | true>) {
 
   const after = (await fetchRecord(p, pmMarket))!;
   const pm = await pmMarketState(p, pmMarket);
+  if (after.outcome === 3) {
+    const ev = await fetchEvidence(p, pmMarket);
+    const chk = checkVoid({ recordOutcome: after.outcome, pmResolved: pm.resolved, pmWinningSide: pm.winningSide, bestPublishTime: ev ? ev.bestPublishTime.toNumber() : 0 });
+    console.log(`voided by  ${after.settler.toBase58()} at slot ${after.settleSlot.toString()}`);
+    console.log(`outcome    record VOID, pm-AMM ${pm.resolved ? sideName(pm.winningSide) : "UNRESOLVED (no YES/NO payout)"}`);
+    console.log(chk.match ? "MATCH      market was voided with no evidence and pm-AMM stayed unresolved" : `MISMATCH   ${chk.problems.join("; ")}`);
+    if (!chk.match) process.exitCode = 2;
+    return;
+  }
   const recomputed = evaluateRule(rule, {
     feedId: rule.feedId,
     price: BigInt(after.settlePrice.toString()),
@@ -191,10 +201,35 @@ async function resolve(id: string, flags: Record<string, string | true>) {
   if (!match) process.exitCode = 2;
 }
 
+async function voidCmd(id: string, flags: Record<string, string | true>) {
+  const p = provider();
+  const pmMarket = new PublicKey(id);
+  const rec = await fetchRecord(p, pmMarket);
+  if (!rec) throw new Error(`no Resolution Trust record for ${id}`);
+  const voidAt = Number(rec.endTs.toString()) + rec.windowSecs + VOID_DELAY_SECS;
+  console.log(`market     ${id}`);
+  let voidSig: string | null = null;
+  if (rec.outcome === 0 && !flags["withdraw-only"]) {
+    if (now() < voidAt) throw new Error(`too early to void: voiding opens in ${voidAt - now()}s (${new Date(voidAt * 1000).toISOString()})`);
+    voidSig = await voidMarket(p, pmMarket);
+    console.log(`void tx    ${explorerTx(voidSig)}`);
+    appendLog("markets.jsonl", { event: "void", at: now(), pmMarket: id, tx: voidSig });
+  } else if (rec.outcome === 3) {
+    console.log(`status     already voided on-chain (slot ${rec.settleSlot.toString()})`);
+  } else if (rec.outcome !== 0) {
+    throw new Error(`market is already settled as ${sideName(rec.outcome)}, cannot void`);
+  }
+  const ret = await returnVoidedLiquidity(p, pmMarket);
+  if (ret.claimSig) console.log(`claim tx   ${explorerTx(ret.claimSig)}`);
+  if (ret.redeemSig) console.log(`redeem tx  ${explorerTx(ret.redeemSig)}`);
+  console.log(`returned   ${ret.returnedUsdc.toFixed(6)} mUSDC (remaining YES ${ret.remainingYes.toFixed(6)}, NO ${ret.remainingNo.toFixed(6)})`);
+}
+
 run(async () => {
   const { pos, flags } = parseArgs();
   const [cmd, id] = pos;
   if (cmd === "create") return create(flags);
   if (cmd === "resolve" && id) return resolve(id, flags);
-  throw new Error("usage: npm run market -- create [...] | resolve MARKET_ID");
+  if (cmd === "void" && id) return voidCmd(id, flags);
+  throw new Error("usage: npm run market -- create [...] | resolve MARKET_ID | void MARKET_ID");
 });

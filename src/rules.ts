@@ -4,7 +4,7 @@
  * event; anyone holding these documents can recompute the hashes.
  */
 import { canonicalJson, sha256 } from "./hash";
-import { PM_AMM_ID, PYTH_RECEIVER_ID, RT_PROGRAM_ID, SOL_USD_FEED_ID, SOL_USD_PUSH } from "./config";
+import { PM_AMM_ID, PYTH_RECEIVER_ID, RT_PROGRAM_ID, SOL_USD_FEED_ID, SOL_USD_PUSH } from "./constants";
 
 export interface PriceRuleParams {
   feedId: string; // hex, 32 bytes
@@ -25,6 +25,9 @@ export interface PriceRuleParams {
 export type RulesVersion = 1 | 2;
 export const RULES_VERSION: RulesVersion = 2;
 export const FINALIZE_DELAY_SECS = 60;
+export const VOID_DELAY_SECS = FINALIZE_DELAY_SECS;
+/** Default settlement window for newly created markets (5 min covers ~7-8 devnet Pyth pushes). */
+export const DEFAULT_WINDOW_SECS = 300;
 
 const iso = (t: number) => new Date(t * 1000).toISOString().replace(".000Z", "Z");
 

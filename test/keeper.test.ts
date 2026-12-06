@@ -31,13 +31,17 @@ test("evidence flow: refuses to submit invalid evidence", () => {
   assert.equal(decide(END + 10, m(), feed(END + WIN + 1)).kind, "wait"); // after the window, still inside the grace period
 });
 
-test("evidence flow: reports a market nobody can finalize instead of looping forever", () => {
-  assert.equal(decide(END + WIN + 6, m(), feed(END + WIN + 20)).kind, "stuck");
+test("evidence flow: waits for void delay, then voids a market that received no in-window evidence", () => {
+  assert.equal(decide(END + WIN + 6, m(), feed(END + WIN + 20)).kind, "wait");
+  assert.equal(decide(END + WIN + 59, m(), feed(END + WIN + 20)).kind, "wait");
+  assert.equal(decide(END + WIN + 60, m(), feed(END + WIN + 20)).kind, "void");
   assert.equal(decide(END + WIN + 6, m({ bestPublishTime: END + 35 }), feed(END + WIN + 20)).kind, "wait");
+  assert.deepEqual(decide(END + WIN + 500, m({ outcome: 3 }), feed(END + 10)), { kind: "done" });
 });
 
-test("legacy flow: the first valid in-window update resolves, and a missed window is reported", () => {
+test("legacy flow: the first valid in-window update resolves, and a missed window voids after delay", () => {
   assert.deepEqual(decide(END + 36, m({ evidenceFlow: false }), feed(END + 35)), { kind: "resolve", publishTime: END + 35 });
   assert.equal(decide(END + 36, m({ evidenceFlow: false }), feed(END + 35, { conf: 90_000_000n })).kind, "wait");
-  assert.equal(decide(END + WIN + 6, m({ evidenceFlow: false }), feed(END + WIN + 20)).kind, "stuck");
+  assert.equal(decide(END + WIN + 6, m({ evidenceFlow: false }), feed(END + WIN + 20)).kind, "wait");
+  assert.equal(decide(END + WIN + 60, m({ evidenceFlow: false }), feed(END + WIN + 20)).kind, "void");
 });

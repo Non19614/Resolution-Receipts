@@ -1,14 +1,16 @@
 # The public keeper
 
 `npm run keeper` is the **one honest watcher** that the earliest-wins settlement rule needs. It finds every unresolved Resolution Trust
-market on devnet, submits the first valid in-window Pyth update it sees, and finalizes the market once the window and the 60 s finalize
-delay have passed. For markets created before M2 it resolves with the first valid in-window update, which is their committed rule.
+market on devnet, submits the first valid in-window Pyth update it sees, finalizes the market once the window and the 60 s finalize
+delay have passed, and voids markets that received no valid in-window update once the 60 s void delay passes (unless `--no-void` is set).
+For legacy markets created before M2 it resolves with the first valid in-window update, or voids them after the void delay.
 
 ```bash
 npm install
 npm run keeper                      # needs a funded devnet wallet at ~/.config/solana/id.json (RT_WALLET to change)
 npm run keeper -- --dry-run         # log what it would do, send nothing
 npm run keeper -- --log keeper.jsonl --interval 2 --discover 15
+npm run keeper -- --no-void         # disable automatic void_market on timed-out markets
 npm run keeper -- --only <PM_AMM_MARKET>
 ```
 
@@ -40,7 +42,9 @@ and need one running then.
 
 ## Behaviour worth knowing
 
-- It re-discovers markets every 15 s (`getProgramAccounts` for the program's records) and polls the feed every 2 s only while some market is inside its window.
+- **Reliability & RPC failover:** set `RT_RPC_URL` to a dedicated devnet RPC (Helius, QuickNode, Alchemy, etc.) and optionally `RT_RPC_FALLBACK` (defaults to `https://api.devnet.solana.com` in `deploy/run-keeper.sh`). Transient RPC errors trigger automatic retries and failover; query strings / credentials in RPC URLs are redacted from all logs.
+- **Wider default settlement window:** newly created markets default to a **300 s** (5-minute) settlement window (`--window 300`), covering ~7–8 devnet Pyth pushes instead of 2–3.
+- It re-discovers markets every 15 s (`getProgramAccounts` for the program's records) and polls the feed every 2 s only while some market is inside its submission window.
 - A refused submission (for example `NotEarlier`) is logged and not retried for 10 s, so it cannot spam the chain.
-- A market with no valid in-window update is reported once as `stuck` and then left alone: there is no void path yet (M5).
+- A market with no valid in-window update is automatically voided on-chain via `void_market` once `end_ts + window_secs + 60` passes (unless `--no-void` is set), releasing pm-AMM pool reserves so LPs can reclaim matched liquidity.
 - The decision logic is a pure function (`src/keeper.ts`) with unit tests for every case (`test/keeper.test.ts`).

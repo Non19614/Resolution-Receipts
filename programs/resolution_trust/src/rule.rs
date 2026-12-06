@@ -27,6 +27,9 @@ pub struct PythPrice {
 /// devnet push feed overwrites its account about every 40 s, so 60 s covers one more push.
 pub const FINALIZE_DELAY_SECS: i64 = 60;
 
+/// Unsettled markets with no valid in-window evidence may be voided this long after the window closes.
+pub const VOID_DELAY_SECS: i64 = FINALIZE_DELAY_SECS;
+
 /// Marker for "this sub-score has no sourced data" in an anchored v2+ score.
 pub const NA_SUBSCORE: u16 = u16::MAX;
 
@@ -39,6 +42,11 @@ pub fn is_earlier(best: i64, new: i64) -> bool {
 /// Earliest unix time at which a market with this window may be finalized.
 pub fn finalize_after(end_ts: i64, window_secs: u32) -> Option<i64> {
     end_ts.checked_add(window_secs as i64)?.checked_add(FINALIZE_DELAY_SECS)
+}
+
+/// Earliest unix time at which a market with no submitted evidence may be voided.
+pub fn void_after(end_ts: i64, window_secs: u32) -> Option<i64> {
+    end_ts.checked_add(window_secs as i64)?.checked_add(VOID_DELAY_SECS)
 }
 
 /// Sub-scores are 0..=100. From method v2 on, `NA_SUBSCORE` marks a sub-score with no data, but at
@@ -245,6 +253,12 @@ mod tests {
     fn finalize_time_is_end_plus_window_plus_delay() {
         assert_eq!(finalize_after(1_000, 120), Some(1_000 + 120 + FINALIZE_DELAY_SECS));
         assert_eq!(finalize_after(i64::MAX, 1), None);
+    }
+
+    #[test]
+    fn void_time_is_end_plus_window_plus_delay() {
+        assert_eq!(void_after(1_000, 300), Some(1_000 + 300 + VOID_DELAY_SECS));
+        assert_eq!(void_after(i64::MAX, 1), None);
     }
 
     #[test]

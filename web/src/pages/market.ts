@@ -1,0 +1,129 @@
+import { estimateSwapOutput, i80f48ToNumber, priceFromReserves } from "@pm-amm/sdk";
+import { getAccount, getAssociatedTokenAddressSync } from "@solana/spl-token";
+import { PublicKey } from "@solana/web3.js";
+import { MUSDC_MINT, PM_AMM_FAUCET, SOL_USD_PUSH } from "../../../src/constants";
+import { decide, type KeeperMarket } from "../../../src/keeper";
+import { readPythAccount } from "../../../src/pyth";
+import { buildReceipt } from "../../../src/receipt";
+import { ensureMusdc, finalizeMarket, pmClient, resolveMarket, returnVoidedLiquidity, submitEvidence, voidMarket } from "../../../src/tx";
+import { code, copyButton, h, iso, nowSecs } from "../dom";
+import { toast } from "../main";
+import { chainSnapshot, conn, onPageWalletChange, receiptContext, wallet, walletProvider } from "../state";
+import { explorer, factsTable, phaseBadge, shareUrl } from "./common";
+
+export async function renderMarket(root: HTMLElement, addr: string) {
+  root.append(h("p", { class: "muted" }, "Reading the market from the chain…"));
+  const snap = await chainSnapshot(true);
+  const m = snap.markets.find((x) => x.pmMarket.toBase58() === addr);
+  root.replaceChildren();
+  if (!m) { root.append(h("h1", {}, "Not a Resolution Trust market"), h("p", {}, "No Resolution Trust record exists for ", code(addr), " on devnet. If you just created it, wait a few seconds and reload.")); return; }
+  const r = buildReceipt(m, receiptContext(snap.upgrade));
+  const link = shareUrl(`/market/${addr}`), rlink = shareUrl(`/receipt/${addr}`);
+
+  root.append(
+    h("div", { class: "row" }, h("h1", { style: "margin:0" }, r.name), phaseBadge(r), h("span", { class: "badge neutral" }, r.flow === "earliest-wins" ? "earliest wins" : "legacy rule")),
+    h("p", { class: "lead", id: "phase-text" }, r.phaseText),
+    h("div", { class: "card" }, h("strong", {}, "Share this market"), h("div", { class: "row", style: "margin-top:6px" }, h("input", { id: "share-link", value: link, readonly: true, style: "flex:1;min-width:260px" }), copyButton(link, "Copy link")),
+      h("div", { class: "small", style: "margin-top:6px" }, "Receipt: ", h("a", { href: `/receipt/${addr}`, "data-link": true }, rlink), " ", copyButton(rlink), "  ·  ", h("a", { href: explorer(addr), target: "_blank", rel: "noreferrer" }, "market on the explorer"))),
+  );
+
+  // ---- trade
+  const priceEl = h("div", { class: "stat" }, h("div", { class: "n" }, "…"));
+  const tradeMsg = h("div", { class: "small", id: "trade-msg" });
+  const amount = h("input", { id: "trade-amount", type: "number", min: "0.1", step: "0.1", value: "2" });
+  const bal = h("span", { class: "small muted", id: "usdc-bal" });
+  async function refreshPrice() {
+    try {
+      const sdk = pmClient(walletProvider(wallet.current ?? ({ publicKey: PublicKey.default, signTransaction: async (t: unknown) => t, signAllTransactions: async (t: unknown) => t } as never)));
+      const st = await sdk.fetchMarket(m!.pmMarket);
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const a = st as any;
+      const remaining = Number(a.endTs.toString()) - nowSecs();
+      if (remaining <= 0) { priceEl.replaceChildren(h("div", { class: "n" }, a.resolved ? (Number(a.winningSide) === 1 ? "YES paid" : "NO paid") : "closed"), h("div", { class: "l" }, "trading has ended")); return; }
+      const yes = priceFromReserves(i80f48ToNumber(a.reserveYes), i80f48ToNumber(a.reserveNo), i80f48ToNumber(a.lZero) * Math.sqrt(remaining));
+      priceEl.replaceChildren(h("div", { class: "n", id: "yes-price" }, `${(yes * 100).toFixed(1)}%`), h("div", { class: "l" }, `pm-AMM price of YES (NO ${((1 - yes) * 100).toFixed(1)}%); opened at ${(Number(a.initialPriceBps) / 100).toFixed(0)}%`));
+    } catch (e) { priceEl.replaceChildren(h("div", { class: "l" }, "Could not read the price: " + (e as Error).message)); }
+    if (wallet.current) { try { bal.textContent = `your test USDC: ${(Number((await getAccount(conn, getAssociatedTokenAddressSync(MUSDC_MINT, wallet.current.publicKey))).amount) / 1e6).toFixed(2)}`; } catch { bal.textContent = "your test USDC: 0.00"; } } else bal.textContent = "";
+  }
+  async function buy(side: "yes" | "no") {
+    const w = wallet.current;
+    if (!w) { toast("Connect Solflare first (top right)."); return; }
+    const usdc = Number(amount.value);
+    if (!(usdc > 0)) { toast("Enter an amount."); return; }
+    tradeMsg.textContent = "Quoting…";
+    try {
+      const p = walletProvider(w), sdk = pmClient(p);
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const a: any = await sdk.fetchMarket(m!.pmMarket);
+      const remaining = Number(a.endTs.toString()) - nowSecs();
+      if (remaining <= 0) throw new Error("Trading has closed for this market.");
+      const raw = Math.round(usdc * 1e6);
+      const est = estimateSwapOutput(i80f48ToNumber(a.reserveYes), i80f48ToNumber(a.reserveNo), i80f48ToNumber(a.lZero) * Math.sqrt(remaining), raw * 0.98, side);
+      const minOut = Math.floor(est.output * 0.97);
+      tradeMsg.textContent = `Approve the purchase in your wallet: ${usdc} test USDC for about ${(est.output / 1e6).toFixed(2)} ${side.toUpperCase()} (at least ${(minOut / 1e6).toFixed(2)}).`;
+      await ensureMusdc(p, usdc);
+      const sig = await sdk.send.swap(m!.pmMarket, side === "yes" ? "usdcToYes" : "usdcToNo", raw, minOut);
+      tradeMsg.replaceChildren("Bought. ", h("a", { href: explorer(sig, "tx"), target: "_blank", rel: "noreferrer" }, "transaction"));
+      refreshPrice();
+    } catch (e) { tradeMsg.textContent = "Could not trade: " + ((e as Error).message || String(e)).slice(0, 220); }
+  }
+  onPageWalletChange(refreshPrice);
+
+  root.append(h("h2", {}, "Trade"), h("div", { class: "card" },
+    h("div", { class: "grid c2" }, priceEl, h("div", {}, h("label", {}, "Amount (test USDC)"), amount, h("div", { class: "row", style: "margin-top:10px" },
+      h("button", { class: "btn", id: "buy-yes", type: "button", onclick: () => buy("yes") }, "Buy YES"), h("button", { class: "btn ghost", id: "buy-no", type: "button", onclick: () => buy("no") }, "Buy NO"),
+      h("button", { class: "btn small ghost", type: "button", onclick: async () => { const w = wallet.current; if (!w) return toast("Connect a wallet first."); try { const res = await fetch(PM_AMM_FAUCET, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ wallet: w.publicKey.toBase58() }) }); toast(res.ok ? "1,000 test USDC sent" : "The faucet said: " + (await res.text()).slice(0, 100)); } catch (e) { toast("Faucet unreachable: " + (e as Error).message); } setTimeout(refreshPrice, 2500); } }, "Get test USDC")), bal)),
+    tradeMsg, h("p", { class: "small muted" }, "Trading uses the PREDICT pm-AMM (2% fee on the USDC leg). Test USDC only; the pm-AMM program is not audited.")));
+  refreshPrice();
+
+  // ---- settlement: anyone can act as a watcher
+  const settleMsg = h("div", { class: "small", id: "settle-msg" });
+  async function settleNow() {
+    const w = wallet.current;
+    if (!w) { toast("Connect Solflare first (top right)."); return; }
+    settleMsg.textContent = "Reading the Pyth feed…";
+    try {
+      const px = await readPythAccount(conn, SOL_USD_PUSH);
+      const ev = m!.evidence;
+      const km: KeeperMarket = { evidenceFlow: !!ev, outcome: m!.record.outcome, rule: r.rule, bestPublishTime: ev ? Number(ev.bestPublishTime.toString()) : 0 };
+      const act = decide(nowSecs(), km, { feedId: px.feedId, price: px.price, conf: px.conf, expo: px.expo, publishTime: px.publishTime });
+      const p = walletProvider(w);
+      if (act.kind === "submit") { const s = await submitEvidence(p, m!.pmMarket); settleMsg.replaceChildren("Submitted the update published ", iso(act.publishTime), ". ", h("a", { href: explorer(s, "tx"), target: "_blank", rel: "noreferrer" }, "transaction")); }
+      else if (act.kind === "resolve") { const s = await resolveMarket(p, m!.pmMarket); settleMsg.replaceChildren("Resolved. ", h("a", { href: explorer(s, "tx"), target: "_blank", rel: "noreferrer" }, "transaction")); }
+      else if (act.kind === "finalize") { const s = await finalizeMarket(p, m!.pmMarket); settleMsg.replaceChildren("Finalized. ", h("a", { href: explorer(s, "tx"), target: "_blank", rel: "noreferrer" }, "transaction")); }
+      else if (act.kind === "void") { const s = await voidMarket(p, m!.pmMarket); settleMsg.replaceChildren("Voided on-chain (no valid in-window update). ", h("a", { href: explorer(s, "tx"), target: "_blank", rel: "noreferrer" }, "transaction"), " LPs can now reclaim matched liquidity below."); }
+      else settleMsg.textContent = act.kind === "wait" ? `Nothing to do right now: ${act.why}.` : act.kind === "stuck" ? act.why : "Already settled or voided.";
+    } catch (e) { settleMsg.textContent = "Could not settle: " + ((e as Error).message || String(e)).slice(0, 220); }
+  }
+  async function voidAndReclaim() {
+    const w = wallet.current;
+    if (!w) { toast("Connect Solflare first (top right)."); return; }
+    settleMsg.textContent = r.phase === "voided" ? "Reclaiming LP liquidity…" : "Voiding market and reclaiming LP liquidity…";
+    try {
+      const p = walletProvider(w);
+      let vsig: string | null = null;
+      if (r.phase !== "voided") vsig = await voidMarket(p, m!.pmMarket);
+      const ret = await returnVoidedLiquidity(p, m!.pmMarket);
+      const parts: (string | HTMLElement)[] = [];
+      if (vsig) parts.push("Voided (", h("a", { href: explorer(vsig, "tx"), target: "_blank", rel: "noreferrer" }, "void tx"), "). ");
+      parts.push(`Returned ${ret.returnedUsdc.toFixed(4)} test USDC`);
+      if (ret.redeemSig) parts.push(" (", h("a", { href: explorer(ret.redeemSig, "tx"), target: "_blank", rel: "noreferrer" }, "redeem tx"), ")");
+      if (ret.remainingYes > 0 || ret.remainingNo > 0) parts.push(` · remaining unpaired YES ${ret.remainingYes.toFixed(4)}, NO ${ret.remainingNo.toFixed(4)}`);
+      settleMsg.replaceChildren(...parts);
+    } catch (e) { settleMsg.textContent = "Could not void/reclaim: " + ((e as Error).message || String(e)).slice(0, 240); }
+  }
+  root.append(h("h2", {}, "Settlement"), h("div", { class: "card" },
+    h("p", {}, r.phase === "settled" ? "This market is settled. Open the receipt to recompute it." : r.phase === "voided" ? "This market was voided after its window passed with no valid Pyth update. LPs can reclaim matched liquidity as test USDC:" : r.phase === "stuck" ? "The settlement window passed with no valid Pyth update. Anyone can void the market on-chain and LPs can reclaim matched liquidity:" : "A keeper submits the first in-window Pyth update after the event and finalizes. Anyone can do the same:"),
+    r.phase === "settled"
+      ? h("a", { class: "btn", href: `/receipt/${addr}`, "data-link": true }, "Open the receipt")
+      : r.phase === "voided"
+        ? h("div", { class: "row" }, h("button", { class: "btn", id: "reclaim-lp", type: "button", onclick: voidAndReclaim }, "Reclaim LP liquidity"), h("a", { class: "btn ghost", href: `/receipt/${addr}`, "data-link": true }, "Open the receipt"))
+        : r.phase === "stuck"
+          ? h("div", { class: "row" }, h("button", { class: "btn", id: "void-and-reclaim", type: "button", onclick: voidAndReclaim }, "Void market & return LP liquidity"), h("a", { class: "btn ghost", href: `/receipt/${addr}`, "data-link": true }, "Open the receipt"))
+          : h("button", { class: "btn ghost", id: "settle-now", type: "button", onclick: settleNow }, "Act as a watcher now"),
+    settleMsg,
+    h("p", { class: "small muted" }, "The program does not trust whoever settles: a later update can never replace an earlier one, and finalizing only reads what was recorded.")));
+
+  root.append(h("h2", {}, "Resolution Profile"), h("p", { class: "small muted" }, "Facts, not a score. Each says how we know it and how you can check it."), factsTable(r.facts),
+    h("p", {}, h("a", { class: "btn", href: `/receipt/${addr}`, "data-link": true }, "Open the receipt")));
+}

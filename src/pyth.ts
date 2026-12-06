@@ -1,5 +1,5 @@
 import { Connection, PublicKey } from "@solana/web3.js";
-import { PYTH_RECEIVER_ID } from "./config";
+import { PYTH_RECEIVER_ID } from "./constants";
 
 const DISC = Buffer.from([34, 241, 35, 99, 157, 126, 244, 205]);
 
