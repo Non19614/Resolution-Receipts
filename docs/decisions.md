@@ -95,3 +95,13 @@ Dated record of architecture changes, incidents, failed experiments, and trade-o
 3. **Harden the keeper & widen defaults:** default settlement window widened from `120 s` to `300 s` (`DEFAULT_WINDOW_SECS`); keeper upgraded with dedicated RPC + `RT_RPC_FALLBACK` failover, redacted RPC URL logging, retry backoff, and automatic `void_market`; 9 new void/liquidity-return bench variants (`V01`–`V09`) added to local LiteSVM (`13` distinct classes, `103` variants).
 
 **Evidence.** `programs/resolution_trust/src/lib.rs`, `docs/results/m4/void-demo.txt`, `docs/bench.md` (`V01`–`V09`), `render.yaml`, `src/cli/keeper.ts`.
+
+---
+
+## 2026-12-06 — Freezing the program upgrade authority (`--final`)
+
+**Why.** As long as the deployer held upgrade authority over `GVwDtXTzxxj1A9tLPfmkPmMSkjuthXZ4BBxnaDwxTmZP`, the claim that *"no instruction can edit a committed rule"* carried an honest caveat: an upgrade could add one.
+
+**Decision.** After proving `void_market` + LP liquidity return on devnet (`8nNKEcRu…`), 4 consecutive remote Railway keeper settlements (`ffSqUuff…`, `EB4mRyUT…`, `9X3A839k…`, `D1s6Mbed…`), and the real Solflare pass on Vercel (`D1s6Mbed…`), we permanently revoked the upgrade authority at slot `530268147` (`2026-12-06T23:30:50Z`, [freeze tx](https://explorer.solana.com/tx/2LGE79wtVtZ4KAtXMucU9sCj42YCwwEHJEanhJZeFnQc3Z9QAAefVeJEBR2pPhNTTKVRYtw3We8B8BAVqyro5wZN?cluster=devnet)). `solana program show` now reports `Authority: none`, and every receipt page reports `Program upgrade authority: frozen: the program can never change` (`verified on chain`).
+
+**Evidence.** `docs/results/m4/freeze-authority.txt`, `LIMITS.md` §6.

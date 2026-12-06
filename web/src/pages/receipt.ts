@@ -34,7 +34,7 @@ export async function renderReceipt(root: HTMLElement, addr: string) {
     h("div", { class: "callout" }, h("ul", { style: "margin:0 0 0 18px;padding:0" },
       h("li", {}, "That the Pyth update itself is genuine: that is checked by Pyth's own receiver program, not by this page. We only confirm which update settled the market and that it satisfied the committed rule."),
       h("li", {}, "That no earlier in-window update existed: the program keeps the earliest update anyone submitted. If nobody submitted the first one, a later one can settle the market. A keeper exists to prevent this, but we do not promise one was running."),
-      h("li", {}, "That the program will never change: its upgrade authority is shown in the profile above and is not frozen."),
+      h("li", {}, snap.upgrade === null ? "That the third-party PREDICT pm-AMM program is frozen or audited: Resolution Trust's own upgrade authority is permanently frozen on-chain (shown above), but pm-AMM is outside our control." : "That the program will never change: its upgrade authority is shown in the profile above and is not frozen."),
       h("li", {}, "That this is real money or an audited system: it is devnet, mock USDC, unaudited."))),
   );
 }

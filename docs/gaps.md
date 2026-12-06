@@ -103,4 +103,4 @@ Per AGENTS.md: after each milestone, attack your own work and list the gaps.
 | 26 | Browser e2e vs real Solflare | `npm run e2e` uses a mock Solflare via Wallet Standard; real Solflare browser extension has not been tested by a human on <https://resolution-trust.vercel.app/> yet | Open — awaiting owner real Solflare pass |
 | 27 | Always-on keeper host | Deployed live on Railway (`resolution-trust-keeper` / `keeper`, `sleepApplication: false`) and verified across 3 consecutive settlements | Closed (no uptime SLA; Railway trial/hobby plan; recommend setting dedicated `RT_RPC_URL` variable) |
 | 28 | Real trader feedback | `docs/user-check.md` exists with 0 recorded sessions | Open — awaiting hosted URL + real trader sessions |
-| 29 | Program hardening | Upgrade authority still not frozen (`GM432sJm…`), no on-chain mismatch flag | Open — M5 |
+| 29 | Program hardening | Upgrade authority frozen (`Authority: none`, tx `2LGE79wt…`); on-chain mismatch flag still off-chain | Upgrade authority closed; on-chain mismatch flag open (M5) |

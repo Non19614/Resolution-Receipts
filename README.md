@@ -76,6 +76,7 @@ An hourly price market is judged by its prices and its liquidity. A resolution r
 
 | Capability | What was observed | Command or transaction |
 |---|---|---|
+| Program upgrade authority permanently frozen | Revoked via `solana program set-upgrade-authority … --final`; `Authority: none` on `ProgramData` `3rw1DRrB…`, receipts show `frozen: the program can never change` | [freeze tx](https://explorer.solana.com/tx/2LGE79wtVtZ4KAtXMucU9sCj42YCwwEHJEanhJZeFnQc3Z9QAAefVeJEBR2pPhNTTKVRYtw3We8B8BAVqyro5wZN?cluster=devnet), `solana program show GVwDtXTzxxj1A9tLPfmkPmMSkjuthXZ4BBxnaDwxTmZP --url devnet`, `docs/results/m4/freeze-authority.txt` |
 | Hosted web app on Vercel | Deployed at <https://resolution-trust.vercel.app/> (`vercel.json`, `npm run web:build` → `web/dist`) | Live URL |
 | Commit rules + sources hash & create pm-AMM market under PDA authority | 15 markets created on devnet; rules/sources hashes match rebuilt parameters; pm-AMM authority is PDA `6gHUw4Sh…` | `npm run stats`; e.g. `2iwMrdTT…` [create tx](https://explorer.solana.com/tx/znK3HjPSYWDod8UJsnmyug5nYSC7eNSTxXTKHNCtpb2ft4GwFp9JTxE8p65ZqqH89i6x2QbkQbM8zRJDieGy19Z?cluster=devnet) |
 | Void after timeout & return LP liquidity on devnet | Upgraded program ([deploy tx](https://explorer.solana.com/tx/5HSkSzaeAkVgRSi8ZACu9vkjXxeJHoMVPB2vtGqY5CGL2Fw4TK4aDzR7os8xF2ob5KePME7BnMrut8rRh9BFbqDU?cluster=devnet)); voided timed-out market `8nNKEcRu…` and returned `9.999999` of `10.000000` mUSDC to LP (`VOID, MATCH`) | [void tx](https://explorer.solana.com/tx/3rpG2utAa6PfevFYN2Tcf3sD88w9hoMV36uwrthF47Bwpou8nPsDqZY4Sq9waAoqyDUiYkhfPk5tc36EYFhoLcB8?cluster=devnet), [claim tx](https://explorer.solana.com/tx/2bowPwpibZkQobm8Gw3XDcJ7ZRAL6okhoRuqZjmz3MKFktvoLuLVskZ1dhm9vek7aRXoiX4ihYpTekatuvu1C8jQ?cluster=devnet), [redeem tx](https://explorer.solana.com/tx/66nxESHGXT3CJ7dz4iYeyBGLfLwFvxy277AcX832CyBhpN7tUAWnTDM5DV9vTtekRpAbYmwc3kHJNPi4xrw2yKQ1?cluster=devnet), `docs/results/m4/void-demo.txt` |
@@ -95,7 +96,7 @@ An hourly price market is judged by its prices and its liquidity. A resolution r
 | Dedicated paid RPC on Railway | `RT_RPC_URL` + `RT_RPC_FALLBACK` failover wired into `src/cli/keeper.ts` (secret query params redacted) | Currently pointed at public `https://api.devnet.solana.com` on Railway until a dedicated Helius/QuickNode devnet URL is set in Railway Variables |
 | Real trader feedback | Protocol and blank log in [docs/user-check.md](docs/user-check.md) | 0 real trader sessions recorded yet |
 | Wrong-outcome mismatch on-chain | `checkSettlement` / `checkVoid` flag mismatches in unit tests and local LiteSVM bench (`O01`–`O05`, `V09`) | An actual on-chain mismatch flag instruction (planned for M5; program gives no way to write a wrong outcome) |
-| Single-side trader void refund & frozen upgrade authority | LPs recover matched YES+NO pairs via `void_market` + `claim_lp_residuals` + `redeem_pair`; upgrade authority shown in every receipt | Third-party `pm_amm` has no single-side void refund for unbalanced trader shares; upgrade authority (`GM432sJm…`) is not frozen yet (M5) |
+| Single-side trader void refund | LPs recover matched YES+NO pairs via `void_market` + `claim_lp_residuals` + `redeem_pair` | Third-party `pm_amm` has no single-side void refund for unbalanced trader shares |
 | Mainnet & non-SOL feeds | Devnet SOL/USD only; BTC/ETH disabled in `/create` UI | Mainnet deployment, security audit, and additional fresh Pyth push feeds |
 
 ## Docs & decisions log
@@ -137,7 +138,7 @@ CLI write commands sign with `~/.config/solana/id.json` (`RT_WALLET`, `RT_RPC_UR
 
 | Component | Address |
 |---|---|
-| Resolution Trust program | `GVwDtXTzxxj1A9tLPfmkPmMSkjuthXZ4BBxnaDwxTmZP` (upgraded 6 Dec 2026 with `void_market`, tx `5HSkSzae…`; upgrade authority `GM432sJmbdsrr4nDFKtPVQeoE7Xss6vXLKmS4hz2iYGM`, NOT frozen) |
+| Resolution Trust program | `GVwDtXTzxxj1A9tLPfmkPmMSkjuthXZ4BBxnaDwxTmZP` (upgraded 6 Dec 2026 with `void_market`, tx `5HSkSzae…`; **upgrade authority permanently frozen**, `Authority: none`, [freeze tx](https://explorer.solana.com/tx/2LGE79wtVtZ4KAtXMucU9sCj42YCwwEHJEanhJZeFnQc3Z9QAAefVeJEBR2pPhNTTKVRYtw3We8B8BAVqyro5wZN?cluster=devnet)) |
 | PREDICT pm-AMM program | `GV1FMGHRYBjQLaghE5fnGuYCuCcpdt3GD5xEX3TwN16y` |
 | Pyth SOL/USD push account | `7UVimffxr9ow1uXYxsr4LHAcV58mLzhmwaeKvJ1pjLiE` |
 | Railway always-on keeper wallet (public key only) | `HN94h9hWtQWDJNEo97iwpfaq2JxyFw3ZXc4YtUdpUTc6` (`config/keepers.json`; secret stored only in Railway `RT_KEEPER_KEY_JSON`) |

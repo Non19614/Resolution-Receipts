@@ -3,7 +3,7 @@
 What Resolution Trust cannot know, what is devnet only, and what is crude, seeded or not built.
 Updated at the end of every milestone.
 
-_Last updated: 6 Dec 2026 (live on Vercel at https://resolution-trust.vercel.app/; Railway always-on keeper live & verified across 3 consecutive remote settlements; void/timeout path deployed & proven on devnet; 13-class / 103-variant local LiteSVM bench)._
+_Last updated: 6 Dec 2026 (program upgrade authority permanently frozen on devnet; live on Vercel at https://resolution-trust.vercel.app/; Railway always-on keeper verified across 4 consecutive remote settlements; real Solflare pass verified; 13-class / 103-variant local LiteSVM bench)._
 
 ## 1. What is read live, and what is not
 
@@ -109,7 +109,7 @@ values yet. M3 tests whether the scores they produce separate disputed from clea
   - Newly created markets now default to a **300 s** (5-minute) settlement window instead of 120 s. The two existing open demo markets (`6VTtK86W…` legacy and `At9vQNAe…` earliest-wins) keep their committed 120 s window ending 16 Dec 00:00Z.
 - **The mismatch check is off-chain** (`market -- resolve` in the CLI). The on-chain mismatch flag is M5.
 - **pm-AMM fee share.** Half of each swap fee goes to the program's PDA, which has no withdraw instruction.
-- **Program upgrade authority is still the deployer's key, and it was used twice:** once in M2 to deploy the evidence flow (upgrade tx `6Q3jKrKg…`, slot 529809024; extended by 50,000 bytes) and once in M4 to add `void_market` (upgrade tx `5HSkSzae…`; extended by 30,000 bytes). Both upgrades kept every legacy account layout and settlement path intact. It shows what an upgrade can do. Freezing the authority is M5.
+- **Program upgrade authority is permanently frozen (`Authority: none`).** Earlier, the deployer upgraded the program twice — once in M2 to deploy the evidence flow ([tx](https://explorer.solana.com/tx/6Q3jKrKgMPaW8xeF45uygzeEL6zygRQzqd8JuEWTHjNwTUWVq6c95ftVen8UoqVXwwJDZZ5w1rXGHVJ5Q1eQziG?cluster=devnet), slot `529809024`) and once in M4 to add `void_market` ([tx](https://explorer.solana.com/tx/5HSkSzaeAkVgRSi8ZACu9vkjXxeJHoMVPB2vtGqY5CGL2Fw4TK4aDzR7os8xF2ob5KePME7BnMrut8rRh9BFbqDU?cluster=devnet), slot `530194493`). On 6 Dec 2026 (`23:30:50Z`, slot `530268147`), the upgrade authority was permanently revoked via `solana program set-upgrade-authority GVwDtXTzxxj1A9tLPfmkPmMSkjuthXZ4BBxnaDwxTmZP --final --url devnet` ([freeze tx](https://explorer.solana.com/tx/2LGE79wtVtZ4KAtXMucU9sCj42YCwwEHJEanhJZeFnQc3Z9QAAefVeJEBR2pPhNTTKVRYtw3We8B8BAVqyro5wZN?cluster=devnet), `docs/results/m4/freeze-authority.txt`). No one can ever upgrade `GVwDtXTz…` or add a rule-editing instruction. (The third-party PREDICT `pm_amm` program is outside our control.)
 
 ## 7. Keeper hosting, downtime, and the void path
 
@@ -130,8 +130,8 @@ values yet. M3 tests whether the scores they produce separate disputed from clea
 
 ## 9. Not built yet (by milestone)
 
-- Live hosted Vercel URL (on owner's account), always-on non-sleeping keeper host settling 3 consecutive markets via dedicated RPC, real Solflare extension pass, and real trader feedback sessions (`docs/user-check.md`): remaining M4 deployment/human steps.
-- Freezing program upgrade authority (`solana program set-upgrade-authority ... --final`, last step after deploy verification) and on-chain mismatch flag: M5.
+- Real trader feedback sessions (`docs/user-check.md`, currently 0 recorded) and optional dedicated paid RPC swap on Railway: remaining M4 items.
+- On-chain mismatch flag: M5.
 - CI running `npm test`, `npm run bench`, `npm run typecheck`, `npm run web:build`: M6.
 - Demo video, cited external sources (`docs/sources.md`), and final submission polish: M7.
 - A scoring method that actually predicts disputes (v3 + a fresh held-out set): deferred — the primary product is now Resolution Receipts, not a predictive score.

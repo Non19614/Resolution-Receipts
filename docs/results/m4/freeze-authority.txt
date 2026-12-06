@@ -1,0 +1,19 @@
+Account Type: Program
+Authority: none
+
+=== PROGRAM SHOW ===
+
+Program Id: GVwDtXTzxxj1A9tLPfmkPmMSkjuthXZ4BBxnaDwxTmZP
+Owner: BPFLoaderUpgradeab1e11111111111111111111111
+ProgramData Address: 3rw1DRrBTDLbWzYWbRDkZ5V8e9fTi1LRncgRSzvrZ2rw
+Authority: none
+Last Deployed In Slot: 530194493
+Data Length: 246368 (0x3c260) bytes
+Balance: 0.634843075 SOL
+
+
+=== FREEZE TX ===
+signature: 2LGE79wtVtZ4KAtXMucU9sCj42YCwwEHJEanhJZeFnQc3Z9QAAefVeJEBR2pPhNTTKVRYtw3We8B8BAVqyro5wZN
+slot: 530268147
+time: 2026-12-06T23:30:50.000Z
+explorer: https://explorer.solana.com/tx/2LGE79wtVtZ4KAtXMucU9sCj42YCwwEHJEanhJZeFnQc3Z9QAAefVeJEBR2pPhNTTKVRYtw3We8B8BAVqyro5wZN?cluster=devnet
