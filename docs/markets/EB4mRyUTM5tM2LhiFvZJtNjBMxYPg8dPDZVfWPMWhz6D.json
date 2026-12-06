@@ -1,0 +1,40 @@
+{
+  "pmMarket": "EB4mRyUTM5tM2LhiFvZJtNjBMxYPg8dPDZVfWPMWhz6D",
+  "record": "CyrDtwS3niSU6Xzymf7i4fxPRb6G5Uh1Hu1w4ssYABCv",
+  "marketId": "168474283159481",
+  "name": "SOL/USD > $61.29 at 2026-12-06T22:34Z",
+  "rule": {
+    "feedId": "ef0d8b6fda2ceba41da15d4095d1da392a0d2f8ed0c6c7bc0f4cfac8c280b56d",
+    "feedName": "SOL/USD",
+    "strike": "6129",
+    "strikeExpo": -2,
+    "endTs": 1796596440,
+    "windowSecs": 300,
+    "maxConfBps": 100
+  },
+  "rulesVersion": 2,
+  "rulesText": "Resolution Trust rules v2\nQuestion: Will SOL/USD be above $61.29 at 2026-12-06T22:34:00Z?\nCandidate evidence: a fully verified Pyth price update for feed 0xef0d8b6fda2ceba41da15d4095d1da392a0d2f8ed0c6c7bc0f4cfac8c280b56d (SOL/USD), with publish_time from 1796596440 (2026-12-06T22:34:00Z) to 1796596740 (2026-12-06T22:39:00Z) inclusive, and a confidence interval no wider than 100 bps of its price.\nSelection: the candidate with the earliest publish_time wins. Anyone may submit candidates to the Resolution Trust program (GVwDtXTzxxj1A9tLPfmkPmMSkjuthXZ4BBxnaDwxTmZP); a submission replaces the recorded candidate only if its publish_time is strictly earlier, and a later or equal one is refused.\nOutcome: the market resolves YES if and only if the winning candidate's price is strictly greater than 6129 x 10^-2. Otherwise it resolves NO.\nFinalization: anyone may finalize once 360 seconds have passed since 2026-12-06T22:34:00Z, and only if at least one candidate was submitted. No person can choose or change the outcome, and these rules cannot be edited after commitment.",
+  "sources": {
+    "version": 2,
+    "sources": [
+      {
+        "kind": "pyth-price-feed",
+        "feedId": "0xef0d8b6fda2ceba41da15d4095d1da392a0d2f8ed0c6c7bc0f4cfac8c280b56d",
+        "feedName": "SOL/USD",
+        "receiverProgram": "rec5EKMGg6MxZYaMdyBfgwp4d5rB9T1VQH5pJv5LtFJ",
+        "pushAccount": "7UVimffxr9ow1uXYxsr4LHAcV58mLzhmwaeKvJ1pjLiE",
+        "verification": "full"
+      }
+    ],
+    "settlementProgram": "GVwDtXTzxxj1A9tLPfmkPmMSkjuthXZ4BBxnaDwxTmZP",
+    "marketProgram": "GV1FMGHRYBjQLaghE5fnGuYCuCcpdt3GD5xEX3TwN16y"
+  },
+  "rulesHash": "d2111c755856f608063d30c6a62365a4dd8c9b69d8831d33924afd93ccf91060",
+  "sourcesHash": "e7ca2064bf2d86084350a50a1077119283fd7d2d0e09e30571aa88c204ebeee4",
+  "initialPriceBps": 5000,
+  "depositUsdc": 5,
+  "txs": {
+    "create": "2tegebV8z2eS7rmHb5nxoSoaP4daE3zeXw6qvZo8yquedXf6F8u4UXKJSjepVLQJtBzgK8jf8QEJVfJvHHGfrDT5",
+    "deposit": "4eUHYW8Smb2z8uX5JpdGHovBhtGF3QEDV8dc1AMZxMzSVZ8rZniwT7iCeZ5oPXdLoqGw2yqURuauJiSUAXSwkPFG"
+  }
+}

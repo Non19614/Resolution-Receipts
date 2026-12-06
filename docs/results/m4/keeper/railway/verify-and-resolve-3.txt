@@ -1,0 +1,75 @@
+=== ffSqUuffxkFXc6Nwq92CkevMJynoXTXPsPdm27XML5h ===
+
+> resolution-trust@0.1.0 verify
+> tsx src/cli/verify.ts ffSqUuffxkFXc6Nwq92CkevMJynoXTXPsPdm27XML5h
+
+note  no score anchored for rt:ffSqUuffxkFXc6Nwq92CkevMJynoXTXPsPdm27XML5h (tried rt:ffSqUuffxkFXc6Nwq92CkevMJynoXTXPsPdm27XML5h@v2, rt:ffSqUuffxkFXc6Nwq92CkevMJynoXTXPsPdm27XML5h) by GM432sJmbdsrr4nDFKtPVQeoE7Xss6vXLKmS4hz2iYGM; checking the committed rules only
+PASS  rules document hashes to the committed rules hash
+PASS  sources document hashes to the committed sources hash
+rules      version 2 (earliest in-window update wins)
+PASS  rules text rebuilt from the enforced on-chain rule matches the committed hash
+PASS  sources rebuilt from the enforced on-chain rule match the committed hash
+PASS  rules were committed before the event  446s before
+VERIFIED
+
+> resolution-trust@0.1.0 market
+> tsx src/cli/market.ts resolve ffSqUuffxkFXc6Nwq92CkevMJynoXTXPsPdm27XML5h
+
+market     ffSqUuffxkFXc6Nwq92CkevMJynoXTXPsPdm27XML5h
+rule       YES iff SOL/USD > $61.28 in [2026-12-06T22:32:00.000Z, +300s]
+selection  earliest in-window update wins (submit_evidence, then finalize)
+already resolved on-chain; checking it
+settled by HN94h9hWtQWDJNEo97iwpfaq2JxyFw3ZXc4YtUdpUTc6 with price 61.2300 published 2026-12-06T22:32:07.000Z
+outcome    record NO, pm-AMM NO, recomputed from committed rule NO
+MATCH      outcome computed from the committed rule matches settlement
+resolve tx https://explorer.solana.com/tx/4iT9b8pDGaUiwuFQUpZ49Lu7VcBXxeAVG4X7U21DwoZqJmvratHsBnDeMKZshhouNHHqLsZzN28aK4rv61GoSt1z?cluster=devnet  (found on-chain, slot 530255008)
+=== EB4mRyUTM5tM2LhiFvZJtNjBMxYPg8dPDZVfWPMWhz6D ===
+
+> resolution-trust@0.1.0 verify
+> tsx src/cli/verify.ts EB4mRyUTM5tM2LhiFvZJtNjBMxYPg8dPDZVfWPMWhz6D
+
+note  no score anchored for rt:EB4mRyUTM5tM2LhiFvZJtNjBMxYPg8dPDZVfWPMWhz6D (tried rt:EB4mRyUTM5tM2LhiFvZJtNjBMxYPg8dPDZVfWPMWhz6D@v2, rt:EB4mRyUTM5tM2LhiFvZJtNjBMxYPg8dPDZVfWPMWhz6D) by GM432sJmbdsrr4nDFKtPVQeoE7Xss6vXLKmS4hz2iYGM; checking the committed rules only
+PASS  rules document hashes to the committed rules hash
+PASS  sources document hashes to the committed sources hash
+rules      version 2 (earliest in-window update wins)
+PASS  rules text rebuilt from the enforced on-chain rule matches the committed hash
+PASS  sources rebuilt from the enforced on-chain rule match the committed hash
+PASS  rules were committed before the event  465s before
+VERIFIED
+
+> resolution-trust@0.1.0 market
+> tsx src/cli/market.ts resolve EB4mRyUTM5tM2LhiFvZJtNjBMxYPg8dPDZVfWPMWhz6D
+
+market     EB4mRyUTM5tM2LhiFvZJtNjBMxYPg8dPDZVfWPMWhz6D
+rule       YES iff SOL/USD > $61.29 in [2026-12-06T22:34:00.000Z, +300s]
+selection  earliest in-window update wins (submit_evidence, then finalize)
+already resolved on-chain; checking it
+settled by HN94h9hWtQWDJNEo97iwpfaq2JxyFw3ZXc4YtUdpUTc6 with price 61.2320 published 2026-12-06T22:34:16.000Z
+outcome    record NO, pm-AMM NO, recomputed from committed rule NO
+MATCH      outcome computed from the committed rule matches settlement
+resolve tx https://explorer.solana.com/tx/61U9XtYeXib3h4yDXQ8Y5q9Jjmqa98UHLQ9ELz15HZBYhJvd7VFRDWaCQ98U53hnGRtZ7H9gjFdRk7UUfuXgr6Vd?cluster=devnet  (found on-chain, slot 530255470)
+=== 9X3A839k3ftae5PEhZD35kVsDxkv6HngDRBFC5aJWhHj ===
+
+> resolution-trust@0.1.0 verify
+> tsx src/cli/verify.ts 9X3A839k3ftae5PEhZD35kVsDxkv6HngDRBFC5aJWhHj
+
+note  no score anchored for rt:9X3A839k3ftae5PEhZD35kVsDxkv6HngDRBFC5aJWhHj (tried rt:9X3A839k3ftae5PEhZD35kVsDxkv6HngDRBFC5aJWhHj@v2, rt:9X3A839k3ftae5PEhZD35kVsDxkv6HngDRBFC5aJWhHj) by GM432sJmbdsrr4nDFKtPVQeoE7Xss6vXLKmS4hz2iYGM; checking the committed rules only
+PASS  rules document hashes to the committed rules hash
+PASS  sources document hashes to the committed sources hash
+rules      version 2 (earliest in-window update wins)
+PASS  rules text rebuilt from the enforced on-chain rule matches the committed hash
+PASS  sources rebuilt from the enforced on-chain rule match the committed hash
+PASS  rules were committed before the event  560s before
+VERIFIED
+
+> resolution-trust@0.1.0 market
+> tsx src/cli/market.ts resolve 9X3A839k3ftae5PEhZD35kVsDxkv6HngDRBFC5aJWhHj
+
+market     9X3A839k3ftae5PEhZD35kVsDxkv6HngDRBFC5aJWhHj
+rule       YES iff SOL/USD > $61.26 in [2026-12-06T22:35:00.000Z, +300s]
+selection  earliest in-window update wins (submit_evidence, then finalize)
+already resolved on-chain; checking it
+settled by HN94h9hWtQWDJNEo97iwpfaq2JxyFw3ZXc4YtUdpUTc6 with price 61.1475 published 2026-12-06T22:35:13.000Z
+outcome    record NO, pm-AMM NO, recomputed from committed rule NO
+MATCH      outcome computed from the committed rule matches settlement
+resolve tx https://explorer.solana.com/tx/2pfkHLdDZVUztQQicbCG8dc9Xs9reqJ6cRBprTejhDratPEKrXCMjJtvoiu34Sb2NkBUx8jV8P8zGnPCRZMPALK8?cluster=devnet  (found on-chain, slot 530255718)

@@ -1,0 +1,24 @@
+Booting VM for replica 1
+2026-12-06T22:22:59Z starting keeper (wallet rt-keeper.OmqCm7, log /tmp/keeper.jsonl)
+bigint: Failed to load bindings, pure JS will be used (try npm run rebuild?)
+2026-12-06T22:23:02.282Z start      wallet=HN94h9hWtQWDJNEo97iwpfaq2JxyFw3ZXc4YtUdpUTc6 rpc=https://api.devnet.solana.com fallbackRpc=https://api.devnet.solana.com dryRun=false autoVoid=true intervalSecs=2 finalizeDelaySecs=60 voidDelaySecs=60
+2026-12-06T22:23:02.471Z tracking   market=At9vQNAeLftU52xckPA5CcChaEZx45cQu8dBnPAgjkSo flow=earliest-wins endsAt=2026-12-16T00:00:00.000Z windowSecs=120
+2026-12-06T22:23:02.491Z tracking   market=Eo4RzHWs55WhdFKdr2WqPbH4eFVXPRKrLKi7FZahxatL flow=earliest-wins endsAt=2026-12-05T19:46:00.000Z windowSecs=120
+2026-12-06T22:23:02.512Z tracking   market=6VTtK86WBacnYka41zrhAkMx6JFJFWLoUpERAW1A2DN5 flow=legacy endsAt=2026-12-16T00:00:00.000Z windowSecs=120
+2026-12-06T22:23:02.536Z tracking   market=2SLQSughuMmDMXmvrsL5ogczJ7WcMWgr7fEkn7biExMi flow=legacy endsAt=2026-12-05T15:52:00.000Z windowSecs=120
+2026-12-06T22:23:02.551Z tracking   market=9Nnv4H2oWEWRQPKtVhmXhddy4VHm1jTSJhC4oxBxV6jJ flow=legacy endsAt=2026-12-05T15:41:00.000Z windowSecs=120
+2026-12-06T22:23:03.552Z voided     market=Eo4RzHWs55WhdFKdr2WqPbH4eFVXPRKrLKi7FZahxatL tx=https://explorer.solana.com/tx/4EUSdxKFJ8VmKdXEZ8ZwhJhWg8yRm5Hh8LSrSQMnfvjti79uf4nmLhALgKMbBkVrFuL5CMWRMNzcYE7kuiJzwTRK?cluster=devnet
+2026-12-06T22:23:04.476Z voided     market=2SLQSughuMmDMXmvrsL5ogczJ7WcMWgr7fEkn7biExMi tx=https://explorer.solana.com/tx/2H4ddtypKcSG9kMLNcsBqDUJaMpNoTjXbvPg8x8rJApU11ZF32NBeXZ68oSJFbphWWBn5CgB5oGRoAvoLKVJBjJb?cluster=devnet
+2026-12-06T22:23:05.465Z voided     market=9Nnv4H2oWEWRQPKtVhmXhddy4VHm1jTSJhC4oxBxV6jJ tx=https://explorer.solana.com/tx/3fvNNse6gky7oinnBWtq4KNZWVeiURBzZbgs9eEZiqJqX5QbDytP6dfkMkwyfeYadvSr7Uuvrx1TvwKwH6SzHrYh?cluster=devnet
+2026-12-06T22:24:37.221Z tracking   market=ffSqUuffxkFXc6Nwq92CkevMJynoXTXPsPdm27XML5h flow=earliest-wins endsAt=2026-12-06T22:32:00.000Z windowSecs=300
+2026-12-06T22:25:55.964Z tracking   market=9X3A839k3ftae5PEhZD35kVsDxkv6HngDRBFC5aJWhHj flow=earliest-wins endsAt=2026-12-06T22:35:00.000Z windowSecs=300
+2026-12-06T22:26:26.507Z tracking   market=EB4mRyUTM5tM2LhiFvZJtNjBMxYPg8dPDZVfWPMWhz6D flow=earliest-wins endsAt=2026-12-06T22:34:00.000Z windowSecs=300
+2026-12-06T22:32:12.511Z submitted  market=ffSqUuffxkFXc6Nwq92CkevMJynoXTXPsPdm27XML5h publishTime=1796596327 tx=https://explorer.solana.com/tx/pCrQVksQrKJADposu9zoRWpKwcPCPJdAweepXM4CeHnAhicbWRDtd8JW5dsB9Js6Zdh5LmcZU3AoTAs8hJanW8g?cluster=devnet
+2026-12-06T22:34:22.476Z submitted  market=EB4mRyUTM5tM2LhiFvZJtNjBMxYPg8dPDZVfWPMWhz6D publishTime=1796596456 tx=https://explorer.solana.com/tx/2SARcx6gG8sMLqrHtXpbxVsQGiSQD9mbUCvfuWLp4DWwWgKVKFECcgX2SdkQomH15keVUWhczNVPx2Ljgsyg1SmN?cluster=devnet
+2026-12-06T22:35:18.945Z submitted  market=9X3A839k3ftae5PEhZD35kVsDxkv6HngDRBFC5aJWhHj publishTime=1796596513 tx=https://explorer.solana.com/tx/3DiwEy9GNE6SFgPzokmBPWkZVvBsTpLk3pXeFekGuihrLmMuDbTU1E6dQqh8ej4oSELddwEqEXjte9FZnRPuLd3D?cluster=devnet
+2026-12-06T22:38:00.236Z rpc-failover during=finalize to=https://api.devnet.solana.com
+2026-12-06T22:38:00.780Z rpc-failover during=finalize to=https://api.devnet.solana.com
+2026-12-06T22:38:00.780Z error      market=ffSqUuffxkFXc6Nwq92CkevMJynoXTXPsPdm27XML5h error=AnchorError thrown in programs/resolution_trust/src/lib.rs:305. Error Code: TooEarlyToFinalize. Error Number: 6018. Error Message: Too early to finalize: the se
+2026-12-06T22:38:11.849Z finalized  market=ffSqUuffxkFXc6Nwq92CkevMJynoXTXPsPdm27XML5h tx=https://explorer.solana.com/tx/4iT9b8pDGaUiwuFQUpZ49Lu7VcBXxeAVG4X7U21DwoZqJmvratHsBnDeMKZshhouNHHqLsZzN28aK4rv61GoSt1z?cluster=devnet
+2026-12-06T22:40:02.051Z finalized  market=EB4mRyUTM5tM2LhiFvZJtNjBMxYPg8dPDZVfWPMWhz6D tx=https://explorer.solana.com/tx/61U9XtYeXib3h4yDXQ8Y5q9Jjmqa98UHLQ9ELz15HZBYhJvd7VFRDWaCQ98U53hnGRtZ7H9gjFdRk7UUfuXgr6Vd?cluster=devnet
+2026-12-06T22:41:02.122Z finalized  market=9X3A839k3ftae5PEhZD35kVsDxkv6HngDRBFC5aJWhHj tx=https://explorer.solana.com/tx/2pfkHLdDZVUztQQicbCG8dc9Xs9reqJ6cRBprTejhDratPEKrXCMjJtvoiu34Sb2NkBUx8jV8P8zGnPCRZMPALK8?cluster=devnet

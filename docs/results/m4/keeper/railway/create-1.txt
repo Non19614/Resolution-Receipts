@@ -1,0 +1,16 @@
+
+> resolution-trust@0.1.0 market
+> tsx src/cli/market.ts create --minutes 6 --deposit 5
+
+spot       SOL/USD 61.2805 (Pyth, published 31s ago)
+creating   SOL/USD > $61.28 at 2026-12-06T22:32Z
+market     ffSqUuffxkFXc6Nwq92CkevMJynoXTXPsPdm27XML5h  https://explorer.solana.com/address/ffSqUuffxkFXc6Nwq92CkevMJynoXTXPsPdm27XML5h?cluster=devnet
+record     GZ9KivbK5sdF1nnK4p27v892XvTtUXbbdjZXEFMTzADS
+rules hash   72343e68fc80b12c8402b796d5238e48cc489424f689e197224c37e738a26514  (on-chain: 72343e68fc80b12c8402b796d5238e48cc489424f689e197224c37e738a26514)
+sources hash e7ca2064bf2d86084350a50a1077119283fd7d2d0e09e30571aa88c204ebeee4  (on-chain: e7ca2064bf2d86084350a50a1077119283fd7d2d0e09e30571aa88c204ebeee4)
+committed  slot 530251616, 446s before the event
+pm-AMM     authority 6gHUw4ShktfWy6hwA2NC5G2YbnLkrei9B44iRtgoxmxe (Resolution Trust PDA), YES price 0.5000
+ends       2026-12-06T22:32:00.000Z, settlement window 300s, earliest in-window update wins, finalizable 360s after the event
+rules doc  docs/markets/ffSqUuffxkFXc6Nwq92CkevMJynoXTXPsPdm27XML5h.json
+create tx  https://explorer.solana.com/tx/5RaYSRgGBSA7n5u3E7hoYwDdwnxeCL1ASTkaTDkVoZA4SXyzDgoSNsG9FFkFQYKNfLsKR6nwuiiYpNczA5TkKNyf?cluster=devnet
+deposit tx https://explorer.solana.com/tx/5bDFukTzD4mCoaBWgaBsNdwHZPofx1rqD8Fw7pbkpK16hWpT4VUBUjS5W39cLUBxtzFNhBNcBen5HP4hfTemYNuU?cluster=devnet  (5 mUSDC liquidity)

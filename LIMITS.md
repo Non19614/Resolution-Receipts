@@ -3,7 +3,7 @@
 What Resolution Trust cannot know, what is devnet only, and what is crude, seeded or not built.
 Updated at the end of every milestone.
 
-_Last updated: 6 Dec 2026 (live on Vercel at https://resolution-trust.vercel.app/; void/timeout path deployed & proven on devnet; 13-class / 103-variant local LiteSVM bench; Railway keeper deployment blocked on Free plan resource limit)._
+_Last updated: 6 Dec 2026 (live on Vercel at https://resolution-trust.vercel.app/; Railway always-on keeper live & verified across 3 consecutive remote settlements; void/timeout path deployed & proven on devnet; 13-class / 103-variant local LiteSVM bench)._
 
 ## 1. What is read live, and what is not
 
@@ -113,7 +113,7 @@ values yet. M3 tests whether the scores they produce separate disputed from clea
 
 ## 7. Keeper hosting, downtime, and the void path
 
-- **Where the keeper runs:** So far, the dedicated keeper wallet (`BhEhgQG5…`, public key in `config/keepers.json`) has only been run locally from the developer's machine (`docs/results/m4/keeper/`). It is packaged for a **non-sleeping remote host** — Railway (`railway.json` with `sleepApplication: false`, `Dockerfile`, `deploy/run-keeper.sh`), Render Starter Background Worker (`render.yaml`), or an always-on VPS — with `RT_KEEPER_KEY_JSON` and a dedicated devnet `RT_RPC_URL` supplied **only as host secrets** (never in git, query keys redacted from logs) and `RT_RPC_FALLBACK` failover. Once deployed, the exact host and verified remote runs will be recorded here.
+- **Where the keeper runs:** The dedicated keeper (`HN94h9hWtQWDJNEo97iwpfaq2JxyFw3ZXc4YtUdpUTc6`, public key in `config/keepers.json`) runs on **Railway** (project `resolution-trust-keeper`, service `keeper`, region `iad`, `railway.json` with `sleepApplication: false`, `Dockerfile` + `deploy/run-keeper.sh`). Its private key lives **only** as the Railway secret variable `RT_KEEPER_KEY_JSON` (never in git, local temp copy deleted on generation). Currently `RT_RPC_URL` is pointed at `https://api.devnet.solana.com` with `RT_RPC_FALLBACK` retry/failover (swappable to a dedicated Helius/QuickNode devnet URL in Railway Variables without touching code). Verified live on 6 Dec 2026: auto-voided 3 old timed-out markets on boot and settled **3 consecutive** 300 s-window markets (`ffSqUuff…`, `EB4mRyUT…`, `9X3A839k…`) with `0` mismatches (`docs/results/m4/keeper/railway/`). Note: Railway's trial/hobby plan carries no SLA; we still do not promise uptime.
 - **What happens when the keeper is down:** Earliest-wins settlement keeps the earliest valid in-window Pyth update *that someone actually submits*. Because the keeper is permissionless, anyone can act as a watcher (via `npm run keeper`, `npm run market -- resolve`, or the "Act as a watcher now" button in the web app). However, **if the keeper is down and no other honest watcher submits during the window:**
   1. An attacker can skip the earliest update and submit a later in-window update to flip the outcome, and post-settlement recomputation cannot detect it (`N01` in `docs/bench.md`; demonstrated on devnet in `docs/attacks.md` §F1).
   2. If nobody submits *any* valid in-window update at all, the market cannot settle to YES or NO (`N06`).
@@ -125,7 +125,7 @@ values yet. M3 tests whether the scores they produce separate disputed from clea
 - **Browser e2e (`npm run e2e`, `docs/results/m4/e2e.txt`):** passed 12/12 steps against real devnet in headless Chromium using a **mock Solflare wallet** registered via the Wallet Standard. It exercises the app's Wallet Standard code path, **not** the real Solflare browser extension clicked by a human.
 - **Hosting status:**
   - **Vercel hosting:** live at <https://resolution-trust.vercel.app/> (`vercel.json`, `npm run web:build` → `web/dist`).
-  - **Always-on keeper host:** `Dockerfile`, `railway.json` (`sleepApplication: false`), `render.yaml`, `deploy/run-keeper.sh`, and `config/keepers.json` are ready with dedicated RPC + failover support, but provisioning on Railway hit `Free plan resource provision limit exceeded`, so the 3-consecutive-markets remote verification has not run yet.
+  - **Always-on keeper host:** live on Railway (`resolution-trust-keeper` / `keeper`, `sleepApplication: false`, `HN94h9hW…`), verified settling 3 consecutive markets + auto-voiding 3 timed-out markets (`docs/results/m4/keeper/railway/`). Currently uses public `https://api.devnet.solana.com` until a dedicated devnet RPC URL is swapped into Railway's `RT_RPC_URL` variable.
 - **Real trader feedback (`docs/user-check.md`):** 0 real trader sessions recorded yet.
 
 ## 9. Not built yet (by milestone)

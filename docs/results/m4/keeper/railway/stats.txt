@@ -1,0 +1,36 @@
+
+> resolution-trust@0.1.0 stats
+> tsx src/cli/stats.ts
+
+Resolution Trust, live from devnet
+  markets created          18   (11 earliest-wins, 7 legacy)
+  settled                  12
+    by a keeper wallet     4   (HN94h9hW…, BhEhgQG5…)
+    by the builder wallet  8   (the keeper CLI during development, or by hand)
+    by another wallet      0
+  voided                   4
+  open                     2
+  awaiting void (no update)0
+  mismatches               0   (settled or voided markets that disagree with the committed rule)
+  receipt failures         0   (settled or voided markets where any check fails)
+  program upgrade authority GM432sJmbdsrr4nDFKtPVQeoE7Xss6vXLKmS4hz2iYGM (NOT frozen)
+
+  market                                        flow           phase               settled by
+  4L59Nj3d5Q6eFbAUog2Eh9Wf2ziucGVmuGdk9S3xmqWx  earliest-wins  settled             YES by builder
+  8nNKEcRuqCqw43V1Fry1Uax5746KjaNpwbdEbesKmydQ  earliest-wins  voided              VOID by builder
+  GxgTAp9D7xCCvvHWTeaqsjev82j4J8VEQs4wkvkdcNae  earliest-wins  settled             NO by builder
+  At9vQNAeLftU52xckPA5CcChaEZx45cQu8dBnPAgjkSo  earliest-wins  before-event        -
+  Eo4RzHWs55WhdFKdr2WqPbH4eFVXPRKrLKi7FZahxatL  earliest-wins  voided              VOID by keeper
+  2iwMrdTTdzppF1Syiaa9PRCnj4iBAmQhPKWFXWhmqodu  earliest-wins  settled             NO by keeper
+  6VTtK86WBacnYka41zrhAkMx6JFJFWLoUpERAW1A2DN5  legacy         before-event        -
+  HMzBaAjMHYnxnu3pPVrHkmjgcfjF9YBBSFJFmQCRHkjr  legacy         settled             NO by builder
+  DYDg73yB4fBYuYFzXRmUXVuaQorWjCyTZLoLzvxV9zpY  earliest-wins  settled             NO by builder
+  9YP6K8bgHZbouMkQ6xsFJBAdYbLqXDf8jwjeySapN3s8  legacy         settled             NO by builder
+  q3LeEonJyHv2KFWBwBC5s8zBbtFPp3K1kdhhaNxayHk   legacy         settled             NO by builder
+  9X3A839k3ftae5PEhZD35kVsDxkv6HngDRBFC5aJWhHj  earliest-wins  settled             NO by keeper
+  EB4mRyUTM5tM2LhiFvZJtNjBMxYPg8dPDZVfWPMWhz6D  earliest-wins  settled             NO by keeper
+  ALbZFindpno8ozKbZqN9cnGAmsGgAJgynnEf2FNnGWUe  earliest-wins  settled             YES by builder
+  GGu3wDp6p9MmCX8zP9SVzW1iermhYCsZanrdaAQegHde  legacy         settled             NO by builder
+  ffSqUuffxkFXc6Nwq92CkevMJynoXTXPsPdm27XML5h   earliest-wins  settled             NO by keeper
+  2SLQSughuMmDMXmvrsL5ogczJ7WcMWgr7fEkn7biExMi  legacy         voided              VOID by keeper
+  9Nnv4H2oWEWRQPKtVhmXhddy4VHm1jTSJhC4oxBxV6jJ  legacy         voided              VOID by keeper
