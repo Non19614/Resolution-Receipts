@@ -1,7 +1,8 @@
 {
-  "note": "Public keys only. A market counts as 'settled by the keeper' when its settler is one of these wallets. The always-on keeper's key lives on its host, never in this repository: generate it there (solana-keygen new), fund it with devnet SOL, and put its public key here.",
+  "note": "Public keys only. A market counts as 'settled by the keeper' when its settler is one of these wallets. The always-on Railway keeper's secret key lives ONLY as a Railway host secret (RT_KEEPER_KEY_JSON), never in this repository.",
   "keepers": [
-    { "pubkey": "BhEhgQG5uwFwF4dv8ApSYcFo8LpAFFYqCdzneW7te1iu", "label": "public keeper (development key, run from the builder's machine until an always-on host exists)" }
+    { "pubkey": "HN94h9hWtQWDJNEo97iwpfaq2JxyFw3ZXc4YtUdpUTc6", "label": "Railway always-on keeper (project resolution-trust-keeper, service keeper)" },
+    { "pubkey": "BhEhgQG5uwFwF4dv8ApSYcFo8LpAFFYqCdzneW7te1iu", "label": "public keeper (earlier local development key)" }
   ],
   "builder": { "pubkey": "GM432sJmbdsrr4nDFKtPVQeoE7Xss6vXLKmS4hz2iYGM", "label": "builder wallet (ran the keeper CLI during M3 and settled some markets by hand)" }
 }
