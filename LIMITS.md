@@ -3,7 +3,7 @@
 What Resolution Trust cannot know, what is devnet only, and what is crude, seeded or not built.
 Updated at the end of every milestone.
 
-_Last updated: 6 Dec 2026 (void/timeout path deployed & proven on devnet, 13-class / 103-variant local LiteSVM bench, keeper RPC failover + 300 s default window; Vercel & always-on keeper awaiting owner logins)._
+_Last updated: 6 Dec 2026 (live on Vercel at https://resolution-trust.vercel.app/; void/timeout path deployed & proven on devnet; 13-class / 103-variant local LiteSVM bench; Railway keeper deployment blocked on Free plan resource limit)._
 
 ## 1. What is read live, and what is not
 
@@ -113,7 +113,7 @@ values yet. M3 tests whether the scores they produce separate disputed from clea
 
 ## 7. Keeper hosting, downtime, and the void path
 
-- **Where the keeper runs:** So far, the dedicated keeper wallet (`BhEhgQG5…`, public key in `config/keepers.json`) has only been run locally from the developer's machine (`docs/results/m4/keeper/`). It is packaged for a **non-sleeping remote host** — either a Render Starter Background Worker (`render.yaml`, which does not sleep unlike free web services) or an always-on VPS/container (`Dockerfile`, `deploy/run-keeper.sh`) — with `RT_KEEPER_KEY_JSON` and a dedicated devnet `RT_RPC_URL` supplied **only as host secrets** (never in git, query keys redacted from logs) and `RT_RPC_FALLBACK` failover. Once deployed, the exact host and verified remote runs will be recorded here.
+- **Where the keeper runs:** So far, the dedicated keeper wallet (`BhEhgQG5…`, public key in `config/keepers.json`) has only been run locally from the developer's machine (`docs/results/m4/keeper/`). It is packaged for a **non-sleeping remote host** — Railway (`railway.json` with `sleepApplication: false`, `Dockerfile`, `deploy/run-keeper.sh`), Render Starter Background Worker (`render.yaml`), or an always-on VPS — with `RT_KEEPER_KEY_JSON` and a dedicated devnet `RT_RPC_URL` supplied **only as host secrets** (never in git, query keys redacted from logs) and `RT_RPC_FALLBACK` failover. Once deployed, the exact host and verified remote runs will be recorded here.
 - **What happens when the keeper is down:** Earliest-wins settlement keeps the earliest valid in-window Pyth update *that someone actually submits*. Because the keeper is permissionless, anyone can act as a watcher (via `npm run keeper`, `npm run market -- resolve`, or the "Act as a watcher now" button in the web app). However, **if the keeper is down and no other honest watcher submits during the window:**
   1. An attacker can skip the earliest update and submit a later in-window update to flip the outcome, and post-settlement recomputation cannot detect it (`N01` in `docs/bench.md`; demonstrated on devnet in `docs/attacks.md` §F1).
   2. If nobody submits *any* valid in-window update at all, the market cannot settle to YES or NO (`N06`).
@@ -123,9 +123,9 @@ values yet. M3 tests whether the scores they produce separate disputed from clea
 
 - **Settlement attack bench (`npm run bench`, `docs/bench.md`):** tests the real compiled binaries (`resolution_trust.so`, `pm_amm.so`, `mpl_token_metadata.so`) inside **local LiteSVM** across **13 distinct attack classes (103 scripted variants)** with **fabricated Pyth accounts** (owner set to the Pyth receiver by fiat). It does **not** test Pyth or Wormhole signature verification, devnet RPC reliability, transaction landing, or the keeper process.
 - **Browser e2e (`npm run e2e`, `docs/results/m4/e2e.txt`):** passed 12/12 steps against real devnet in headless Chromium using a **mock Solflare wallet** registered via the Wallet Standard. It exercises the app's Wallet Standard code path, **not** the real Solflare browser extension clicked by a human.
-- **Not deployed yet:**
-  - **Vercel hosting:** `vercel.json` is configured and `npm run web:build` succeeds, but it is not yet deployed to the owner's Vercel account (`vercel` CLI requires owner login).
-  - **Always-on keeper host:** `Dockerfile`, `render.yaml` (non-sleeping Background Worker), `deploy/run-keeper.sh`, and `config/keepers.json` are ready with dedicated RPC + failover support, but the remote host is not logged in / provisioned yet and the 3-consecutive-markets remote verification has not run yet.
+- **Hosting status:**
+  - **Vercel hosting:** live at <https://resolution-trust.vercel.app/> (`vercel.json`, `npm run web:build` → `web/dist`).
+  - **Always-on keeper host:** `Dockerfile`, `railway.json` (`sleepApplication: false`), `render.yaml`, `deploy/run-keeper.sh`, and `config/keepers.json` are ready with dedicated RPC + failover support, but provisioning on Railway hit `Free plan resource provision limit exceeded`, so the 3-consecutive-markets remote verification has not run yet.
 - **Real trader feedback (`docs/user-check.md`):** 0 real trader sessions recorded yet.
 
 ## 9. Not built yet (by milestone)

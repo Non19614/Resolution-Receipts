@@ -10,7 +10,7 @@ We originally tested whether a composite text risk score could warn traders befo
 
 ## Live app & try it now (no wallet, no API keys)
 
-- **Hosted web app (Vercel):** _not deployed yet — the live URL will be added here and in [JUDGES.md](JUDGES.md) immediately after deployment._
+- **Hosted web app (Vercel):** **<https://resolution-trust.vercel.app/>** (no login needed to browse markets, receipts, live devnet counters, Resolution Profiles, or the attack bench; connect Solflare on devnet to create/trade).
 
 ```bash
 npm install
@@ -73,6 +73,7 @@ An hourly price market is judged by its prices and its liquidity. A resolution r
 
 | Capability | What was observed | Command or transaction |
 |---|---|---|
+| Hosted web app on Vercel | Deployed at <https://resolution-trust.vercel.app/> (`vercel.json`, `npm run web:build` → `web/dist`) | Live URL |
 | Commit rules + sources hash & create pm-AMM market under PDA authority | 15 markets created on devnet; rules/sources hashes match rebuilt parameters; pm-AMM authority is PDA `6gHUw4Sh…` | `npm run stats`; e.g. `2iwMrdTT…` [create tx](https://explorer.solana.com/tx/znK3HjPSYWDod8UJsnmyug5nYSC7eNSTxXTKHNCtpb2ft4GwFp9JTxE8p65ZqqH89i6x2QbkQbM8zRJDieGy19Z?cluster=devnet) |
 | Void after timeout & return LP liquidity on devnet | Upgraded program ([deploy tx](https://explorer.solana.com/tx/5HSkSzaeAkVgRSi8ZACu9vkjXxeJHoMVPB2vtGqY5CGL2Fw4TK4aDzR7os8xF2ob5KePME7BnMrut8rRh9BFbqDU?cluster=devnet)); voided timed-out market `8nNKEcRu…` and returned `9.999999` of `10.000000` mUSDC to LP (`VOID, MATCH`) | [void tx](https://explorer.solana.com/tx/3rpG2utAa6PfevFYN2Tcf3sD88w9hoMV36uwrthF47Bwpou8nPsDqZY4Sq9waAoqyDUiYkhfPk5tc36EYFhoLcB8?cluster=devnet), [claim tx](https://explorer.solana.com/tx/2bowPwpibZkQobm8Gw3XDcJ7ZRAL6okhoRuqZjmz3MKFktvoLuLVskZ1dhm9vek7aRXoiX4ihYpTekatuvu1C8jQ?cluster=devnet), [redeem tx](https://explorer.solana.com/tx/66nxESHGXT3CJ7dz4iYeyBGLfLwFvxy277AcX832CyBhpN7tUAWnTDM5DV9vTtekRpAbYmwc3kHJNPi4xrw2yKQ1?cluster=devnet), `docs/results/m4/void-demo.txt` |
 | Dedicated keeper wallet settles an earliest-wins market alone (local run) | Wallet `BhEhgQG5…` discovered, submitted first in-window Pyth update, and finalized `2iwMrdTT…` to NO (`0` mismatches) | [submit tx](https://explorer.solana.com/tx/bVcsrP2XC1diopfW1SLmnPCsoyszTc6sxhms2mu9UM2cDAVE1DmBpFZZHKziDpmvWDcE97w4KBdvzcboiGTDUAB?cluster=devnet), [finalize tx](https://explorer.solana.com/tx/2vnWnR4yC2aMdTku6zRpcHy4f7KhsVEee4CRMYLWaZfXVLDHJ5wVBttUBTSgTLfbeREy2uwiAjsGbcBB73fKYvFk?cluster=devnet), `docs/results/m4/keeper/keeper-dedicated.txt` |
@@ -85,9 +86,8 @@ An hourly price market is judged by its prices and its liquidity. A resolution r
 
 | Item | What is built in this repo | What has **not** been observed yet |
 |---|---|---|
-| Hosted web app on Vercel | `vercel.json`, `npm run web:build` (`web/dist`) passes cleanly | Live deployment on the owner's Vercel account (`vercel` CLI requires owner login) |
-| Real Solflare extension signing | Wallet Standard integration in `web/src/wallet.ts` tested via mock Solflare in `npm run e2e` | Human clicking through the real Solflare browser extension against the hosted URL |
-| Always-on hosted keeper (3 consecutive settlements) | `Dockerfile`, `render.yaml`, `deploy/run-keeper.sh`, dedicated RPC + failover retry in `src/cli/keeper.ts`, 300 s default window | Remote non-sleeping keeper host running with host-secret keypair & dedicated RPC settling 3 consecutive markets (requires host login + secret setup) |
+| Real Solflare extension signing | Wallet Standard integration in `web/src/wallet.ts` tested via mock Solflare in `npm run e2e` | Human clicking through the real Solflare browser extension against <https://resolution-trust.vercel.app/> |
+| Always-on hosted keeper (3 consecutive settlements) | `Dockerfile`, `railway.json` (`sleepApplication: false`), `render.yaml`, `deploy/run-keeper.sh`, dedicated RPC + failover retry in `src/cli/keeper.ts`, 300 s default window | Remote non-sleeping keeper host running with host-secret keypair & dedicated RPC settling 3 consecutive markets (Railway account currently at Free plan resource limit) |
 | Real trader feedback | Protocol and blank log in [docs/user-check.md](docs/user-check.md) | 0 real trader sessions recorded yet |
 | Wrong-outcome mismatch on-chain | `checkSettlement` / `checkVoid` flag mismatches in unit tests and local LiteSVM bench (`O01`–`O05`, `V09`) | An actual on-chain mismatch flag instruction (planned for M5; program gives no way to write a wrong outcome) |
 | Single-side trader void refund & frozen upgrade authority | LPs recover matched YES+NO pairs via `void_market` + `claim_lp_residuals` + `redeem_pair`; upgrade authority shown in every receipt | Third-party `pm_amm` has no single-side void refund for unbalanced trader shares; upgrade authority (`GM432sJm…`) is not frozen yet (M5) |
