@@ -1,38 +1,58 @@
-# Resolution Receipts (Resolution Trust)
+# Resolution Receipts
 
-**Create a prediction market whose rules are locked on-chain before it starts, and get a receipt anyone can recompute after it settles.**
+**A prediction market that settles itself by a rule committed before the event, plus a receipt anyone can recompute.**
 
-## The problem
+[Live demo ↗](https://resolution-trust.vercel.app/) · [Attack bench](docs/bench.md) · [Decisions log](docs/decisions.md)
 
-In most prediction markets, traders only discover how a market will *actually* resolve after money is already locked: rules live off-chain, a human or committee can interpret them late, and after settlement there is no self-contained check that proves the payout followed the rules committed before the event.
+Solana devnet · pm-AMM · Pyth · Upgrade authority frozen (`Authority: none`)
 
-We originally tested whether a composite text risk score could warn traders before they enter. On held-out past Polymarket markets, **that score failed** (AUC 0.54, flags 53% of disputed markets and 41% of clean ones, gameable with two added sentences; [docs/validation.md](docs/validation.md)). What *did* work — and resisted every direct on-chain attack — is locking machine-checkable rules and sources on-chain before the event, handing market resolution authority to a program PDA no person controls, settling from the earliest valid oracle update submitted (or voiding after timeout to return LP liquidity), and issuing a **resolution receipt** anyone can recompute.
+---
 
-## Live app & try it now (no wallet, no API keys)
+## Who decided?
 
-- **Hosted web app (Vercel):** **<https://resolution-trust.vercel.app/>** (no login needed to browse markets, receipts, live devnet counters, Resolution Profiles, or the attack bench; connect Solflare on devnet to create/trade).
+Five friends bet on a simple question: will SOL close above $55 at 5pm on Friday? The money goes into a pool. At 5:01, two people post two screenshots from two exchanges: 54.98 and 55.02. Someone says the person holding the pool is biased. Nobody can prove which price counts, because nobody agreed beforehand on the price source, the exact minute, or who gets to call it.
+
+*Illustrative scenario, not a real event.*
+
+The question was never hard. What was missing was agreeing, before the bet, on how it would be decided.
+
+## What this does
+
+Create a market from a template: asset, threshold, time. Resolution Receipts commits the rule and its price source on Solana before the event. A verified Pyth update inside the window decides the outcome. The earliest one wins, and anyone can submit it. After settlement, anyone can recompute the receipt from the committed rule and the on-chain price, without trusting us.
+
+If a market can't settle, anyone can void it after a 60 s grace period and matched liquidity goes back to the LPs.
+
+> **Warning on voided markets:** If a market cannot settle and is voided, **only LP liquidity (matched YES+NO pairs) is returned**. **Single-side YES or NO holders may be unable to recover their funds**, because the third-party PREDICT `pm_amm` program has no single-side void refund instruction (only `redeem_pair` for 1 YES + 1 NO → 1 USDC).
+
+## Try it in 60 seconds
+
+1. Open the [live app ↗](https://resolution-trust.vercel.app/), connect Solflare on devnet, pick a template, and publish.
+2. Share the link and trade YES or NO, priced by pm-AMM.
+3. Watch it settle via the always-on Railway keeper, then open the receipt and check every recomputed line.
+
+Or verify any receipt from the command line (**no wallet, no API keys**):
 
 ```bash
 npm install
 npm run bench                                                          # 103 scripted variants across 13 attack classes (local LiteSVM, offline)
 npm run stats                                                          # live devnet counters: created, settled by keeper, voided, mismatches
-npm run verify -- 2iwMrdTTdzppF1Syiaa9PRCnj4iBAmQhPKWFXWhmqodu         # re-hash committed rules & sources from devnet
-npm run market -- resolve 2iwMrdTTdzppF1Syiaa9PRCnj4iBAmQhPKWFXWhmqodu # recompute outcome from the settling Pyth update (NO, MATCH)
+npm run verify -- D1s6MbedDNVAd2HspXW63zE4hjgzsbtQL5gC3xBoGQcr         # re-hash committed rules & sources from devnet (real Solflare market)
+npm run market -- resolve D1s6MbedDNVAd2HspXW63zE4hjgzsbtQL5gC3xBoGQcr # recompute outcome from the settling Pyth update (NO, MATCH)
 npm run market -- resolve 8nNKEcRuqCqw43V1Fry1Uax5746KjaNpwbdEbesKmydQ # verify a voided devnet market where LP liquidity was returned (VOID, MATCH)
 npm run validate -- --baseline                                         # reproduce the negative validation of the old risk score (offline)
-npm run web:dev                                                        # open the web app locally (create, trade, receipt, bench, profile)
+npm run web:dev                                                        # open the web app locally
 ```
 
-All seven commands need **no wallet file and no API key**.
-- **Remote Railway keeper-settled devnet receipts (3 consecutive):**
+- **Real Solflare + Railway keeper devnet receipts (4 consecutive remote settlements):**
+  - [`D1s6MbedDNVAd2HspXW63zE4hjgzsbtQL5gC3xBoGQcr`](https://resolution-trust.vercel.app/receipt/D1s6MbedDNVAd2HspXW63zE4hjgzsbtQL5gC3xBoGQcr) (created via real Solflare on Vercel — [create tx](https://explorer.solana.com/tx/3i2kNQawHfxsCu4YeZSrSNTGk1tssS4sYdg2d4Yv6TEjdXvH48ZWJobtBwDTq2sgfPrC72kbcSuj51btRjqEsRaB?cluster=devnet), [finalize tx](https://explorer.solana.com/tx/2L1cFe1eU2PsaGXmtxMJbywRN3dvH2ahGGmyrz9V5tpKqWj6dxqsFp82E58SkxGSSRLSdjRBEWBPYskTiXXo8GPr?cluster=devnet))
   - [`ffSqUuffxkFXc6Nwq92CkevMJynoXTXPsPdm27XML5h`](https://resolution-trust.vercel.app/receipt/ffSqUuffxkFXc6Nwq92CkevMJynoXTXPsPdm27XML5h) ([submit tx](https://explorer.solana.com/tx/pCrQVksQrKJADposu9zoRWpKwcPCPJdAweepXM4CeHnAhicbWRDtd8JW5dsB9Js6Zdh5LmcZU3AoTAs8hJanW8g?cluster=devnet), [finalize tx](https://explorer.solana.com/tx/4iT9b8pDGaUiwuFQUpZ49Lu7VcBXxeAVG4X7U21DwoZqJmvratHsBnDeMKZshhouNHHqLsZzN28aK4rv61GoSt1z?cluster=devnet))
   - [`EB4mRyUTM5tM2LhiFvZJtNjBMxYPg8dPDZVfWPMWhz6D`](https://resolution-trust.vercel.app/receipt/EB4mRyUTM5tM2LhiFvZJtNjBMxYPg8dPDZVfWPMWhz6D) ([submit tx](https://explorer.solana.com/tx/2SARcx6gG8sMLqrHtXpbxVsQGiSQD9mbUCvfuWLp4DWwWgKVKFECcgX2SdkQomH15keVUWhczNVPx2Ljgsyg1SmN?cluster=devnet), [finalize tx](https://explorer.solana.com/tx/61U9XtYeXib3h4yDXQ8Y5q9Jjmqa98UHLQ9ELz15HZBYhJvd7VFRDWaCQ98U53hnGRtZ7H9gjFdRk7UUfuXgr6Vd?cluster=devnet))
   - [`9X3A839k3ftae5PEhZD35kVsDxkv6HngDRBFC5aJWhHj`](https://resolution-trust.vercel.app/receipt/9X3A839k3ftae5PEhZD35kVsDxkv6HngDRBFC5aJWhHj) ([submit tx](https://explorer.solana.com/tx/3DiwEy9GNE6SFgPzokmBPWkZVvBsTpLk3pXeFekGuihrLmMuDbTU1E6dQqh8ej4oSELddwEqEXjte9FZnRPuLd3D?cluster=devnet), [finalize tx](https://explorer.solana.com/tx/2pfkHLdDZVUztQQicbCG8dc9Xs9reqJ6cRBprTejhDratPEKrXCMjJtvoiu34Sb2NkBUx8jV8P8zGnPCRZMPALK8?cluster=devnet))
 - **Voided + LP liquidity returned devnet receipt:** [`8nNKEcRuqCqw43V1Fry1Uax5746KjaNpwbdEbesKmydQ`](https://resolution-trust.vercel.app/receipt/8nNKEcRuqCqw43V1Fry1Uax5746KjaNpwbdEbesKmydQ) (`9.999999` of `10.000000` mUSDC returned — [void tx](https://explorer.solana.com/tx/3rpG2utAa6PfevFYN2Tcf3sD88w9hoMV36uwrthF47Bwpou8nPsDqZY4Sq9waAoqyDUiYkhfPk5tc36EYFhoLcB8?cluster=devnet), [claim tx](https://explorer.solana.com/tx/2bowPwpibZkQobm8Gw3XDcJ7ZRAL6okhoRuqZjmz3MKFktvoLuLVskZ1dhm9vek7aRXoiX4ihYpTekatuvu1C8jQ?cluster=devnet), [redeem tx](https://explorer.solana.com/tx/66nxESHGXT3CJ7dz4iYeyBGLfLwFvxy277AcX832CyBhpN7tUAWnTDM5DV9vTtekRpAbYmwc3kHJNPi4xrw2yKQ1?cluster=devnet)).
 
-## The measured number (local LiteSVM)
+## One measured number (local LiteSVM)
 
-**`68 of 103` scripted variants across `13` distinct attack classes** (94 baseline settlement variants + 9 void/liquidity-return variants) are **REFUSED** on-chain by the compiled Solana program inside **local LiteSVM** (`npm run bench`, deterministic offline VM loading the real `resolution_trust.so`, `pm_amm.so`, and `mpl_token_metadata.so` binaries; full definitions & table in [docs/bench.md](docs/bench.md), machine output in [docs/results/bench.json](docs/results/bench.json)):
+**103 scripted attack variants across 13 distinct attack classes**, run against the real compiled binaries (`resolution_trust.so`, `pm_amm.so`, `mpl_token_metadata.so`) in **local LiteSVM** with no keys (`npm run bench`): **68 refused, 10 flagged, 18 handled, 3 need a watcher, 4 missed**. The 4 misses and 3 watcher cases are listed first ([docs/bench.md](docs/bench.md), [docs/results/bench.json](docs/results/bench.json)):
 
 | Result | Count | Meaning |
 |---|---:|---|
@@ -64,8 +84,6 @@ All seven commands need **no wallet file and no API key**.
 3. **Settle or void (`npm run keeper`):** a permissionless keeper watches devnet markets using a dedicated RPC (`RT_RPC_URL`) with fallback failover (`RT_RPC_FALLBACK`), submits the earliest valid in-window Pyth update, finalizes after 60 s, and calls `void_market` if a window closes with no update. No person — not even the creator — holds pm-AMM resolution authority.
 4. **Recompute (`/receipt/<address>` or CLI):** anyone opens the receipt page (or runs `npm run verify` + `npm run market -- resolve`) to re-derive the committed rules/sources hashes from on-chain parameters, check PDA authority, verify the Pyth update was in-window and earliest recorded (or verify `VOID` + unresolved pm-AMM), and recompute the outcome.
 
-> **Warning on voided markets:** If a market cannot settle and is voided, **only LP liquidity (matched YES+NO pairs) is returned**. **Single-side YES or NO holders may be unable to recover their funds**, because the third-party PREDICT `pm_amm` program has no single-side void refund instruction (only `redeem_pair` for 1 YES + 1 NO → 1 USDC).
-
 ## What this does that hourly price markets do not
 
 An hourly price market is judged by its prices and its liquidity. A resolution receipt is judged by whether its settlement can be checked afterwards. Every market created here locks its rules text and source specification as SHA-256 hashes on-chain before the event, hands the pm-AMM resolution authority to a program PDA that no person controls, enforces an earliest-wins oracle evidence window (and permissionless timeout void + LP liquidity return) on-chain, and ends with a self-contained receipt that anyone can recompute in the browser or from the command line without trusting our servers. Alongside the working path, we publish every way it fails: a 103-variant local LiteSVM bench across 13 attack classes (naming all 4 misses and 3 watcher cases upfront), a demonstrated suppression attack against our own earliest-wins rule, real devnet markets that missed their window, and a dated log of design failures ([docs/decisions.md](docs/decisions.md)). This compares against the generic design of an hourly price market; we have not read or copied Strike's code.
@@ -78,7 +96,7 @@ An hourly price market is judged by its prices and its liquidity. A resolution r
 |---|---|---|
 | Program upgrade authority permanently frozen | Revoked via `solana program set-upgrade-authority … --final`; `Authority: none` on `ProgramData` `3rw1DRrB…`, receipts show `frozen: the program can never change` | [freeze tx](https://explorer.solana.com/tx/2LGE79wtVtZ4KAtXMucU9sCj42YCwwEHJEanhJZeFnQc3Z9QAAefVeJEBR2pPhNTTKVRYtw3We8B8BAVqyro5wZN?cluster=devnet), `solana program show GVwDtXTzxxj1A9tLPfmkPmMSkjuthXZ4BBxnaDwxTmZP --url devnet`, `docs/results/m4/freeze-authority.txt` |
 | Hosted web app on Vercel | Deployed at <https://resolution-trust.vercel.app/> (`vercel.json`, `npm run web:build` → `web/dist`) | Live URL |
-| Commit rules + sources hash & create pm-AMM market under PDA authority | 15 markets created on devnet; rules/sources hashes match rebuilt parameters; pm-AMM authority is PDA `6gHUw4Sh…` | `npm run stats`; e.g. `2iwMrdTT…` [create tx](https://explorer.solana.com/tx/znK3HjPSYWDod8UJsnmyug5nYSC7eNSTxXTKHNCtpb2ft4GwFp9JTxE8p65ZqqH89i6x2QbkQbM8zRJDieGy19Z?cluster=devnet) |
+| Commit rules + sources hash & create pm-AMM market under PDA authority | 19 markets created on devnet; rules/sources hashes match rebuilt parameters; pm-AMM authority is PDA `6gHUw4Sh…` | `npm run stats`; e.g. `D1s6Mbed…` [create tx](https://explorer.solana.com/tx/3i2kNQawHfxsCu4YeZSrSNTGk1tssS4sYdg2d4Yv6TEjdXvH48ZWJobtBwDTq2sgfPrC72kbcSuj51btRjqEsRaB?cluster=devnet) |
 | Void after timeout & return LP liquidity on devnet | Upgraded program ([deploy tx](https://explorer.solana.com/tx/5HSkSzaeAkVgRSi8ZACu9vkjXxeJHoMVPB2vtGqY5CGL2Fw4TK4aDzR7os8xF2ob5KePME7BnMrut8rRh9BFbqDU?cluster=devnet)); voided timed-out market `8nNKEcRu…` and returned `9.999999` of `10.000000` mUSDC to LP (`VOID, MATCH`) | [void tx](https://explorer.solana.com/tx/3rpG2utAa6PfevFYN2Tcf3sD88w9hoMV36uwrthF47Bwpou8nPsDqZY4Sq9waAoqyDUiYkhfPk5tc36EYFhoLcB8?cluster=devnet), [claim tx](https://explorer.solana.com/tx/2bowPwpibZkQobm8Gw3XDcJ7ZRAL6okhoRuqZjmz3MKFktvoLuLVskZ1dhm9vek7aRXoiX4ihYpTekatuvu1C8jQ?cluster=devnet), [redeem tx](https://explorer.solana.com/tx/66nxESHGXT3CJ7dz4iYeyBGLfLwFvxy277AcX832CyBhpN7tUAWnTDM5DV9vTtekRpAbYmwc3kHJNPi4xrw2yKQ1?cluster=devnet), `docs/results/m4/void-demo.txt` |
 | Real Solflare browser create + deposit → Railway settlement → live receipt on Vercel | Real Solflare wallet (`EvwEEKgC…`) created & funded `D1s6Mbed…` on <https://resolution-trust.vercel.app/>; Railway keeper (`HN94h9hW…`) settled it to NO (`VERIFIED`, `MATCH`) | [create tx](https://explorer.solana.com/tx/3i2kNQawHfxsCu4YeZSrSNTGk1tssS4sYdg2d4Yv6TEjdXvH48ZWJobtBwDTq2sgfPrC72kbcSuj51btRjqEsRaB?cluster=devnet), [deposit tx](https://explorer.solana.com/tx/25JFmypuPPaunELYS5DCqcukefThzkuYNKSCc5xVcjPCTx6GoW5CVFUk5guKFFypt1EgKcTiozGJgttTfvpctcZH?cluster=devnet), [finalize tx](https://explorer.solana.com/tx/2L1cFe1eU2PsaGXmtxMJbywRN3dvH2ahGGmyrz9V5tpKqWj6dxqsFp82E58SkxGSSRLSdjRBEWBPYskTiXXo8GPr?cluster=devnet), [receipt](https://resolution-trust.vercel.app/receipt/D1s6MbedDNVAd2HspXW63zE4hjgzsbtQL5gC3xBoGQcr), `docs/results/m4/solflare-pass.md` |
 | Always-on Railway keeper settles 4 consecutive markets & auto-voids 3 timed-out markets | Remote non-sleeping Railway worker (`resolution-trust-keeper`, `HN94h9hW…`, `sleepApplication: false`) discovered, submitted, and finalized 4 consecutive 300 s-window markets (`ffSqUuff…`, `EB4mRyUT…`, `9X3A839k…`, `D1s6Mbed…`) with `0` mismatches, and auto-voided 3 older timed-out markets (`Eo4RzHWs…`, `2SLQSugh…`, `9Nnv4H2o…`) | `docs/results/m4/keeper/railway/railway-logs.txt`, `verify-and-resolve-3.txt`, `docs/results/m4/solflare-pass.md` |
