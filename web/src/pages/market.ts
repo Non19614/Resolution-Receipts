@@ -73,7 +73,9 @@ export async function renderMarket(root: HTMLElement, addr: string) {
     h("div", { class: "grid c2" }, priceEl, h("div", {}, h("label", {}, "Amount (test USDC)"), amount, h("div", { class: "row", style: "margin-top:10px" },
       h("button", { class: "btn", id: "buy-yes", type: "button", onclick: () => buy("yes") }, "Buy YES"), h("button", { class: "btn ghost", id: "buy-no", type: "button", onclick: () => buy("no") }, "Buy NO"),
       h("button", { class: "btn small ghost", type: "button", onclick: async () => { const w = wallet.current; if (!w) return toast("Connect a wallet first."); try { const res = await fetch(PM_AMM_FAUCET, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ wallet: w.publicKey.toBase58() }) }); toast(res.ok ? "1,000 test USDC sent" : "The faucet said: " + (await res.text()).slice(0, 100)); } catch (e) { toast("Faucet unreachable: " + (e as Error).message); } setTimeout(refreshPrice, 2500); } }, "Get test USDC")), bal)),
-    tradeMsg, h("p", { class: "small muted" }, "Trading uses the PREDICT pm-AMM (2% fee on the USDC leg). Test USDC only; the pm-AMM program is not audited.")));
+    tradeMsg,
+    h("div", { class: "callout bad", id: "void-trade-warning", style: "margin-top:10px" }, h("strong", {}, "Void warning: "), "If this market cannot settle and is voided, only LP liquidity (matched YES+NO pairs) is returned. Single-side YES or NO holders may be unable to recover their funds because the third-party pm-AMM has no single-side void refund."),
+    h("p", { class: "small muted" }, "Trading uses the PREDICT pm-AMM (2% fee on the USDC leg). Test USDC only; the pm-AMM program is not audited.")));
   refreshPrice();
 
   // ---- settlement: anyone can act as a watcher

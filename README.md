@@ -8,7 +8,9 @@ In most prediction markets, traders only discover how a market will *actually* r
 
 We originally tested whether a composite text risk score could warn traders before they enter. On held-out past Polymarket markets, **that score failed** (AUC 0.54, flags 53% of disputed markets and 41% of clean ones, gameable with two added sentences; [docs/validation.md](docs/validation.md)). What *did* work — and resisted every direct on-chain attack — is locking machine-checkable rules and sources on-chain before the event, handing market resolution authority to a program PDA no person controls, settling from the earliest valid oracle update submitted (or voiding after timeout to return LP liquidity), and issuing a **resolution receipt** anyone can recompute.
 
-## Try it now (no wallet, no API keys)
+## Live app & try it now (no wallet, no API keys)
+
+- **Hosted web app (Vercel):** _not deployed yet — the live URL will be added here and in [JUDGES.md](JUDGES.md) immediately after deployment._
 
 ```bash
 npm install
@@ -58,6 +60,8 @@ All seven commands need **no wallet file and no API key**.
 2. **Share & trade (`/market/<address>`):** every created market has a shareable URL, live **PREDICT pm-AMM** pricing, Buy YES / Buy NO swaps, a Resolution Profile of facts, an "Act as a watcher now" fallback, and a "Void market & return LP liquidity" control if a window ever expires with no update.
 3. **Settle or void (`npm run keeper`):** a permissionless keeper watches devnet markets using a dedicated RPC (`RT_RPC_URL`) with fallback failover (`RT_RPC_FALLBACK`), submits the earliest valid in-window Pyth update, finalizes after 60 s, and calls `void_market` if a window closes with no update. No person — not even the creator — holds pm-AMM resolution authority.
 4. **Recompute (`/receipt/<address>` or CLI):** anyone opens the receipt page (or runs `npm run verify` + `npm run market -- resolve`) to re-derive the committed rules/sources hashes from on-chain parameters, check PDA authority, verify the Pyth update was in-window and earliest recorded (or verify `VOID` + unresolved pm-AMM), and recompute the outcome.
+
+> **Warning on voided markets:** If a market cannot settle and is voided, **only LP liquidity (matched YES+NO pairs) is returned**. **Single-side YES or NO holders may be unable to recover their funds**, because the third-party PREDICT `pm_amm` program has no single-side void refund instruction (only `redeem_pair` for 1 YES + 1 NO → 1 USDC).
 
 ## What this does that hourly price markets do not
 

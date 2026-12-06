@@ -111,7 +111,15 @@ values yet. M3 tests whether the scores they produce separate disputed from clea
 - **pm-AMM fee share.** Half of each swap fee goes to the program's PDA, which has no withdraw instruction.
 - **Program upgrade authority is still the deployer's key, and it was used twice:** once in M2 to deploy the evidence flow (upgrade tx `6Q3jKrKg…`, slot 529809024; extended by 50,000 bytes) and once in M4 to add `void_market` (upgrade tx `5HSkSzae…`; extended by 30,000 bytes). Both upgrades kept every legacy account layout and settlement path intact. It shows what an upgrade can do. Freezing the authority is M5.
 
-## 7. Web app, attack bench, hosting, and trader feedback
+## 7. Keeper hosting, downtime, and the void path
+
+- **Where the keeper runs:** So far, the dedicated keeper wallet (`BhEhgQG5…`, public key in `config/keepers.json`) has only been run locally from the developer's machine (`docs/results/m4/keeper/`). It is packaged for a **non-sleeping remote host** — either a Render Starter Background Worker (`render.yaml`, which does not sleep unlike free web services) or an always-on VPS/container (`Dockerfile`, `deploy/run-keeper.sh`) — with `RT_KEEPER_KEY_JSON` and a dedicated devnet `RT_RPC_URL` supplied **only as host secrets** (never in git, query keys redacted from logs) and `RT_RPC_FALLBACK` failover. Once deployed, the exact host and verified remote runs will be recorded here.
+- **What happens when the keeper is down:** Earliest-wins settlement keeps the earliest valid in-window Pyth update *that someone actually submits*. Because the keeper is permissionless, anyone can act as a watcher (via `npm run keeper`, `npm run market -- resolve`, or the "Act as a watcher now" button in the web app). However, **if the keeper is down and no other honest watcher submits during the window:**
+  1. An attacker can skip the earliest update and submit a later in-window update to flip the outcome, and post-settlement recomputation cannot detect it (`N01` in `docs/bench.md`; demonstrated on devnet in `docs/attacks.md` §F1).
+  2. If nobody submits *any* valid in-window update at all, the market cannot settle to YES or NO (`N06`).
+- **The void path:** Once `end_ts + window_secs + 60s` passes with no valid in-window update recorded (`best_publish_time == 0`), anyone (including the keeper when back online) can call `void_market`. That sets `record.outcome = VOID (3)` permanently (blocking any later YES/NO settlement) and calls `pm_amm::accrue`. **Only LP liquidity (matched YES+NO pairs) is returned** via `claim_lp_residuals` + `redeem_pair` (`9.999999` of `10.000000` mUSDC observed on devnet market `8nNKEcRu…`, `docs/results/m4/void-demo.txt`). **Single-side YES or NO holders may be unable to recover their funds**, because the third-party `pm_amm` binary `Market` has no single-side void refund instruction.
+
+## 8. Web app, attack bench, hosting, and trader feedback
 
 - **Settlement attack bench (`npm run bench`, `docs/bench.md`):** tests the real compiled binaries (`resolution_trust.so`, `pm_amm.so`, `mpl_token_metadata.so`) inside **local LiteSVM** across **13 distinct attack classes (103 scripted variants)** with **fabricated Pyth accounts** (owner set to the Pyth receiver by fiat). It does **not** test Pyth or Wormhole signature verification, devnet RPC reliability, transaction landing, or the keeper process.
 - **Browser e2e (`npm run e2e`, `docs/results/m4/e2e.txt`):** passed 12/12 steps against real devnet in headless Chromium using a **mock Solflare wallet** registered via the Wallet Standard. It exercises the app's Wallet Standard code path, **not** the real Solflare browser extension clicked by a human.
@@ -120,10 +128,10 @@ values yet. M3 tests whether the scores they produce separate disputed from clea
   - **Always-on keeper host:** `Dockerfile`, `render.yaml` (non-sleeping Background Worker), `deploy/run-keeper.sh`, and `config/keepers.json` are ready with dedicated RPC + failover support, but the remote host is not logged in / provisioned yet and the 3-consecutive-markets remote verification has not run yet.
 - **Real trader feedback (`docs/user-check.md`):** 0 real trader sessions recorded yet.
 
-## 8. Not built yet (by milestone)
+## 9. Not built yet (by milestone)
 
 - Live hosted Vercel URL (on owner's account), always-on non-sleeping keeper host settling 3 consecutive markets via dedicated RPC, real Solflare extension pass, and real trader feedback sessions (`docs/user-check.md`): remaining M4 deployment/human steps.
-- On-chain mismatch flag, frozen upgrade authority: M5.
+- Freezing program upgrade authority (`solana program set-upgrade-authority ... --final`, last step after deploy verification) and on-chain mismatch flag: M5.
 - CI running `npm test`, `npm run bench`, `npm run typecheck`, `npm run web:build`: M6.
 - Demo video, cited external sources (`docs/sources.md`), and final submission polish: M7.
 - A scoring method that actually predicts disputes (v3 + a fresh held-out set): deferred — the primary product is now Resolution Receipts, not a predictive score.
