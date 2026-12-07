@@ -1,8 +1,9 @@
 import "./polyfills";
 import "./style.css";
 import { clear, h } from "./dom";
-import { connectSolflare, findSolflare, throwawayWallet } from "./wallet";
+import { connectSolflare, throwawayWallet } from "./wallet";
 import { clearPageWalletListeners, setWallet, wallet } from "./state";
+import { closeIcon, humanError, menuIcon, receiptMarkIcon, themeIcon } from "./ui";
 import { renderHome } from "./pages/home";
 import { renderCreate } from "./pages/create";
 import { renderMarket } from "./pages/market";
@@ -13,30 +14,170 @@ import { renderStatus } from "./pages/status";
 
 const app = document.getElementById("app")!;
 const view = h("main");
-const walletBox = h("div", { class: "row" });
+const walletBox = h("div", { class: "wallet-area" });
 
 export function toast(msg: string, ms = 5000) {
-  const t = h("div", { class: "toast" }, msg);
+  const t = h("div", { class: "toast", role: "status", "aria-live": "polite" }, msg);
   document.body.append(t);
   setTimeout(() => t.remove(), ms);
 }
 
-export function navigate(path: string) { history.pushState({}, "", path); route(); }
+export function navigate(path: string) {
+  closeMenu();
+  history.pushState({}, "", path);
+  route();
+}
+
+const NAV_ITEMS = [
+  { href: "/create", label: "Create", sub: "Commit rules & launch on devnet" },
+  { href: "/bench", label: "Bench", sub: "103 scripted local LiteSVM attacks" },
+  { href: "/status", label: "Status", sub: "Keeper heartbeat & Pyth feeds" },
+  { href: "/check", label: "Check", sub: "Inspect Polymarket / Kalshi rules" },
+];
+
+const desktopNav = h(
+  "nav",
+  { class: "nav-desktop", "aria-label": "Primary" },
+  ...NAV_ITEMS.map((item) => h("a", { href: item.href, "data-link": true, "data-nav": item.href }, item.label)),
+);
+
+function currentTheme(): "light" | "dark" {
+  return document.documentElement.dataset.theme === "dark" ? "dark" : "light";
+}
+
+const themeBtn = h("button", {
+  class: "icon-btn",
+  type: "button",
+  "aria-label": "Toggle color theme",
+  title: "Switch light / dark theme",
+});
+function renderThemeBtn() {
+  clear(themeBtn);
+  themeBtn.append(themeIcon(currentTheme()));
+}
+themeBtn.addEventListener("click", () => {
+  const next = currentTheme() === "dark" ? "light" : "dark";
+  document.documentElement.dataset.theme = next;
+  try { localStorage.setItem("rt:theme", next); } catch { /* ignore */ }
+  renderThemeBtn();
+});
+renderThemeBtn();
+
+let menuOpen = false;
+let menuNodes: HTMLElement[] = [];
+const menuBtn = h("button", {
+  class: "icon-btn menu-toggle",
+  type: "button",
+  "aria-label": "Open menu",
+  "aria-expanded": "false",
+});
+function renderMenuBtn() {
+  clear(menuBtn);
+  menuBtn.append(menuOpen ? closeIcon() : menuIcon());
+  menuBtn.setAttribute("aria-expanded", String(menuOpen));
+  menuBtn.setAttribute("aria-label", menuOpen ? "Close menu" : "Open menu");
+}
+
+function closeMenu() {
+  if (!menuOpen) return;
+  menuOpen = false;
+  for (const n of menuNodes) n.remove();
+  menuNodes = [];
+  renderMenuBtn();
+}
+
+function openMenu() {
+  if (menuOpen) { closeMenu(); return; }
+  menuOpen = true;
+  renderMenuBtn();
+  const scrim = h("button", { class: "menu-scrim", type: "button", "aria-label": "Close menu", onclick: closeMenu });
+  const w = wallet.current;
+  const drawerWallet = h("div", { class: "drawer-wallet" });
+  if (w) {
+    drawerWallet.append(
+      h("div", { class: "row" }, h("span", { class: "wallet-dot" }), h("strong", { class: "small" }, w.label), h("span", { class: "wallet-addr" }, `${w.publicKey.toBase58().slice(0, 6)}…${w.publicKey.toBase58().slice(-4)}`)),
+      h("button", { class: "btn small ghost", type: "button", onclick: async () => { await w.disconnect?.(); setWallet(null); closeMenu(); } }, "Disconnect wallet"),
+    );
+  } else {
+    drawerWallet.append(
+      h("div", { class: "small muted" }, "Devnet wallet (optional for reading receipts)"),
+      h("div", { class: "row" },
+        h("button", { class: "btn small", type: "button", onclick: async () => { closeMenu(); try { setWallet(await connectSolflare()); } catch (e) { toast(humanError(e), 7000); } } }, "Connect Solflare"),
+        h("button", { class: "btn small secondary", type: "button", onclick: () => { setWallet(throwawayWallet()); closeMenu(); } }, "Throwaway wallet"),
+      ),
+    );
+  }
+  const drawer = h(
+    "div",
+    { class: "mobile-drawer", role: "dialog", "aria-label": "Navigation menu" },
+    ...NAV_ITEMS.map((item) =>
+      h(
+        "a",
+        {
+          class: "drawer-link",
+          href: item.href,
+          "data-link": true,
+          "data-here": location.pathname.startsWith(item.href) ? "true" : undefined,
+        },
+        h("span", {}, h("span", { class: "drawer-link-title" }, item.label), h("span", { class: "drawer-link-sub" }, item.sub)),
+        location.pathname.startsWith(item.href) ? h("span", { class: "badge verified" }, "Here") : null,
+      ),
+    ),
+    drawerWallet,
+  );
+  menuNodes = [scrim, drawer];
+  document.body.append(scrim, drawer);
+}
+menuBtn.addEventListener("click", openMenu);
+renderMenuBtn();
+window.addEventListener("keydown", (e) => { if (e.key === "Escape") closeMenu(); });
 
 function renderWallet() {
   clear(walletBox);
   const w = wallet.current;
   if (w) {
-    walletBox.append(h("span", { class: "small muted" }, `${w.label}: `), h("code", {}, `${w.publicKey.toBase58().slice(0, 4)}…${w.publicKey.toBase58().slice(-4)}`),
-      h("button", { class: "btn small ghost", onclick: async () => { await w.disconnect?.(); setWallet(null); } }, "Disconnect"));
+    const addr = w.publicKey.toBase58();
+    walletBox.append(
+      h(
+        "div",
+        { class: "wallet-pill", title: `${w.label}: ${addr}` },
+        h("span", { class: "wallet-dot", "aria-hidden": "true" }),
+        h("span", { class: "wallet-label" }, w.label),
+        h("span", { class: "wallet-addr" }, `${addr.slice(0, 4)}…${addr.slice(-4)}`),
+        h("button", { class: "btn small ghost", style: "min-height:28px;padding:0 10px;border:0", type: "button", onclick: async () => { await w.disconnect?.(); setWallet(null); } }, "Disconnect"),
+      ),
+    );
   } else {
     walletBox.append(
-      h("button", { class: "btn small", id: "connect-solflare", onclick: async () => { try { setWallet(await connectSolflare()); } catch (e) { toast((e as Error).message, 8000); } } }, findSolflare() ? "Connect Solflare" : "Connect Solflare"),
-      h("button", { class: "btn small ghost", id: "connect-throwaway", title: "A key kept in this browser, devnet only", onclick: () => setWallet(throwawayWallet()) }, "Throwaway wallet"),
+      h("button", {
+        class: "btn small",
+        id: "connect-solflare",
+        type: "button",
+        onclick: async () => {
+          try { setWallet(await connectSolflare()); }
+          catch (e) { toast(humanError(e), 8000); }
+        },
+      }, "Connect Solflare"),
+      h("button", {
+        class: "btn small secondary wallet-throwaway-desktop",
+        id: "connect-throwaway",
+        type: "button",
+        title: "A key kept in this browser, devnet only",
+        onclick: () => setWallet(throwawayWallet()),
+      }, "Throwaway"),
     );
   }
 }
 wallet.listeners.push(renderWallet);
+
+function syncActiveNav() {
+  for (const a of desktopNav.querySelectorAll<HTMLAnchorElement>("a[data-nav]")) {
+    const target = a.dataset.nav ?? "";
+    const active = location.pathname === target || (target !== "/" && location.pathname.startsWith(target));
+    if (active) a.setAttribute("data-here", "true");
+    else a.removeAttribute("data-here");
+  }
+}
 
 const routes: [RegExp, (m: RegExpMatchArray, root: HTMLElement) => void | Promise<void>][] = [
   [/^\/$/, (_m, r) => renderHome(r)],
@@ -49,14 +190,29 @@ const routes: [RegExp, (m: RegExpMatchArray, root: HTMLElement) => void | Promis
 ];
 
 async function route() {
+  closeMenu();
   clearPageWalletListeners();
   clear(view);
+  syncActiveNav();
   window.scrollTo(0, 0);
   for (const [re, fn] of routes) {
     const m = location.pathname.match(re);
-    if (m) { try { await fn(m, view); } catch (e) { view.append(h("div", { class: "callout bad" }, `Something went wrong: ${(e as Error).message}`)); console.error(e); } return; }
+    if (m) {
+      try { await fn(m, view); }
+      catch (e) {
+        view.append(h("div", { class: "callout bad" }, humanError(e, "Could not load this view")));
+        console.error(e);
+      }
+      return;
+    }
   }
-  view.append(h("h1", {}, "Not found"), h("p", {}, h("a", { href: "/", "data-link": true }, "Back to the start")));
+  view.append(
+    h("div", { class: "card" },
+      h("h1", {}, "Page not found"),
+      h("p", { class: "lead" }, "No market, receipt, or page exists at this path."),
+      h("a", { class: "btn", href: "/", "data-link": true }, "Back to Resolution Receipts"),
+    ),
+  );
 }
 
 document.addEventListener("click", (e) => {
@@ -66,12 +222,27 @@ document.addEventListener("click", (e) => {
 window.addEventListener("popstate", route);
 
 app.append(
-  h("header", { class: "top" },
-    h("a", { class: "brand", href: "/", "data-link": true }, "✓ Resolution receipts"),
-    h("nav", {}, h("a", { href: "/create", "data-link": true }, "Create a market"), h("a", { href: "/bench", "data-link": true }, "Attack bench"), h("a", { href: "/status", "data-link": true }, "Status"), h("a", { href: "/check", "data-link": true }, "Check Polymarket / Kalshi")),
-    walletBox),
+  h("header", { class: "site-header" },
+    h("div", { class: "header-bar" },
+      h("a", { class: "brand", href: "/", "data-link": true },
+        h("span", { class: "brand-mark" }, receiptMarkIcon()),
+        h("span", {}, h("span", { class: "brand-text-short" }, "Resolution "), "Receipts"),
+      ),
+      desktopNav,
+      h("div", { class: "header-end" }, walletBox, themeBtn, menuBtn),
+    ),
+  ),
   view,
-  h("footer", {}, "Solana devnet only. Mock USDC, no real money. Neither the Resolution Trust program nor the pm-AMM program is audited."),
+  h("footer", { class: "site-footer" },
+    h("div", { class: "footer-card" },
+      h("span", {}, "Solana devnet only · Mock USDC, no real money · Neither Resolution Trust nor pm-AMM is audited."),
+      h("div", { class: "row" },
+        h("a", { href: "/status", "data-link": true }, "Keeper status"),
+        h("a", { href: "/bench", "data-link": true }, "Attack bench"),
+        h("a", { href: "/check", "data-link": true }, "External markets"),
+      ),
+    ),
+  ),
 );
 renderWallet();
 route();

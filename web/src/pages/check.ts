@@ -4,6 +4,7 @@ import type { ScoreInput } from "../../../src/scorer";
 import { DATE_RE, VAGUE_PHRASES, hostsOf, type ScoreResultV2 } from "../../../src/scoring/v2";
 import type { Fact } from "../../../src/receipt";
 import { clear, h, iso } from "../dom";
+import { humanError, skeletonCard } from "../ui";
 import { factsTable } from "./common";
 
 const FALLBACK = /\b(50-50|50\/50|n\/a|void(ed)?|cancel(l)?ed|if (no|neither)|otherwise)\b/i;
@@ -13,28 +14,65 @@ const WHO: Record<string, string> = {
   kalshi: "the exchange, under its own rulebook",
 };
 
-interface Jup { provider: string; marketId: string; title: string; status: string; closeTime: number | null; resolveAt: number | null; rulesPrimary: string; rulesSecondary: string }
+interface Jup {
+  provider: string;
+  marketId: string;
+  title: string;
+  status: string;
+  closeTime: number | null;
+  resolveAt: number | null;
+  rulesPrimary: string;
+  rulesSecondary: string;
+}
 
 export async function renderCheck(root: HTMLElement) {
   const out = h("div", { id: "check-out" });
-  const input = h("input", { id: "market-id", placeholder: "A Jupiter Prediction market id, for example POLY-3215008", value: new URLSearchParams(location.search).get("id") ?? "" });
+  const input = h("input", {
+    id: "market-id",
+    placeholder: "A Jupiter Prediction market id, e.g. POLY-3215008",
+    value: new URLSearchParams(location.search).get("id") ?? "",
+    style: "flex:1;min-width:220px",
+  });
   const go = async (id: string) => {
     if (!id.trim()) return;
-    clear(out); out.append(h("p", { class: "muted" }, "Fetching the market…"));
+    clear(out);
+    out.append(skeletonCard(`Fetching live rules for ${id.trim()} from Jupiter Prediction API…`, 2));
     try {
       const res = await fetch(`${JUPITER_PREDICTION_API}/markets/${encodeURIComponent(id.trim())}`);
       if (!res.ok) throw new Error(res.status === 404 ? "Jupiter does not know that market id." : `Jupiter answered HTTP ${res.status}.`);
       render(out, (await res.json()) as Jup);
-    } catch (e) { clear(out); out.append(h("div", { class: "callout bad" }, (e as Error).message)); }
+    } catch (e) {
+      clear(out);
+      out.append(h("div", { class: "callout bad" }, humanError(e)));
+    }
   };
-  const examples = h("div", { class: "row small" }, h("span", { class: "muted" }, "Live examples: "));
-  fetch(`${JUPITER_PREDICTION_API}/events?limit=6`).then((r) => r.json()).then((d) => {
-    for (const e of d.data ?? []) { const m = e.markets?.[0]; if (m) examples.append(h("button", { class: "btn small ghost", type: "button", onclick: () => { (input as HTMLInputElement).value = m.marketId; go(m.marketId); } }, m.marketId)); }
-  }).catch(() => undefined);
+  const examples = h("div", { class: "row small", style: "margin-top:12px" }, h("span", { class: "muted" }, "Live examples:"));
+  fetch(`${JUPITER_PREDICTION_API}/events?limit=6`)
+    .then((r) => r.json())
+    .then((d) => {
+      for (const e of d.data ?? []) {
+        const m = e.markets?.[0];
+        if (m) {
+          examples.append(
+            h("button", { class: "btn small secondary", type: "button", onclick: () => { (input as HTMLInputElement).value = m.marketId; go(m.marketId); } }, m.marketId),
+          );
+        }
+      }
+    })
+    .catch(() => undefined);
 
-  root.append(h("h1", {}, "Check a Polymarket or Kalshi market"),
-    h("p", { class: "lead" }, "These markets are not made here, so there is no receipt. What we can do is describe their rules in plain facts."),
-    h("div", { class: "card" }, h("div", { class: "row" }, input, h("button", { class: "btn", id: "check-go", type: "button", onclick: () => go((input as HTMLInputElement).value) }, "Check")), examples), out);
+  root.append(
+    h("p", { class: "eyebrow" }, "External venues · Read-only Resolution Profile"),
+    h("h1", {}, "Check a Polymarket or Kalshi market"),
+    h("p", { class: "lead" }, "These markets are not created on Resolution Trust, so there is no on-chain receipt. We summarize their rules as verifiable facts."),
+    h(
+      "div",
+      { class: "card" },
+      h("div", { class: "row" }, input, h("button", { class: "btn", id: "check-go", type: "button", onclick: () => go((input as HTMLInputElement).value) }, "Inspect rules")),
+      examples,
+    ),
+    out,
+  );
   if ((input as HTMLInputElement).value) go((input as HTMLInputElement).value);
 }
 
@@ -59,12 +97,38 @@ function render(out: HTMLElement, m: Jup) {
   try {
     const r = scoreWith(2, input) as ScoreResultV2;
     const vals = subscoreValues(r);
-    panel = h("div", { class: "card", id: "wording-panel" },
-      h("div", { class: "row" }, h("strong", {}, "Wording panel"), h("span", { class: "badge limit" }, "describes the text; has not been shown to predict disputes")),
-      h("div", { class: "callout" }, h("strong", {}, "Read this first. "), "This is the old composite score, kept only to describe the wording. We tested it on held-out past Polymarket markets: it flagged 53% of the markets that were later disputed and 41% of the ones that were not (AUC 0.54, a coin flip is 0.50), it did no better than a keyword check, and two added sentences can lower it for any market. It is not evidence that a market is safe or risky."),
-      m.provider === "kalshi" ? h("div", { class: "callout bad", id: "kalshi-warning" }, h("strong", {}, "Kalshi: not validated. "), "No Kalshi dispute data exists to test against, and the cut-off flagged every Kalshi market we tried. The number below means nothing for Kalshi.") : null,
-      h("div", { class: "row" }, h("span", { class: "stat" }, h("span", { class: "n", style: "font-size:26px" }, `${r.score}`), " wording score (0 to 100)"), ...SUBSCORE_KEYS.map((k, i) => h("span", { class: "small muted" }, `${k} ${vals[i] === null ? "n/a" : vals[i]}`))),
-      h("p", { class: "small muted" }, "Unavailable parts are left out, not guessed; method and validation are in the repository (docs/method.md, docs/validation.md)."));
-  } catch (e) { panel = h("div", { class: "callout" }, "The wording panel could not be computed: " + (e as Error).message); }
-  out.append(h("h2", {}, m.title), h("p", { class: "muted small" }, `${m.provider} · ${m.marketId} · ${m.status}`), h("h3", {}, "Resolution Profile"), factsTable(facts), h("h3", {}, "The rules text"), h("pre", {}, rules), panel);
+    panel = h(
+      "div",
+      { class: "card", id: "wording-panel" },
+      h("div", { class: "row" }, h("h3", { style: "margin:0" }, "Wording panel"), h("span", { class: "badge limit" }, "describes the text; has not been shown to predict disputes")),
+      h(
+        "div",
+        { class: "callout" },
+        h("strong", {}, "Read this first. "),
+        "This is the old composite score, kept only to describe the wording. We tested it on held-out past Polymarket markets: it flagged 53% of the markets that were later disputed and 41% of the ones that were not (AUC 0.54, a coin flip is 0.50), it did no better than a keyword check, and two added sentences can lower it for any market. It is not evidence that a market is safe or risky.",
+      ),
+      m.provider === "kalshi"
+        ? h("div", { class: "callout bad", id: "kalshi-warning" }, h("strong", {}, "Kalshi: not validated. "), "No Kalshi dispute data exists to test against, and the cut-off flagged every Kalshi market we tried. The number below means nothing for Kalshi.")
+        : null,
+      h(
+        "div",
+        { class: "row", style: "margin-top:8px" },
+        h("span", { class: "mono", style: "font-size:24px;font-weight:600" }, `${r.score}`),
+        h("span", { class: "small muted" }, "wording score (0–100) ·"),
+        ...SUBSCORE_KEYS.map((k, i) => h("span", { class: "small muted mono" }, `${k}:${vals[i] === null ? "n/a" : vals[i]}`)),
+      ),
+      h("p", { class: "small muted", style: "margin:10px 0 0" }, "Unavailable parts are excluded, not guessed; method and validation are published in docs/method.md and docs/validation.md."),
+    );
+  } catch (e) {
+    panel = h("div", { class: "callout" }, humanError(e, "The wording panel could not be computed"));
+  }
+  out.append(
+    h("h2", {}, m.title),
+    h("p", { class: "muted small mono" }, `${m.provider} · ${m.marketId} · ${m.status}`),
+    h("h3", {}, "Resolution Profile"),
+    factsTable(facts),
+    h("h3", {}, "Published rules text"),
+    h("pre", {}, rules),
+    panel,
+  );
 }

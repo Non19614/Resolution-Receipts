@@ -4,6 +4,7 @@ import { readPythAccount } from "../../../src/pyth";
 import { KEEPERS } from "../config";
 import { h, iso, nowSecs, short } from "../dom";
 import { conn, liveStats } from "../state";
+import { humanError, skeletonCard, skeletonGrid, verifiedBadge } from "../ui";
 import { explorer } from "./common";
 
 function ago(secs: number): string {
@@ -14,82 +15,145 @@ function ago(secs: number): string {
 }
 
 export async function renderStatus(root: HTMLElement) {
-  const countersEl = h("div", { class: "grid c3" }, h("div", { class: "card muted" }, "Reading devnet…"));
-  const keepersEl = h("div", {}, h("p", { class: "muted" }, "Checking keeper balances and latest on-chain heartbeats…"));
-  const feedsEl = h("div", {}, h("p", { class: "muted" }, "Checking Pyth devnet push feeds…"));
-  const progEl = h("div", { class: "card muted" }, "Checking program upgrade authority…");
+  const countersEl = h("div", {}, skeletonGrid(3, "Reading live devnet counters…"));
+  const progEl = h("div", {}, skeletonCard("Verifying program upgrade authority on Solana devnet…", 1));
+  const keepersEl = h("div", {}, skeletonCard("Checking keeper SOL balances and latest confirmed heartbeats…", 2));
+  const feedsEl = h("div", {}, skeletonCard("Probing 6 Pyth devnet push feeds…", 3));
 
   root.append(
+    h("p", { class: "eyebrow" }, "Live browser telemetry · Zero backend cache"),
     h("h1", {}, "System status & keeper heartbeat"),
-    h("p", { class: "lead" }, "Live telemetry read straight from Solana devnet in your browser — no backend cache, no API keys."),
-    h("h2", {}, "Live devnet counters"), countersEl,
-    h("h2", {}, "Program immutability"), progEl,
+    h("p", { class: "lead" }, "Read directly from Solana devnet in your browser — program immutability, on-chain counters, keeper heartbeats, and Pyth feed freshness."),
+    h("h2", {}, "Live devnet counters"),
+    countersEl,
+    h("h2", {}, "Program immutability"),
+    progEl,
     h("h2", {}, "Keeper heartbeat"),
-    h("p", { class: "small muted" }, "Read directly from Solana devnet: each keeper's live SOL balance, its most recent confirmed on-chain transaction, and how many markets it settled or voided. Because the keeper only sends a transaction when a market needs evidence, finalization, or voiding, an idle gap between markets is normal."),
+    h("p", { class: "small muted", style: "margin-top:-6px" }, "Each keeper's live devnet SOL balance, most recent confirmed on-chain transaction, and total markets settled or voided. Keepers only submit transactions when a market needs action, so idle gaps between markets are normal."),
     keepersEl,
-    h("h2", {}, "Pyth devnet push feeds"), feedsEl,
+    h("h2", {}, "Pyth devnet push feeds"),
+    feedsEl,
   );
 
   // 1. Live stats + program authority + keeper stats
-  liveStats(true).then(async ({ snap, stats, receipts }) => {
-    countersEl.replaceChildren(
-      h("div", { class: "card stat" }, h("div", { class: "n" }, stats.created), h("div", { class: "l" }, "markets created"), h("div", { class: "small muted" }, `${stats.earliestWins} earliest-wins · ${stats.legacy} legacy`)),
-      h("div", { class: "card stat" }, h("div", { class: "n" }, stats.settledByKeeper), h("div", { class: "l" }, "settled by keeper"), h("div", { class: "small muted" }, `${stats.settled} settled total · ${stats.voided} voided · ${stats.open} open`)),
-      h("div", { class: "card stat" }, h("div", { class: "n" }, stats.mismatches), h("div", { class: "l" }, "mismatches"), h("div", { class: "small muted" }, `of ${stats.settled + stats.voided} checked · ${stats.stuck} awaiting void`)),
-    );
-
-    progEl.className = `callout ${snap.upgrade === null ? "ok" : "bad"}`;
-    progEl.replaceChildren(
-      h("strong", {}, snap.upgrade === null ? "Program upgrade authority: FROZEN (Authority: none). " : `Program upgrade authority NOT frozen (${snap.upgrade}). `),
-      h("a", { href: explorer(RT_PROGRAM_ID.toBase58()), target: "_blank", rel: "noreferrer" }, short(RT_PROGRAM_ID.toBase58())),
-      snap.upgrade === null ? " — nobody can upgrade the program or add a rule-editing instruction." : "",
-    );
-
-    const rows = await Promise.all(KEEPERS.map(async (k) => {
-      const pk = new PublicKey(k.pubkey);
-      const settledCount = receipts.filter((r) => r.settled?.settler === k.pubkey).length;
-      const voidedCount = receipts.filter((r) => r.voided?.settler === k.pubkey).length;
-      let sol = "?", lastTx: string | null = null, lastTime: number | null = null;
-      try { sol = ((await conn.getBalance(pk)) / 1e9).toFixed(4) + " SOL"; } catch { /* ignore */ }
-      try {
-        const sigs = await conn.getSignaturesForAddress(pk, { limit: 1 }, "confirmed");
-        if (sigs[0]) { lastTx = sigs[0].signature; lastTime = sigs[0].blockTime ?? null; }
-      } catch { /* ignore */ }
-      const ageStr = lastTime ? `${ago(Math.max(0, nowSecs() - lastTime))} (${iso(lastTime)})` : "no on-chain tx yet";
-      return h("tr", {},
-        h("td", {}, h("a", { href: explorer(k.pubkey), target: "_blank", rel: "noreferrer" }, short(k.pubkey)), h("div", { class: "small muted" }, k.label)),
-        h("td", {}, sol),
-        h("td", {}, `${settledCount} settled · ${voidedCount} voided`),
-        h("td", {}, lastTx ? h("span", {}, h("a", { href: explorer(lastTx, "tx"), target: "_blank", rel: "noreferrer" }, lastTx.slice(0, 10) + "…"), h("div", { class: "small muted" }, ageStr)) : h("span", { class: "muted" }, ageStr)),
+  liveStats(true)
+    .then(async ({ snap, stats, receipts }) => {
+      countersEl.replaceChildren(
+        h(
+          "div",
+          { class: "grid c3" },
+          h("div", { class: "card stat" }, h("div", { class: "n" }, stats.created), h("div", { class: "l" }, "markets created"), h("div", { class: "small muted" }, `${stats.earliestWins} earliest-wins · ${stats.legacy} legacy`)),
+          h("div", { class: "card stat" }, h("div", { class: "n" }, stats.settledByKeeper), h("div", { class: "l" }, "settled by keepers"), h("div", { class: "small muted" }, `${stats.settled} settled total · ${stats.voided} voided · ${stats.open} open`)),
+          h("div", { class: "card stat" }, h("div", { class: "n" }, stats.mismatches), h("div", { class: "l" }, "mismatches"), h("div", { class: "small muted" }, `of ${stats.settled + stats.voided} checked · ${stats.stuck} awaiting void`)),
+        ),
       );
-    }));
-    keepersEl.replaceChildren(h("table", {},
-      h("thead", {}, h("tr", {}, h("th", {}, "Keeper wallet"), h("th", {}, "Devnet SOL"), h("th", {}, "On-chain work"), h("th", {}, "Last confirmed tx (heartbeat)"))),
-      h("tbody", {}, ...rows)));
-  }).catch((e) => {
-    countersEl.replaceChildren(h("div", { class: "callout bad" }, `Could not read devnet: ${(e as Error).message}`));
-    keepersEl.replaceChildren();
-  });
+
+      const frozen = snap.upgrade === null;
+      progEl.replaceChildren(
+        h(
+          "div",
+          { class: `callout ${frozen ? "ok" : "bad"}` },
+          h("div", { class: "row", style: "margin-bottom:6px" },
+            verifiedBadge(frozen ? "Upgrade authority FROZEN (Authority: none)" : `Upgrade authority active (${snap.upgrade})`, frozen, "bad"),
+            h("a", { class: "small mono", href: explorer(RT_PROGRAM_ID.toBase58()), target: "_blank", rel: "noreferrer" }, short(RT_PROGRAM_ID.toBase58())),
+          ),
+          h("div", { class: "small" },
+            frozen
+              ? "Verified on-chain from ProgramData: nobody can upgrade the Resolution Trust program or add a rule-editing instruction."
+              : "Warning: the program deployer still holds upgrade authority.",
+          ),
+        ),
+      );
+
+      const rows = await Promise.all(
+        KEEPERS.map(async (k) => {
+          const pk = new PublicKey(k.pubkey);
+          const settledCount = receipts.filter((r) => r.settled?.settler === k.pubkey).length;
+          const voidedCount = receipts.filter((r) => r.voided?.settler === k.pubkey).length;
+          let sol = "?", lastTx: string | null = null, lastTime: number | null = null;
+          try { sol = ((await conn.getBalance(pk)) / 1e9).toFixed(4) + " SOL"; } catch { /* ignore */ }
+          try {
+            const sigs = await conn.getSignaturesForAddress(pk, { limit: 1 }, "confirmed");
+            if (sigs[0]) { lastTx = sigs[0].signature; lastTime = sigs[0].blockTime ?? null; }
+          } catch { /* ignore */ }
+          const ageStr = lastTime ? `${ago(Math.max(0, nowSecs() - lastTime))} (${iso(lastTime)})` : "no on-chain tx yet";
+          return h(
+            "tr",
+            {},
+            h("td", { "data-label": "Keeper wallet" },
+              h("a", { href: explorer(k.pubkey), target: "_blank", rel: "noreferrer", class: "mono", style: "font-weight:600" }, short(k.pubkey)),
+              h("div", { class: "small muted" }, k.label),
+            ),
+            h("td", { "data-label": "Devnet SOL", class: "mono" }, sol),
+            h("td", { "data-label": "On-chain work" }, `${settledCount} settled · ${voidedCount} voided`),
+            h(
+              "td",
+              { "data-label": "Last confirmed tx" },
+              lastTx
+                ? h("div", {}, h("a", { href: explorer(lastTx, "tx"), target: "_blank", rel: "noreferrer", class: "mono" }, lastTx.slice(0, 12) + "…"), h("div", { class: "small muted" }, ageStr))
+                : h("span", { class: "muted" }, ageStr),
+            ),
+          );
+        }),
+      );
+      keepersEl.replaceChildren(
+        h(
+          "div",
+          { class: "table-wrap stack" },
+          h(
+            "table",
+            {},
+            h("thead", {}, h("tr", {}, h("th", {}, "Keeper wallet"), h("th", {}, "Devnet SOL"), h("th", {}, "On-chain work"), h("th", {}, "Last confirmed tx (heartbeat)"))),
+            h("tbody", {}, ...rows),
+          ),
+        ),
+      );
+    })
+    .catch((e) => {
+      countersEl.replaceChildren(h("div", { class: "callout bad" }, humanError(e, "Could not read devnet")));
+      progEl.replaceChildren();
+      keepersEl.replaceChildren();
+    });
 
   // 2. Live Pyth feed health
-  Promise.all(PYTH_FEEDS.map(async (f) => {
-    try {
-      const px = await readPythAccount(conn, f.pushAccount);
-      const age = Math.max(0, nowSecs() - px.publishTime);
-      const val = (Number(px.price) * 10 ** px.expo).toFixed(f.strikeExpo <= -4 ? 4 : 2);
-      const fresh = age <= 300;
-      return h("tr", {},
-        h("td", {}, h("strong", {}, f.label)),
-        h("td", {}, `$${val}`),
-        h("td", {}, h("span", { class: `badge ${fresh ? "ok" : "warn"}` }, fresh ? `fresh (${age}s)` : `slow (${ago(age)})`)),
-        h("td", {}, h("a", { href: explorer(f.pushAccount.toBase58()), target: "_blank", rel: "noreferrer" }, short(f.pushAccount.toBase58()))),
-      );
-    } catch {
-      return h("tr", {}, h("td", {}, f.label), h("td", {}, "—"), h("td", {}, h("span", { class: "badge bad" }, "unreachable")), h("td", {}, short(f.pushAccount.toBase58())));
-    }
-  })).then((rows) => {
-    feedsEl.replaceChildren(h("table", {},
-      h("thead", {}, h("tr", {}, h("th", {}, "Asset"), h("th", {}, "Spot price"), h("th", {}, "Devnet freshness"), h("th", {}, "Pyth push account"))),
-      h("tbody", {}, ...rows)));
+  Promise.all(
+    PYTH_FEEDS.map(async (f) => {
+      try {
+        const px = await readPythAccount(conn, f.pushAccount);
+        const age = Math.max(0, nowSecs() - px.publishTime);
+        const val = (Number(px.price) * 10 ** px.expo).toFixed(f.strikeExpo <= -4 ? 4 : 2);
+        const fresh = age <= 300;
+        return h(
+          "tr",
+          {},
+          h("td", { "data-label": "Asset" }, h("strong", {}, f.label)),
+          h("td", { "data-label": "Spot price", class: "mono" }, `$${val}`),
+          h("td", { "data-label": "Devnet freshness" }, h("span", { class: `badge ${fresh ? "ok" : "warn"}` }, fresh ? `fresh (${age}s)` : `slow (${ago(age)})`)),
+          h("td", { "data-label": "Pyth push account" }, h("a", { href: explorer(f.pushAccount.toBase58()), target: "_blank", rel: "noreferrer", class: "mono" }, short(f.pushAccount.toBase58()))),
+        );
+      } catch {
+        return h(
+          "tr",
+          {},
+          h("td", { "data-label": "Asset" }, f.label),
+          h("td", { "data-label": "Spot price", class: "mono" }, "—"),
+          h("td", { "data-label": "Devnet freshness" }, h("span", { class: "badge bad" }, "unreachable")),
+          h("td", { "data-label": "Pyth push account", class: "mono" }, short(f.pushAccount.toBase58())),
+        );
+      }
+    }),
+  ).then((rows) => {
+    feedsEl.replaceChildren(
+      h(
+        "div",
+        { class: "table-wrap stack" },
+        h(
+          "table",
+          {},
+          h("thead", {}, h("tr", {}, h("th", {}, "Asset"), h("th", {}, "Spot price"), h("th", {}, "Devnet freshness"), h("th", {}, "Pyth push account"))),
+          h("tbody", {}, ...rows),
+        ),
+      ),
+    );
   });
 }

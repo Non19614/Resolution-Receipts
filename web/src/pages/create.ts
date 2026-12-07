@@ -7,6 +7,7 @@ import { h, iso, nowSecs } from "../dom";
 import { navigate, toast } from "../main";
 import { airdrop, throwawayWallet } from "../wallet";
 import { conn, onPageWalletChange, setWallet, wallet, walletProvider } from "../state";
+import { FEATURED_SETTLED_RECEIPT, FEATURED_VOIDED_RECEIPT, humanError, lifecycleStepper, skeletonCard } from "../ui";
 
 const MIN_MINUTES = 6; // pm-AMM markets last at least 300 s; one more minute covers rounding up to the minute
 
@@ -15,15 +16,33 @@ export async function renderCreate(root: HTMLElement) {
   let spot: number | null = null;
   let spotAge: number | null = null;
 
-  const assetSelect = h("select", { id: "asset" },
-    ...PYTH_FEEDS.map((f) => h("option", { value: f.id }, f.label)));
-  const spotLine = h("div", { id: "spot-line" }, h("p", { class: "small muted" }, "Reading live devnet Pyth price…"));
-  const thresholdPreset = h("select", { id: "threshold-preset" },
-    ...[["0", "At the current price"], ["1", "1% above the current price"], ["2", "2% above"], ["-1", "1% below"], ["-2", "2% below"], ["custom", "A price I type…"]].map(([v, t]) => h("option", { value: v }, t)));
-  const thresholdCustom = h("input", { id: "threshold-custom", type: "number", step: "0.01", placeholder: "e.g. 60.00", style: "display:none" });
-  const datePreset = h("select", { id: "date-preset" },
-    ...[["10", "In 10 minutes"], ["60", "In 1 hour"], ["360", "In 6 hours"], ["1440", "In 24 hours"], ["custom", "A date and time I pick (UTC)…"]].map(([v, t]) => h("option", { value: v }, t)));
-  const dateCustom = h("input", { id: "date-custom", type: "datetime-local", style: "display:none" });
+  const assetSelect = h("select", { id: "asset" }, ...PYTH_FEEDS.map((f) => h("option", { value: f.id }, f.label)));
+  const spotLine = h("div", { id: "spot-line" }, skeletonCard("Reading live devnet Pyth price…", 1));
+  const thresholdPreset = h(
+    "select",
+    { id: "threshold-preset" },
+    ...[
+      ["0", "At the current price"],
+      ["1", "1% above the current price"],
+      ["2", "2% above"],
+      ["-1", "1% below"],
+      ["-2", "2% below"],
+      ["custom", "A price I type…"],
+    ].map(([v, t]) => h("option", { value: v }, t)),
+  );
+  const thresholdCustom = h("input", { id: "threshold-custom", type: "number", step: "0.01", placeholder: "e.g. 60.00", style: "display:none;margin-top:8px" });
+  const datePreset = h(
+    "select",
+    { id: "date-preset" },
+    ...[
+      ["10", "In 10 minutes"],
+      ["60", "In 1 hour"],
+      ["360", "In 6 hours"],
+      ["1440", "In 24 hours"],
+      ["custom", "A date and time I pick (UTC)…"],
+    ].map(([v, t]) => h("option", { value: v }, t)),
+  );
+  const dateCustom = h("input", { id: "date-custom", type: "datetime-local", style: "display:none;margin-top:8px" });
   const seed = h("input", { id: "seed", type: "number", min: "0", value: "20" });
   const win = h("input", { id: "window", type: "number", min: "10", max: "3600", value: String(feed.defaultWindowSecs) });
   const conf = h("input", { id: "conf", type: "number", min: "1", max: "1000", value: "100" });
@@ -31,22 +50,39 @@ export async function renderCreate(root: HTMLElement) {
   const preview = h("div", { id: "preview" });
   const status = h("div", { id: "status" });
   const fund = h("div", { id: "fund" });
-  const createBtn = h("button", { class: "btn big", id: "create-btn", type: "button" }, "Create the market");
+  const createBtn = h("button", { class: "btn big", id: "create-btn", type: "button" }, "Commit rule & create market");
 
   function rule(): { rule?: PriceRuleParams; error?: string } {
     if (spot === null) return { error: `No live ${feed.name} price could be read from devnet right now.` };
     const pct = thresholdPreset.value;
     const strike = pct === "custom" ? Number(thresholdCustom.value) : spot * (1 + Number(pct) / 100);
-    if (!(strike > 0)) return { error: "Enter a price above zero." };
+    if (!(strike > 0)) return { error: "Enter a strike price above zero." };
     let endTs: number;
-    if (datePreset.value === "custom") { const t = Date.parse(dateCustom.value + "Z"); if (Number.isNaN(t)) return { error: "Pick a date and time." }; endTs = Math.ceil(t / 1000 / 60) * 60; }
-    else endTs = Math.ceil((nowSecs() + Number(datePreset.value) * 60 + 60) / 60) * 60;
-    if (endTs < nowSecs() + MIN_MINUTES * 60) return { error: `The event must be at least ${MIN_MINUTES} minutes away (pm-AMM markets last at least 5 minutes).` };
+    if (datePreset.value === "custom") {
+      const t = Date.parse(dateCustom.value + "Z");
+      if (Number.isNaN(t)) return { error: "Pick a valid UTC date and time." };
+      endTs = Math.ceil(t / 1000 / 60) * 60;
+    } else {
+      endTs = Math.ceil((nowSecs() + Number(datePreset.value) * 60 + 60) / 60) * 60;
+    }
+    if (endTs < nowSecs() + MIN_MINUTES * 60) {
+      return { error: `The event must be at least ${MIN_MINUTES} minutes away (pm-AMM markets last at least 5 minutes).` };
+    }
     const w = Number(win.value), c = Number(conf.value);
     if (!(w >= 10 && w <= 3600)) return { error: "The settlement window must be 10 to 3600 seconds." };
     if (!(c >= 1 && c <= 1000)) return { error: "The confidence limit must be 1 to 1000 bps." };
     const scale = 10 ** -feed.strikeExpo;
-    return { rule: { feedId: feed.id, feedName: feed.name, strike: BigInt(Math.round(strike * scale)), strikeExpo: feed.strikeExpo, endTs, windowSecs: w, maxConfBps: c } };
+    return {
+      rule: {
+        feedId: feed.id,
+        feedName: feed.name,
+        strike: BigInt(Math.round(strike * scale)),
+        strikeExpo: feed.strikeExpo,
+        endTs,
+        windowSecs: w,
+        maxConfBps: c,
+      },
+    };
   }
 
   function refresh() {
@@ -54,18 +90,31 @@ export async function renderCreate(root: HTMLElement) {
     dateCustom.style.display = datePreset.value === "custom" ? "" : "none";
     thresholdCustom.step = feed.strikeExpo <= -4 ? "0.0001" : "0.01";
     const { rule: r, error } = rule();
-    preview.replaceChildren(...(r ? [
-      h("h3", {}, "What will be locked on-chain"),
-      h("p", {}, h("strong", {}, `Will ${r.feedName} be above $${strikeString(r.strike, r.strikeExpo)} at ${iso(r.endTs)}?`)),
-      h("pre", { id: "rules-text" }, rulesText(r, 2)),
-      h("p", { class: "small" }, "Rules hash ", h("code", { id: "rules-hash" }, rulesHash(r, 2).toString("hex")), h("br"), "Sources hash ", h("code", { id: "sources-hash" }, sourcesHash(r, 2).toString("hex"))),
-      h("p", { class: "small muted" }, "You can recompute both hashes later from the chain: they are rebuilt from the rule parameters that get stored."),
-    ] : [h("div", { class: "callout" }, error)]));
+    preview.replaceChildren(
+      ...(r
+        ? [
+            h(
+              "div",
+              { class: "receipt-sheet" },
+              h("p", { class: "eyebrow" }, "Pre-commit preview"),
+              h("h3", {}, `Will ${r.feedName} be above $${strikeString(r.strike, r.strikeExpo)} at ${iso(r.endTs)}?`),
+              h("pre", { id: "rules-text" }, rulesText(r, 2)),
+              h("hr", { class: "receipt-divider" }),
+              h("div", { class: "small" },
+                h("div", { style: "margin-bottom:6px" }, h("span", { class: "muted" }, "Rules hash: "), h("code", { id: "rules-hash" }, rulesHash(r, 2).toString("hex"))),
+                h("div", {}, h("span", { class: "muted" }, "Sources hash: "), h("code", { id: "sources-hash" }, sourcesHash(r, 2).toString("hex"))),
+              ),
+              h("p", { class: "small muted", style: "margin:10px 0 0" }, "Both SHA-256 hashes are written on Solana before the event and recomputed independently on the receipt page."),
+            ),
+          ]
+        : [h("div", { class: "callout" }, error)]),
+    );
   }
 
   async function loadSpot() {
-    spot = null; spotAge = null;
-    spotLine.replaceChildren(h("p", { class: "small muted" }, `Reading live devnet ${feed.name} price from Pyth…`));
+    spot = null;
+    spotAge = null;
+    spotLine.replaceChildren(skeletonCard(`Reading live devnet ${feed.name} price from Pyth…`, 1));
     refresh();
     try {
       const px = await readPythAccount(conn, feed.pushAccount);
@@ -74,11 +123,28 @@ export async function renderCreate(root: HTMLElement) {
       const dec = feed.strikeExpo <= -4 ? 4 : 2;
       const stale = spotAge > 300;
       spotLine.replaceChildren(
-        h("p", { class: "small muted" }, `Live devnet ${feed.name} from Pyth: $${spot.toFixed(dec)} (published ${spotAge}s ago)`),
-        ...(stale ? [h("div", { class: "callout" }, h("strong", {}, "Slow devnet feed: "), `${feed.name} last pushed ${Math.round(spotAge / 60)} min ago on devnet. We widened the default window to ${feed.defaultWindowSecs}s; SOL/USD, BTC/USD, and ETH/USD push every ~30–90s.`)] : []),
+        h(
+          "div",
+          { class: "tile spread", style: "margin:12px 0" },
+          h("div", {},
+            h("div", { class: "small muted" }, `Live devnet ${feed.name} (Pyth)`),
+            h("div", { class: "mono", style: "font-size:20px;font-weight:600" }, `$${spot.toFixed(dec)}`),
+          ),
+          h("span", { class: `badge ${stale ? "warn" : "stated"}` }, stale ? `slow feed · ${Math.round(spotAge / 60)}m ago` : `updated ${spotAge}s ago`),
+        ),
+        ...(stale
+          ? [
+              h(
+                "div",
+                { class: "callout" },
+                h("strong", {}, "Slow devnet feed: "),
+                `${feed.name} last pushed ${Math.round(spotAge / 60)} min ago on devnet. We widened the default window to ${feed.defaultWindowSecs}s; SOL/USD, BTC/USD, and ETH/USD push every ~30–90s.`,
+              ),
+            ]
+          : []),
       );
-    } catch {
-      spotLine.replaceChildren(h("div", { class: "callout bad" }, `Could not read the live devnet ${feed.name} price.`));
+    } catch (e) {
+      spotLine.replaceChildren(h("div", { class: "callout bad" }, humanError(e, `Could not read the live devnet ${feed.name} price`)));
     }
     refresh();
   }
@@ -95,67 +161,150 @@ export async function renderCreate(root: HTMLElement) {
   async function refreshFund() {
     const w = wallet.current;
     if (!w) {
-      fund.replaceChildren(h("div", { class: "card" },
-        h("strong", {}, "How to get devnet SOL & test collateral"),
-        h("p", { class: "small" }, "1. Connect Solflare (switched to Solana Devnet) or a throwaway devnet wallet (top right)."),
-        h("p", { class: "small" }, "2. Need devnet SOL for fees (~0.04 SOL)? Use the retry airdrop button after connecting, or grab free devnet SOL from ", h("a", { href: "https://faucet.solana.com/", target: "_blank", rel: "noreferrer" }, "faucet.solana.com ↗"), "."),
-        h("p", { class: "small" }, "3. Test USDC (mUSDC collateral) comes automatically from the pm-AMM faucet when you create or trade, or via the 1-click button below.")));
+      fund.replaceChildren(
+        h(
+          "div",
+          { class: "card" },
+          h("h3", {}, "Funding on Solana devnet"),
+          h("p", { class: "small muted", style: "margin:4px 0 8px" }, "1. Connect Solflare (set to Solana Devnet) or use a browser-local throwaway wallet."),
+          h("p", { class: "small muted", style: "margin:0 0 8px" }, "2. Need devnet SOL for rent & fees (~0.04 SOL)? Use the retry airdrop button after connecting, or ", h("a", { href: "https://faucet.solana.com/", target: "_blank", rel: "noreferrer" }, "faucet.solana.com ↗"), "."),
+          h("p", { class: "small muted", style: "margin:0 0 12px" }, "3. Test USDC (mUSDC collateral) tops up automatically from the pm-AMM faucet when you create or trade."),
+          h("div", { class: "row" },
+            h("button", { class: "btn small secondary", type: "button", onclick: () => setWallet(throwawayWallet()) }, "Use throwaway devnet wallet"),
+            h("a", { class: "btn small ghost", href: "https://faucet.solana.com/", target: "_blank", rel: "noreferrer" }, "Solana faucet ↗"),
+          ),
+        ),
+      );
       return;
     }
     let sol = "?", usdc = "0";
     try { sol = ((await conn.getBalance(w.publicKey)) / 1e9).toFixed(3); } catch { /* ignore */ }
     try { usdc = (Number((await getAccount(conn, getAssociatedTokenAddressSync(MUSDC_MINT, w.publicKey))).amount) / 1e6).toFixed(2); } catch { /* no account yet */ }
-    fund.replaceChildren(h("div", { class: "card" },
-      h("div", { class: "row" },
-        h("span", {}, "Devnet SOL ", h("strong", { id: "bal-sol" }, sol)),
-        h("span", {}, "Test USDC ", h("strong", { id: "bal-usdc" }, usdc)),
-        h("button", { class: "btn small ghost", type: "button", onclick: async () => {
-          try { const res = await airdrop(conn, w.publicKey, 1, (m) => toast(m, 3000)); toast(`${res.sol} devnet SOL arrived`); }
-          catch (e) { toast((e as Error).message, 9000); }
-          refreshFund();
-        } }, "Get devnet SOL (retries)"),
-        h("a", { class: "btn small ghost", href: "https://faucet.solana.com/", target: "_blank", rel: "noreferrer" }, "Solana faucet ↗"),
-        h("button", { class: "btn small ghost", type: "button", onclick: async () => {
-          try { const r = await fetch(PM_AMM_FAUCET, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ wallet: w.publicKey.toBase58() }) }); toast(r.ok ? "1,000 test USDC sent" : "The faucet said: " + (await r.text()).slice(0, 120)); }
-          catch (e) { toast("Faucet unreachable: " + (e as Error).message); }
-          setTimeout(refreshFund, 2500);
-        } }, "Get 1,000 test USDC")),
-      h("p", { class: "small muted", style: "margin:8px 0 0" }, "Devnet SOL pays transaction/rent fees (~0.04 SOL per market); test mUSDC is mock collateral from the pm-AMM faucet.")));
+    fund.replaceChildren(
+      h(
+        "div",
+        { class: "card" },
+        h("div", { class: "spread" },
+          h("div", {},
+            h("div", { class: "small muted" }, `Connected · ${w.label}`),
+            h("div", { class: "row", style: "margin-top:4px" },
+              h("span", {}, "Devnet SOL ", h("strong", { id: "bal-sol", class: "mono" }, sol)),
+              h("span", { class: "muted" }, "·"),
+              h("span", {}, "Test USDC ", h("strong", { id: "bal-usdc", class: "mono" }, usdc)),
+            ),
+          ),
+          h("div", { class: "row" },
+            h("button", {
+              class: "btn small secondary",
+              type: "button",
+              onclick: async () => {
+                try { const res = await airdrop(conn, w.publicKey, 1, (m) => toast(m, 3000)); toast(`${res.sol} devnet SOL arrived`); }
+                catch (e) { toast(humanError(e), 9000); }
+                refreshFund();
+              },
+            }, "Get devnet SOL"),
+            h("a", { class: "btn small ghost", href: "https://faucet.solana.com/", target: "_blank", rel: "noreferrer" }, "Solana faucet ↗"),
+            h("button", {
+              class: "btn small secondary",
+              type: "button",
+              onclick: async () => {
+                try {
+                  const r = await fetch(PM_AMM_FAUCET, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ wallet: w.publicKey.toBase58() }) });
+                  toast(r.ok ? "1,000 test USDC sent" : "Faucet returned: " + (await r.text()).slice(0, 120));
+                } catch (e) { toast(humanError(e, "mUSDC faucet unreachable")); }
+                setTimeout(refreshFund, 2500);
+              },
+            }, "Get 1,000 test USDC"),
+          ),
+        ),
+        h("p", { class: "small muted", style: "margin:10px 0 0" }, "Devnet SOL pays transaction/rent fees (~0.04 SOL per market); test mUSDC is mock collateral from the pm-AMM faucet."),
+      ),
+    );
   }
   onPageWalletChange(refreshFund);
 
   createBtn.addEventListener("click", async () => {
     const w = wallet.current;
-    if (!w) { toast("Connect Solflare first (top right)."); return; }
+    if (!w) { toast("Connect Solflare or a throwaway wallet first (top right)."); return; }
     const { rule: r, error } = rule();
     if (!r) { toast(error!); return; }
     createBtn.disabled = true;
-    status.replaceChildren(h("p", { class: "muted" }, "Starting…"));
+    status.replaceChildren(skeletonCard("Preparing on-chain commitment transactions…", 1));
     try {
-      const out = await createMarket(walletProvider(w), r, Math.round(Number(open.value) * 100), Number(seed.value), (_s, detail) => status.replaceChildren(h("div", { class: "callout ok" }, detail)));
-      toast("Market created. Opening it…");
+      const out = await createMarket(
+        walletProvider(w),
+        r,
+        Math.round(Number(open.value) * 100),
+        Number(seed.value),
+        (_s, detail) => status.replaceChildren(h("div", { class: "callout ok" }, detail)),
+      );
+      toast("Market committed on devnet. Opening market page…");
       navigate(`/market/${out.pmMarket.toBase58()}`);
     } catch (e) {
-      status.replaceChildren(h("div", { class: "callout bad" }, "Could not create the market: " + ((e as Error).message || String(e)).slice(0, 300)));
+      status.replaceChildren(h("div", { class: "callout bad" }, humanError(e, "Could not create the market")));
       createBtn.disabled = false;
     }
   });
 
   root.append(
-    h("h1", {}, "Create a market"),
-    h("p", { class: "lead" }, "Pick a Pyth template. Nothing is signed until you press Create, and the exact rules and their hashes are shown first."),
-    h("div", { class: "callout" }, h("strong", {}, "No devnet SOL? Try the no-funds path: "), "inspect a ", h("a", { href: "/receipt/D1s6MbedDNVAd2HspXW63zE4hjgzsbtQL5gC3xBoGQcr", "data-link": true }, "settled Solflare receipt"), ", a ", h("a", { href: "/receipt/8nNKEcRuqCqw43V1Fry1Uax5746KjaNpwbdEbesKmydQ", "data-link": true }, "voided + LP-returned receipt"), ", the ", h("a", { href: "/bench", "data-link": true }, "103-variant attack bench"), ", or ", h("a", { href: "/status", "data-link": true }, "keeper status"), " — zero wallet or SOL required."),
+    h("p", { class: "eyebrow" }, "Step 1 of 4 · Rule commitment"),
+    h("h1", {}, "Create a self-settling market"),
+    h("p", { class: "lead" }, "Pick a Pyth template. The exact rules text and SHA-256 hashes are previewed before your wallet signs anything."),
+    lifecycleStepper("committed"),
+    h(
+      "div",
+      { class: "callout neutral" },
+      h("strong", {}, "No devnet SOL? Try the no-funds path: "),
+      "inspect a ",
+      h("a", { href: `/receipt/${FEATURED_SETTLED_RECEIPT}`, "data-link": true }, "settled Solflare receipt"),
+      ", a ",
+      h("a", { href: `/receipt/${FEATURED_VOIDED_RECEIPT}`, "data-link": true }, "voided + LP-returned receipt"),
+      ", the ",
+      h("a", { href: "/bench", "data-link": true }, "103-variant bench"),
+      ", or ",
+      h("a", { href: "/status", "data-link": true }, "keeper status"),
+      ".",
+    ),
     spotLine,
-    h("div", { class: "card" },
-      h("label", {}, "Asset (Pyth devnet push feed)"), assetSelect,
-      h("label", {}, "Question: will it be above…"), thresholdPreset, thresholdCustom,
-      h("label", {}, "…at (the event time)"), datePreset, dateCustom,
-      h("details", {}, h("summary", {}, "Settings you can leave alone"),
-        h("label", {}, "Liquidity you add (test USDC)"), seed, h("label", {}, "Opening YES price (%)"), open,
-        h("label", {}, "Settlement window after the event (seconds)"), win, h("label", {}, "Widest allowed Pyth confidence (bps of price)"), conf)),
-    preview, fund,
-    h("div", { class: "row", style: "margin:14px 0" }, createBtn, h("span", { class: "small muted" }, "You will be asked to approve up to 3 transactions.")), status,
-    ...(wallet.current ? [] : [h("div", { class: "small muted" }, "No Solflare? You can use a ", h("button", { class: "btn small ghost", type: "button", onclick: () => setWallet(throwawayWallet()) }, "throwaway devnet wallet"), " kept in this browser.")]),
+    h(
+      "div",
+      { class: "grid c2" },
+      h(
+        "div",
+        {},
+        h(
+          "div",
+          { class: "card", style: "margin-top:0" },
+          h("h3", {}, "Market template"),
+          h("label", { for: "asset" }, "Asset (Pyth devnet push feed)"),
+          assetSelect,
+          h("label", { for: "threshold-preset" }, "Question: will it be above…"),
+          thresholdPreset,
+          thresholdCustom,
+          h("label", { for: "date-preset" }, "…at (UTC event time)"),
+          datePreset,
+          dateCustom,
+          h(
+            "details",
+            {},
+            h("summary", {}, "Settings you can leave alone"),
+            h("label", { for: "seed" }, "Liquidity you add (test USDC)"),
+            seed,
+            h("label", { for: "open-price" }, "Opening YES price (%)"),
+            open,
+            h("label", { for: "window" }, "Settlement window after the event (seconds)"),
+            win,
+            h("label", { for: "conf" }, "Widest allowed Pyth confidence (bps of price)"),
+            conf,
+          ),
+          h("div", { class: "row", style: "margin-top:18px" }, createBtn, h("span", { class: "small muted" }, "Up to 3 devnet approvals.")),
+          status,
+        ),
+        fund,
+      ),
+      preview,
+    ),
   );
-  loadSpot(); refreshFund();
+  loadSpot();
+  refreshFund();
 }

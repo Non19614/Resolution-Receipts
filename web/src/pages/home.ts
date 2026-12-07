@@ -1,6 +1,15 @@
-import { h } from "../dom";
+import { h, short } from "../dom";
 import { liveStats } from "../state";
-import { short } from "../dom";
+import {
+  FEATURED_SETTLED_RECEIPT,
+  FEATURED_VOIDED_RECEIPT,
+  arrowRightIcon,
+  emptyState,
+  humanError,
+  lifecycleStepper,
+  skeletonCard,
+  skeletonGrid,
+} from "../ui";
 import { phaseBadge } from "./common";
 
 interface BenchAttack { category: string; area: string }
@@ -11,54 +20,161 @@ async function benchNumbers() {
     if (!a.length) return null;
     const c = (k: string) => a.filter((x) => x.category === k).length;
     const classes = b.totals?.classes ?? new Set(a.map((x) => x.area)).size;
-    return { total: a.length, classes, refused: c("REFUSED"), flagged: c("FLAGGED"), handled: c("HANDLED"), missed: c("MISSED"), watcher: c("NEEDS_WATCHER") };
-  } catch { return null; }
+    return {
+      total: a.length,
+      classes,
+      refused: c("REFUSED"),
+      flagged: c("FLAGGED"),
+      handled: c("HANDLED"),
+      missed: c("MISSED"),
+      watcher: c("NEEDS_WATCHER"),
+    };
+  } catch {
+    return null;
+  }
 }
 
 export async function renderHome(root: HTMLElement) {
-  const counters = h("div", { class: "grid c3" }, h("div", { class: "card muted" }, "Reading the chain…"));
-  const table = h("div", {}, h("p", { class: "muted" }, "Loading markets…"));
-  const bench = h("div", { class: "card stat big" }, h("div", { class: "l" }, "Loading the attack bench…"));
+  const counters = h("div", {}, skeletonGrid(3, "Reading live devnet counters…"));
+  const table = h("div", {}, skeletonCard("Loading on-chain markets from Solana devnet…", 3));
+  const bench = h("div", {}, skeletonCard("Loading local LiteSVM attack bench…", 2));
 
   root.append(
-    h("h1", {}, "Resolution receipts"),
-    h("p", { class: "lead" }, "Make a prediction market whose rules are locked on-chain before it starts. When it settles you get a receipt that anyone can recompute: from the chain, in the browser or with one command."),
-    h("div", { class: "row" }, h("a", { class: "btn big", href: "/create", "data-link": true, id: "cta-create" }, "Create a market, get a receipt"), h("a", { class: "btn ghost big", href: "/status", "data-link": true }, "Keeper status"), h("a", { class: "btn ghost big", href: "/check", "data-link": true }, "Check Polymarket / Kalshi")),
-    h("div", { class: "callout", style: "margin-top:12px" }, h("strong", {}, "No devnet SOL? Try the no-funds path: "), "open a ", h("a", { href: "/receipt/D1s6MbedDNVAd2HspXW63zE4hjgzsbtQL5gC3xBoGQcr", "data-link": true }, "real Solflare + Railway settled receipt"), ", a ", h("a", { href: "/receipt/8nNKEcRuqCqw43V1Fry1Uax5746KjaNpwbdEbesKmydQ", "data-link": true }, "voided + LP-returned receipt"), ", or the ", h("a", { href: "/bench", "data-link": true }, "103-variant local LiteSVM bench"), " — no wallet or funds needed."),
-    h("h2", {}, "The measured number"), bench,
-    h("h2", {}, "Live from devnet"), counters,
+    h(
+      "section",
+      { class: "hero-sheet" },
+      h("p", { class: "eyebrow" }, "Solana devnet · PREDICT pm-AMM · Pyth · Frozen upgrade authority"),
+      h("h1", { class: "hero-title" }, "A market that settles itself, plus a receipt anyone can recompute."),
+      h(
+        "p",
+        { class: "lead" },
+        "Commit the price rule and source hash on-chain before the event, settle from the earliest valid Pyth update, and audit every line independently.",
+      ),
+      h(
+        "div",
+        { class: "row", style: "margin-top:4px" },
+        h(
+          "a",
+          { class: "btn big", href: `/receipt/${FEATURED_SETTLED_RECEIPT}`, "data-link": true, id: "cta-try-no-wallet" },
+          "Try without a wallet",
+          arrowRightIcon(),
+        ),
+        h("a", { class: "btn big secondary", href: "/create", "data-link": true, id: "cta-create" }, "Create a market"),
+        h("a", { class: "btn big ghost", href: "/status", "data-link": true }, "Keeper status"),
+      ),
+      h(
+        "p",
+        { class: "small muted", style: "margin:12px 0 0" },
+        "No SOL or wallet needed to inspect: ",
+        h("a", { href: `/receipt/${FEATURED_SETTLED_RECEIPT}`, "data-link": true }, "settled Solflare receipt"),
+        " · ",
+        h("a", { href: `/receipt/${FEATURED_VOIDED_RECEIPT}`, "data-link": true }, "voided + LP-returned receipt"),
+        " · ",
+        h("a", { href: "/bench", "data-link": true }, "103-variant attack bench"),
+      ),
+      lifecycleStepper("receipt", { preview: true }),
+    ),
+
+    h("h2", {}, "The measured number"),
+    bench,
+
+    h("h2", {}, "Live from Solana devnet"),
+    counters,
+
     h("h2", {}, "How a receipt works"),
-    h("div", { class: "grid c2" },
-      h("div", { class: "card" }, h("strong", {}, "1. Commit"), h("p", { class: "small" }, "You pick an asset, a threshold and a time. The rules text and its sources are hashed and stored on-chain before the event, and the pm-AMM market is handed to a program PDA, so not even you can resolve it by hand.")),
-      h("div", { class: "card" }, h("strong", {}, "2. Trade"), h("p", { class: "small" }, "Anyone trades YES and NO on the PREDICT pm-AMM through a shareable link.")),
-      h("div", { class: "card" }, h("strong", {}, "3. Settle"), h("p", { class: "small" }, "A keeper submits the first Pyth price update after the event and finalizes. The earliest update anyone submitted wins, and a later one is refused.")),
-      h("div", { class: "card" }, h("strong", {}, "4. Recompute"), h("p", { class: "small" }, "The receipt page rebuilds the rules from the chain, re-hashes them, and recomputes the outcome from the Pyth update. Every line says how to check it yourself."))),
-    h("h2", {}, "What this does that a price market does not"),
-    h("div", { class: "card" }, h("p", {}, "A price market is judged by its prices and its liquidity. A receipt is judged by whether its resolution can be checked afterwards. Every market made here commits its rules and sources as hashes on-chain before the event, hands the pm-AMM authority to a program no person controls, settles from the earliest valid oracle update anyone submitted, and ends with a receipt you recompute yourself. We also publish how it fails: a scripted bench of settlement attacks (including the ones that need a watcher), a demonstrated attack on our own settlement rule, a market left stuck on purpose, and a risk score that we validated and that did not work."),
-      h("p", { class: "small muted" }, "This compares us with the generic design of an hourly price market. It is not a survey of competitors, and each claim above is something you can check.")),
-    h("div", { class: "callout" }, h("strong", {}, "What this does not do. "), "Settlement needs at least one honest watcher to submit the first in-window update (a Railway keeper does, but we do not promise uptime). If nobody settles in time, anyone can void the market after the timeout so LPs can reclaim matched liquidity, while single-side YES or NO holders may be unable to recover their funds in third-party pm-AMM. The Resolution Trust program's upgrade authority is permanently frozen on devnet, but it runs with mock USDC and is unaudited."),
-    h("h2", {}, "Markets"), table,
+    h(
+      "div",
+      { class: "grid c2" },
+      h("div", { class: "card" }, h("h3", {}, "1. Commit"), h("p", { class: "small muted", style: "margin:0" }, "Pick a Pyth asset, strike, and UTC time. The rules text and sources are SHA-256 hashed on-chain before the event, and pm-AMM resolution authority is locked to our frozen program PDA.")),
+      h("div", { class: "card" }, h("h3", {}, "2. Trade"), h("p", { class: "small muted", style: "margin:0" }, "Share the market URL so anyone can buy or sell YES and NO on PREDICT pm-AMM, claim winnings after settlement, or redeem matched pairs anytime.")),
+      h("div", { class: "card" }, h("h3", {}, "3. Settle (or void)"), h("p", { class: "small muted", style: "margin:0" }, "A permissionless keeper submits the earliest valid in-window Pyth update and finalizes after a 60 s correction delay. If no update lands in time, anyone can void the market so LPs recover matched liquidity.")),
+      h("div", { class: "card" }, h("h3", {}, "4. Recompute"), h("p", { class: "small muted", style: "margin:0" }, "Open the receipt in your browser or run one keyless CLI command to re-derive the hashes from on-chain parameters and verify the outcome without trusting our servers.")),
+    ),
+
+    h(
+      "div",
+      { class: "callout" },
+      h("strong", {}, "Honest limits: "),
+      "Earliest-wins settlement assumes at least one honest watcher submits the first in-window update (our Railway keeper runs continuously, without an uptime SLA). If a market is voided, only LP matched YES+NO pairs return via pm-AMM; single-side trader shares may be unrecoverable. Upgrade authority is frozen on devnet, but contracts run with mock USDC and are unaudited.",
+    ),
+
+    h("h2", {}, "On-chain markets"),
+    table,
   );
 
   benchNumbers().then((b) => {
-    bench.replaceChildren(...(b
-      ? [h("div", { class: "n" }, `${b.refused} of ${b.total}`), h("div", { class: "l" }, `scripted settlement attack variants across ${b.classes} distinct classes refused by the program (local LiteSVM)`),
-         h("div", { class: "small", style: "margin-top:8px" }, `${b.flagged} more are caught by recomputation; ${b.handled} controls behave as designed; `, h("strong", {}, `${b.missed} missed and ${b.watcher} depend on a watcher`), ". ", h("a", { href: "/bench", "data-link": true }, "See every attack, including the ones that get through."))]
-      : [h("div", { class: "l" }, "The attack bench result is not published yet.")]));
+    bench.replaceChildren(
+      b
+        ? h(
+            "div",
+            { class: "card stat big" },
+            h("div", { class: "spread" },
+              h("div", {},
+                h("div", { class: "n" }, `${b.refused} of ${b.total}`),
+                h("div", { class: "l", style: "margin-top:4px" }, `scripted settlement attack variants across ${b.classes} distinct classes refused by the program (local LiteSVM)`),
+              ),
+              h("a", { class: "btn secondary small", href: "/bench", "data-link": true }, "Inspect all 103 variants", arrowRightIcon()),
+            ),
+            h(
+              "div",
+              { class: "small muted", style: "margin-top:10px" },
+              `${b.flagged} flagged by recomputation · ${b.handled} controls handled as designed · `,
+              h("strong", { style: "color:var(--rt-ink)" }, `${b.missed} missed and ${b.watcher} need a watcher`),
+              " (listed first in the bench).",
+            ),
+          )
+        : emptyState("Attack bench not published", "Run npm run bench to generate docs/results/bench.json and web/public/bench.json."),
+    );
   });
 
   try {
     const { stats, receipts } = await liveStats();
     counters.replaceChildren(
-      h("div", { class: "card stat" }, h("div", { class: "n", id: "stat-created" }, stats.created), h("div", { class: "l" }, "markets created"), h("div", { class: "small muted" }, `${stats.earliestWins} earliest-wins, ${stats.legacy} created before it`)),
-      h("div", { class: "card stat" }, h("div", { class: "n", id: "stat-keeper" }, stats.settledByKeeper), h("div", { class: "l" }, "settled by the keeper"), h("div", { class: "small muted" }, `${stats.settled} settled in all; ${stats.settledByBuilder} by the builder wallet`)),
-      h("div", { class: "card stat" }, h("div", { class: "n", id: "stat-mismatch" }, stats.mismatches), h("div", { class: "l" }, "mismatches"), h("div", { class: "small muted" }, `settled/voided outcomes that disagree with the rule, of ${stats.settled + stats.voided} checked; ${stats.voided} voided, ${stats.stuck} awaiting void`)),
+      h(
+        "div",
+        { class: "grid c3" },
+        h("div", { class: "card stat" }, h("div", { class: "n", id: "stat-created" }, stats.created), h("div", { class: "l" }, "markets created"), h("div", { class: "small muted" }, `${stats.earliestWins} earliest-wins · ${stats.legacy} legacy`)),
+        h("div", { class: "card stat" }, h("div", { class: "n", id: "stat-keeper" }, stats.settledByKeeper), h("div", { class: "l" }, "settled by keepers"), h("div", { class: "small muted" }, `${stats.settled} settled total · ${stats.settledByBuilder} by builder wallet`)),
+        h("div", { class: "card stat" }, h("div", { class: "n", id: "stat-mismatch" }, stats.mismatches), h("div", { class: "l" }, "mismatches"), h("div", { class: "small muted" }, `of ${stats.settled + stats.voided} checked · ${stats.voided} voided · ${stats.stuck} awaiting void`)),
+      ),
     );
-    table.replaceChildren(h("table", {}, h("thead", {}, h("tr", {}, h("th", {}, "Market"), h("th", {}, "Rule"), h("th", {}, "State"), h("th", {}, "Outcome"), h("th", {}, ""))),
-      h("tbody", {}, ...[...receipts].reverse().map((r) => h("tr", {},
-        h("td", {}, h("a", { href: `/market/${r.market}`, "data-link": true }, r.name.length > 44 ? r.name.slice(0, 44) + "…" : r.name), h("div", { class: "small muted" }, short(r.market))),
-        h("td", {}, r.flow === "earliest-wins" ? "earliest wins" : "legacy"), h("td", {}, phaseBadge(r)),
-        h("td", {}, r.settled ? `${r.settled.outcome}${r.failing.length ? " (check fails)" : ""}` : r.voided ? "VOID" : "—"),
-        h("td", {}, h("a", { href: `/receipt/${r.market}`, "data-link": true }, "receipt")))))));
-  } catch (e) { counters.replaceChildren(h("div", { class: "callout bad" }, `Could not read devnet: ${(e as Error).message}`)); table.replaceChildren(); }
+    if (!receipts.length) {
+      table.replaceChildren(emptyState("No markets on devnet yet", "Create the first self-settling market to see it listed here.", h("a", { class: "btn", href: "/create", "data-link": true }, "Create a market")));
+      return;
+    }
+    table.replaceChildren(
+      h(
+        "div",
+        { class: "table-wrap stack" },
+        h(
+          "table",
+          {},
+          h("thead", {}, h("tr", {}, h("th", {}, "Market"), h("th", {}, "Rule"), h("th", {}, "State"), h("th", {}, "Outcome"), h("th", {}, "Audit"))),
+          h(
+            "tbody",
+            {},
+            ...[...receipts].reverse().map((r) =>
+              h(
+                "tr",
+                {},
+                h(
+                  "td",
+                  { "data-label": "Market" },
+                  h("a", { href: `/market/${r.market}`, "data-link": true, style: "font-weight:600" }, r.name.length > 48 ? r.name.slice(0, 48) + "…" : r.name),
+                  h("div", { class: "small muted mono" }, short(r.market)),
+                ),
+                h("td", { "data-label": "Rule" }, r.flow === "earliest-wins" ? "earliest wins" : "legacy"),
+                h("td", { "data-label": "State" }, phaseBadge(r)),
+                h("td", { "data-label": "Outcome", class: "mono" }, r.settled ? `${r.settled.outcome}${r.failing.length ? " (check fails)" : ""}` : r.voided ? "VOID" : "—"),
+                h("td", { "data-label": "Audit" }, h("a", { class: "btn small secondary", href: `/receipt/${r.market}`, "data-link": true }, "Receipt")),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  } catch (e) {
+    counters.replaceChildren(h("div", { class: "callout bad" }, humanError(e, "Could not read Solana devnet")));
+    table.replaceChildren();
+  }
 }
