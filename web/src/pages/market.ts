@@ -293,6 +293,12 @@ export async function renderMarket(root: HTMLElement, addr: string) {
       { class: "folio rise" },
       h(
         "div",
+        { class: "callout bad", id: "void-trade-warning", style: "margin:0 0 16px" },
+        h("strong", {}, "Before your first buy — void warning: "),
+        "If no valid Pyth update lands in the window and this market is voided, only LP liquidity (matched YES+NO pairs) is returned. Single-side YES or NO holders may lose their funds because the third-party pm-AMM has no single-side void refund.",
+      ),
+      h(
+        "div",
         { class: "grid c2" },
         priceEl,
         h(
@@ -341,13 +347,7 @@ export async function renderMarket(root: HTMLElement, addr: string) {
       tradeMsg,
       h(
         "div",
-        { class: "callout bad", id: "void-trade-warning", style: "margin-top:16px" },
-        h("strong", {}, "Void warning: "),
-        "If this market cannot settle and is voided, only LP liquidity (matched YES+NO pairs) is returned. Single-side YES or NO holders may be unable to recover their funds because the third-party pm-AMM has no single-side void refund.",
-      ),
-      h(
-        "div",
-        { class: "callout", id: "losing-claim-warning", style: "margin-top:10px" },
+        { class: "callout", id: "losing-claim-warning", style: "margin-top:14px" },
         h("strong", {}, "Claim warning: "),
         "After settlement, pm-AMM ",
         h("code", {}, "claim_winnings"),
