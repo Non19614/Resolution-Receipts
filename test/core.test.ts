@@ -8,7 +8,7 @@ import { decodePriceUpdate } from "../src/pyth";
 import { evaluateRule, rulesHash, rulesText, rulesTextV1, sourcesDoc, sourcesHash, strikeString, type PriceRuleParams } from "../src/rules";
 import { PYTH_RECEIVER_ID, SOL_USD_FEED_ID } from "../src/config";
 import { PYTH_FEEDS, feedById, feedByName } from "../src/constants";
-import { accruedReserves, estimateSellOutput } from "../src/tx";
+import { accruedReserves, estimateSellOutput, pmYesPrice } from "../src/tx";
 import { checkSettlement } from "../src/settle";
 import { rescoreSnapshot } from "../src/cli/rescore";
 import type { MarketDoc, ScoreSnapshot } from "../src/store";
@@ -156,4 +156,19 @@ test("estimateSellOutput is symmetric at 50/50 reserves and respects 2% fee & no
   assert.ok(Math.abs(yesOut - noOut) < 1e-12, `symmetry mismatch: ${yesOut} vs ${noOut}`);
   assert.equal(estimateSellOutput(r0, r0, 0, 4, "yes").output, 0);
   assert.equal(estimateSellOutput(r0, r0, L, 0, "no").output, 0);
+});
+
+test("pmYesPrice reads snake_case decoded pm-AMM accounts and returns null after expiry", () => {
+  const toI80F48 = (n: number) => ({ toString: () => (BigInt(Math.round(n * 1e6)) << 48n).toString() });
+  const raw = {
+    end_ts: { toString: () => "1100" },
+    last_accrual_ts: { toString: () => "1000" },
+    l_zero: toI80F48(2),
+    reserve_yes: toI80F48(10),
+    reserve_no: toI80F48(10),
+  };
+  const p = pmYesPrice(raw, 1050);
+  assert.ok(p !== null && Math.abs(p - 0.5) < 1e-6, `expected ~0.50 at symmetric reserves, got ${p}`);
+  assert.equal(pmYesPrice(raw, 1100), null);
+  assert.equal(pmYesPrice(null, 1050), null);
 });

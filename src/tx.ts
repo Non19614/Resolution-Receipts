@@ -373,18 +373,32 @@ export async function fetchScoreAnchor(p: AnchorProvider, anchorer: PublicKey, s
  */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export function accruedReserves(a: any, nowSecs: number) {
-  const endTs = Number(a.endTs.toString());
-  const lastAccrualTs = Number((a.lastAccrualTs ?? a.startTs).toString());
+  const endTs = Number((a.endTs ?? a.end_ts).toString());
+  const lastAccrualTs = Number((a.lastAccrualTs ?? a.last_accrual_ts ?? a.startTs ?? a.start_ts).toString());
   const remaining = Math.max(0, endTs - nowSecs);
   const prevRemaining = Math.max(remaining, endTs - lastAccrualTs);
   const ratio = prevRemaining > 0 ? Math.sqrt(remaining / prevRemaining) : 0;
   return {
     endTs,
     remaining,
-    lEff: i80f48ToNumber(a.lZero) * Math.sqrt(remaining),
-    reserveYes: i80f48ToNumber(a.reserveYes) * ratio,
-    reserveNo: i80f48ToNumber(a.reserveNo) * ratio,
+    lEff: i80f48ToNumber(a.lZero ?? a.l_zero) * Math.sqrt(remaining),
+    reserveYes: i80f48ToNumber(a.reserveYes ?? a.reserve_yes) * ratio,
+    reserveNo: i80f48ToNumber(a.reserveNo ?? a.reserve_no) * ratio,
   };
+}
+
+/** Implied YES probability (0..1) from decoded pm-AMM market reserves, or null once trading closed or unseeded. */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export function pmYesPrice(a: any, nowSecs: number): number | null {
+  if (!a) return null;
+  try {
+    const { remaining, lEff, reserveYes, reserveNo } = accruedReserves(a, nowSecs);
+    if (remaining <= 0 || lEff <= 0) return null;
+    const p = priceFromReserves(reserveYes, reserveNo, lEff);
+    return Number.isFinite(p) ? Math.min(1, Math.max(0, p)) : null;
+  } catch {
+    return null;
+  }
 }
 
 /**

@@ -5,6 +5,7 @@ import { connectSolflare, throwawayWallet } from "./wallet";
 import { clearPageWalletListeners, setWallet, wallet } from "./state";
 import { crossIcon, humanError, menuIcon, receiptMarkIcon, themeIcon } from "./ui";
 import { renderHome } from "./pages/home";
+import { renderMarkets } from "./pages/markets";
 import { renderCreate } from "./pages/create";
 import { renderMarket } from "./pages/market";
 import { renderReceipt } from "./pages/receipt";
@@ -29,7 +30,8 @@ export function navigate(path: string) {
 }
 
 const NAV_ITEMS = [
-  { href: "/", label: "Register", sub: "Live devnet markets & featured receipt" },
+  { href: "/", label: "Overview", sub: "Featured receipt & live devnet proof" },
+  { href: "/markets", label: "Markets", sub: "Open, settled & voided devnet markets" },
   { href: "/create", label: "Create", sub: "Commit rules & launch on devnet" },
   { href: "/bench", label: "Bench", sub: "103 local LiteSVM attack variants" },
   { href: "/status", label: "Status", sub: "Keeper heartbeat & Pyth feeds" },
@@ -179,6 +181,7 @@ function syncActiveNav() {
 
 const routes: [RegExp, (m: RegExpMatchArray, root: HTMLElement) => void | Promise<void>][] = [
   [/^\/$/, (_m, r) => renderHome(r)],
+  [/^\/markets\/?$/, (_m, r) => renderMarkets(r)],
   [/^\/create\/?$/, (_m, r) => renderCreate(r)],
   [/^\/market\/([1-9A-HJ-NP-Za-km-z]{32,44})\/?$/, (m, r) => renderMarket(r, m[1])],
   [/^\/receipt\/([1-9A-HJ-NP-Za-km-z]{32,44})\/?$/, (m, r) => renderReceipt(r, m[1])],
@@ -235,6 +238,7 @@ app.append(
     h("div", { class: "footer-bar" },
       h("span", {}, "Solana devnet only · Mock USDC, no real money · Neither Resolution Trust nor pm-AMM is audited."),
       h("div", { class: "row" },
+        h("a", { href: "/markets", "data-link": true }, "Markets"),
         h("a", { href: "/status", "data-link": true }, "Keeper status"),
         h("a", { href: "/bench", "data-link": true }, "Attack bench"),
         h("a", { href: "/check", "data-link": true }, "External markets"),

@@ -145,8 +145,14 @@ async function main() {
     let fundedOk = false;
     await step("fund a throwaway test wallet (SOL from the builder wallet, test USDC from the pm-AMM faucet)", async () => {
       if (!builder) throw new Error("no builder wallet to fund the test wallet");
+      await sleep(4000); // avoid public devnet RPC 429 immediately after read-only getProgramAccounts calls
+      let bh = "";
+      for (let attempt = 0; attempt < 4; attempt++) {
+        try { bh = (await conn.getLatestBlockhash()).blockhash; break; }
+        catch (e) { if (attempt === 3) throw e; await sleep(4000 * (attempt + 1)); }
+      }
       const tx = new Transaction().add(SystemProgram.transfer({ fromPubkey: builder.publicKey, toPubkey: kp.publicKey, lamports: 0.25 * LAMPORTS_PER_SOL }));
-      tx.feePayer = builder.publicKey; tx.recentBlockhash = (await conn.getLatestBlockhash()).blockhash; tx.sign(builder);
+      tx.feePayer = builder.publicKey; tx.recentBlockhash = bh; tx.sign(builder);
       await conn.confirmTransaction(await conn.sendRawTransaction(tx.serialize()), "confirmed");
       const res = await fetch(PM_AMM_FAUCET, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ wallet: kp.publicKey.toBase58() }) });
       let via = "pm-AMM faucet";

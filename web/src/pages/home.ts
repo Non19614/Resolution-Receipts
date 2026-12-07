@@ -1,4 +1,4 @@
-import { h, short } from "../dom";
+import { h } from "../dom";
 import { liveStats } from "../state";
 import {
   FEATURED_SETTLED_RECEIPT,
@@ -10,7 +10,7 @@ import {
   lifecycleStepper,
   skeletonCard,
 } from "../ui";
-import { phaseBadge } from "./common";
+import { marketsListWidget } from "./markets";
 
 interface BenchAttack { category: string; area: string }
 async function benchNumbers() {
@@ -68,6 +68,8 @@ export async function renderHome(root: HTMLElement) {
           "p",
           { class: "small muted", style: "margin:14px 0 0" },
           "Zero wallet or SOL needed: ",
+          h("a", { href: "/markets", "data-link": true }, "browse all markets"),
+          " · ",
           h("a", { href: `/receipt/${FEATURED_SETTLED_RECEIPT}`, "data-link": true }, "settled Solflare receipt"),
           " · ",
           h("a", { href: `/receipt/${FEATURED_VOIDED_RECEIPT}`, "data-link": true }, "voided LP-return receipt"),
@@ -137,7 +139,12 @@ export async function renderHome(root: HTMLElement) {
       "); neither Resolution Trust nor pm-AMM is audited. Earliest-wins settlement assumes at least one honest watcher submits the first in-window update (our Railway keeper runs continuously with no SLA). On a voided market, only LP matched YES+NO pairs return via pm-AMM; single-side trader shares may be unrecoverable.",
     ),
 
-    h("h2", {}, "On-chain market register"),
+    h(
+      "div",
+      { class: "spread", style: "align-items:baseline;margin-top:34px;margin-bottom:8px" },
+      h("h2", { style: "margin:0" }, "On-chain markets"),
+      h("a", { class: "small", href: "/markets", "data-link": true }, "Full markets page →"),
+    ),
     table,
   );
 
@@ -172,7 +179,7 @@ export async function renderHome(root: HTMLElement) {
   });
 
   try {
-    const { stats, receipts } = await liveStats();
+    const { snap, stats, receipts } = await liveStats();
     counters.replaceChildren(
       h(
         "div",
@@ -186,37 +193,7 @@ export async function renderHome(root: HTMLElement) {
       table.replaceChildren(emptyState("No markets on devnet yet", "Create the first self-settling market to see it listed here.", h("a", { class: "btn", href: "/create", "data-link": true }, "Create a market")));
       return;
     }
-    table.replaceChildren(
-      h(
-        "div",
-        { class: "table-wrap stack rise" },
-        h(
-          "table",
-          {},
-          h("thead", {}, h("tr", {}, h("th", {}, "Market"), h("th", {}, "Rule"), h("th", {}, "State"), h("th", {}, "Outcome"), h("th", {}, "Audit"))),
-          h(
-            "tbody",
-            {},
-            ...[...receipts].reverse().map((r) =>
-              h(
-                "tr",
-                {},
-                h(
-                  "td",
-                  { "data-label": "Market" },
-                  h("a", { href: `/market/${r.market}`, "data-link": true, style: "font-weight:600;color:var(--rt-ink)" }, r.name.length > 48 ? r.name.slice(0, 48) + "…" : r.name),
-                  h("div", { class: "small muted mono" }, short(r.market)),
-                ),
-                h("td", { "data-label": "Rule", class: "muted" }, r.flow === "earliest-wins" ? "earliest wins" : "legacy"),
-                h("td", { "data-label": "State" }, phaseBadge(r)),
-                h("td", { "data-label": "Outcome", class: "mono" }, r.settled ? `${r.settled.outcome}${r.failing.length ? " (check fails)" : ""}` : r.voided ? "VOID" : "—"),
-                h("td", { "data-label": "Audit" }, h("a", { class: "btn small ghost", href: `/receipt/${r.market}`, "data-link": true }, "Receipt")),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
+    table.replaceChildren(marketsListWidget(snap.markets, receipts, "all"));
   } catch (e) {
     counters.replaceChildren(h("div", { class: "callout bad" }, humanError(e, "Could not read Solana devnet")));
     table.replaceChildren();
