@@ -17,4 +17,4 @@ Readings used by the design:
   A rule "prev_publish_time < end_ts <= publish_time" ("the first Pythnet message at or after the event")
   would therefore match a pushed update only when end_ts falls in the one second before a push: about 1 in 40.
 - Fetching that exact message needs Hermes history. Hermes answered HTTP 401 without a key on 5 Dec 2026
-  (hermes.pyth.network and hermes-beta.pyth.network update endpoints); Strike's README reports the same.
+  (hermes.pyth.network and hermes-beta.pyth.network update endpoints).

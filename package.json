@@ -4,6 +4,14 @@
   "private": true,
   "description": "Know how a prediction market will resolve before you trade, and check afterward that it did.",
   "license": "MIT",
+  "engines": {
+    "node": ">=20.20.0"
+  },
+  "overrides": {
+    "@solana/errors": {
+      "commander": "^12.1.0"
+    }
+  },
   "scripts": {
     "score": "tsx src/cli/score.ts",
     "market": "tsx src/cli/market.ts",

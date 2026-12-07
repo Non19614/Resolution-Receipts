@@ -75,6 +75,15 @@ Cloned `https://github.com/Non19614/Resolution-Trust.git` into an empty director
 | Redeem matched pair (`redeem_pair`) | **PASS** | Returned **`9.999999` of `10.000000 mUSDC`** (`0.000001` fixed-point rounding dust) | [`38YjvJHP…`](https://explorer.solana.com/tx/38YjvJHPLSP72GupN2tJMMiDHXJ6mc3YwKJeepqpP2jRfdUmisXzAuca4PbBzyLgczSjNTk7jbapQaoEjDBDhrbu?cluster=devnet) |
 | Keyless `verify` + `resolve` (`RT_WALLET=/nonexistent`) | **PASS** | `VERIFIED` and `MATCH (record VOID, pm-AMM UNRESOLVED)` | Keyless CLI |
 
+### B2. Multi-Asset Railway Keeper End-to-End Settlements (`BTC/USD` & `ETH/USD`)
+
+| Asset & Market | Outcome & Pyth Price | Create & Deposit Txs | Railway Keeper Submit & Finalize Txs | Keyless `verify` / `resolve` |
+|---|---|---|---|---|
+| **BTC/USD > `$48,197.73`** (`GHzTxT5fqeb78Tsrq6zW5qMNSaYMtSHe9cBdD8QRfJZi`, 60 s window) | **NO** (`$48,069.1784` at `06:59:06Z`, settled by `HN94h9hW…`) | [create](https://explorer.solana.com/tx/5hedKekXTsvTM1KQQpgbBJxnWstn8hX4puUq8twYXbh6ZVbGTPxFhabRyuViqcginKy6s2yLuJg1RcWV59cMguRL?cluster=devnet) · [deposit](https://explorer.solana.com/tx/3Mwt45woSXeuVHLMpaCLwLhjSujrhej6dNKfSkZ3Tgc6611YQB5Kcn2iiqzs6SEyu5qNsaUQwwH3HvAeL4MrXQwA?cluster=devnet) | [submit](https://explorer.solana.com/tx/3AozocY72GBgVA1xMDGNiKY4cVSomKYnm1KqnoFkaQ9iQ9v97hPpDAEPkgPmk4x7atDRGrirUvaVAD8PS7X7rhCc?cluster=devnet) · [finalize](https://explorer.solana.com/tx/5xsbsRpknaWFTx5XWRe8vhsQ5SgaFbqvA3QWXyrEiKgnJcdJqM5Rb4A9eKSFJSLsXww8AizbWxvTL8zioEWgUx6Z?cluster=devnet) | `VERIFIED` / `MATCH` |
+| **ETH/USD > `$1,509.50`** (`HMHrgU2jRTDJUMN2ejUQMExNAHRV9pWPrQBCR7o6GcJx`, 180 s window) | **YES** (`$1,510.3551` at `09:20:27Z`, settled by `HN94h9hW…`) | [create](https://explorer.solana.com/tx/cNT3r9XWz93Ftg4PaNkCPgkNPbHFS826scVN3kwugbfZNbn44p5qj9MHRTwLSfNyMHvB9v3KDY7tzTDddJ9kjFM?cluster=devnet) · [deposit](https://explorer.solana.com/tx/3UAQ5bbZmfhfts9c3TvBPbsTvw3b5Cpy2Hm2Tj1N6yTT5EkiS7BWrDgNeyueXLwWGUj8s2idLXrpFXLwwB21mrrC?cluster=devnet) | [submit](https://explorer.solana.com/tx/56tKe6cYMyVaG3KsGMUPTP9D8iMTC7aKsKYwZY9uymWUXtsTCEiHovtpWjqxDJrhoHTcMVjw4wVZ9vAVzM3Fi7Po?cluster=devnet) · [finalize](https://explorer.solana.com/tx/5DwBoTbbRwMatGaqd2TjfnfQhPKiovqQF1uuqh7N31aeoPG8GqSkX1drbqeeFuFhz8M8qsb4ixj1du8ksP8rPzp1?cluster=devnet) | `VERIFIED` / `MATCH` |
+
+*(Note: an earlier 60 s-window `ETH/USD` trial `CykrWMkepQnduEb6nZFHWT2PnemPtNvgTcE2fJvJ7EJX` had no devnet ETH push during that 60 s window and was auto-voided cleanly by the Railway keeper, [void tx](https://explorer.solana.com/tx/3BGNayNrT67TH9CTthSwcbgyhXFtZiWm8Z1KGK2FqwPDbW9mBgJnS6pf82z4UV2HPdJ9joDbGUyqiUms4nBzgTjn?cluster=devnet); using a 180 s window on `HMHrgU2j…` settled cleanly to YES. Final devnet `npm run stats`: `29` created, `21` settled — `13` by keeper wallets — `6` voided, `2` open, `0` mismatches, `0` receipt failures.)*
+
 ### C. Manual On-Chain Attacks (sent on devnet with `skipPreflight: true` against M1)
 
 | Attack | Result | On-Chain Error / Effect | Solana Explorer Tx |
@@ -86,6 +95,15 @@ Cloned `https://github.com/Non19614/Resolution-Trust.git` into an empty director
 | **Double claim B — retry after re-initializing empty ATAs** (both `user_yes` and `user_no` exist with `0` balance) | **REFUSED on-chain** | `AnchorError: InsufficientBalance (6006) — Insufficient user token balance.`; `mUSDC` unchanged (`422.366426 → 422.366426`) | [`3HGTas5Z…`](https://explorer.solana.com/tx/3HGTas5ZTd5dxyDKERmpVekrDDUWSJt85Hi8gc9YiDho7q3ws2nphWQ1fxxnEVmwgRcRhNNMx8A1unZVS8eV5jV9?cluster=devnet) |
 | **Creator direct pm-AMM override** (`npm run attack -- override`) | **REFUSED on-chain** | `AnchorError: Unauthorized (6008)` | [`7tGGjAri…`](https://explorer.solana.com/tx/7tGGjAriKiFDJSkexXcVdnsu2oFTupyqtESJ7pzKR6gkxwXdZfxBau1RGDXu9EJwbgtbsutZjWneFk9et2hHffw?cluster=devnet) |
 | **Edit committed rules** (`npm run attack -- update-rules`) | **REFUSED on-chain** | `AnchorError: InstructionFallbackNotFound (101)` | [`4EDBvW1M…`](https://explorer.solana.com/tx/4EDBvW1MfHLDhEhMNTPSjcSr4ZDAmWdv68YNdSqGCtv6XDA2mLfXsNuioJ6eTTy4Jsgmrd264uQLjNJq2QKdJJrh?cluster=devnet) |
+
+### D. Multi-Asset Railway Keeper Settlements (`BTC/USD` & `ETH/USD`)
+
+| Feed | Market | Outcome (Railway keeper `HN94h9hW…`) | Create / Deposit | SubmitEvidence | Finalize | Keyless `verify` / `resolve` |
+|---|---|---|---|---|---|---|
+| **BTC/USD** | [`GHzTxT5f…`](https://resolution-trust.vercel.app/receipt/GHzTxT5fqeb78Tsrq6zW5qMNSaYMtSHe9cBdD8QRfJZi) (`>$48197.73`, 60 s window) | **NO** (`$48069.1784` at `06:59:06Z`) | [`5hedKekX…`](https://explorer.solana.com/tx/5hedKekXTsvTM1KQQpgbBJxnWstn8hX4puUq8twYXbh6ZVbGTPxFhabRyuViqcginKy6s2yLuJg1RcWV59cMguRL?cluster=devnet) / [`3Mwt45wo…`](https://explorer.solana.com/tx/3Mwt45woSXeuVHLMpaCLwLhjSujrhej6dNKfSkZ3Tgc6611YQB5Kcn2iiqzs6SEyu5qNsaUQwwH3HvAeL4MrXQwA?cluster=devnet) | [`3AozocY7…`](https://explorer.solana.com/tx/3AozocY72GBgVA1xMDGNiKY4cVSomKYnm1KqnoFkaQ9iQ9v97hPpDAEPkgPmk4x7atDRGrirUvaVAD8PS7X7rhCc?cluster=devnet) | [`5xsbsRpk…`](https://explorer.solana.com/tx/5xsbsRpknaWFTx5XWRe8vhsQ5SgaFbqvA3QWXyrEiKgnJcdJqM5Rb4A9eKSFJSLsXww8AizbWxvTL8zioEWgUx6Z?cluster=devnet) | `VERIFIED` / `MATCH` |
+| **ETH/USD** | [`HMHrgU2j…`](https://resolution-trust.vercel.app/receipt/HMHrgU2jRTDJUMN2ejUQMExNAHRV9pWPrQBCR7o6GcJx) (`>$1509.50`, 180 s window) | **YES** (`$1510.3551` at `09:20:27Z`) | [`cNT3r9XW…`](https://explorer.solana.com/tx/cNT3r9XWz93Ftg4PaNkCPgkNPbHFS826scVN3kwugbfZNbn44p5qj9MHRTwLSfNyMHvB9v3KDY7tzTDddJ9kjFM?cluster=devnet) / [`3UAQ5bbZ…`](https://explorer.solana.com/tx/3UAQ5bbZmfhfts9c3TvBPbsTvw3b5Cpy2Hm2Tj1N6yTT5EkiS7BWrDgNeyueXLwWGUj8s2idLXrpFXLwwB21mrrC?cluster=devnet) | [`56tKe6cY…`](https://explorer.solana.com/tx/56tKe6cYMyVaG3KsGMUPTP9D8iMTC7aKsKYwZY9uymWUXtsTCEiHovtpWjqxDJrhoHTcMVjw4wVZ9vAVzM3Fi7Po?cluster=devnet) | [`5DwBoTbb…`](https://explorer.solana.com/tx/5DwBoTbbRwMatGaqd2TjfnfQhPKiovqQF1uuqh7N31aeoPG8GqSkX1drbqeeFuFhz8M8qsb4ixj1du8ksP8rPzp1?cluster=devnet) | `VERIFIED` / `MATCH` |
+
+*(An earlier `60 s`-window `ETH/USD` market [`CykrWMke…`](https://resolution-trust.vercel.app/receipt/CykrWMkepQnduEb6nZFHWT2PnemPtNvgTcE2fJvJ7EJX) saw no devnet ETH push during that 60 s window and was auto-voided by the Railway keeper, [`3BGNayNr…`](https://explorer.solana.com/tx/3BGNayNrT67TH9CTthSwcbgyhXFtZiWm8Z1KGK2FqwPDbW9mBgJnS6pf82z4UV2HPdJ9joDbGUyqiUms4nBzgTjn?cluster=devnet), `VERIFIED` / `MATCH`; the subsequent `180 s`-window market `HMHrgU2j…` settled cleanly to YES.)*
 
 ---
 
@@ -144,10 +162,9 @@ The following items were **not** run because they require a real human/device ou
    - Save screenshots + transaction signatures (e.g., in `docs/results/m4/solflare-mobile-pass.md`).
 2. **Real trader feedback sessions (`docs/user-check.md`):**
    - Currently **`0`** real trader sessions are recorded. Have 2–3 real prediction-market traders try the live URL (no guidance) and record their verbatim answers to the protocol questions in `docs/user-check.md`.
-3. **Submission demo video link (`ADD-VIDEO` in `README.md`):**
-   - An automated UI walkthrough recording exists at `docs/evidence/ui/archival-folio-walkthrough.webm`, but the final narrated demo video URL (`ADD-VIDEO` in `README.md`) still needs to be recorded/uploaded and pasted in.
-4. **Remaining `JUDGES.md` `planned` claims (optional before submission):**
-   - Claim 1 (`docs/sources.md` if any external news facts are cited — note `README.md` currently uses an explicitly labeled illustrative scenario rather than an uncited news event).
-   - Claim 4 (`npm run markets -- --live` CLI, currently browser-only via `/check`).
-   - Claim 12 (`on-chain` mismatch flag is M5; off-chain mismatch flagging is verified in `npm test` and `npm run bench` `O01`–`O05`, `V09`).
-   - Claim 15 ("Every attack has a fix" remains intentionally `planned`/false because 4 attacks are genuinely `MISSED` and 3 require a watcher in `docs/bench.md`).
+3. **Narrated demo video:**
+   - An automated UI walkthrough recording exists at `docs/evidence/ui/archival-folio-walkthrough.webm`; if you want a narrated demo video linked in `README.md`, record/upload it and share the URL.
+4. **Items marked `not claimed` in `JUDGES.md`:**
+   - Claim 4 (`npm run markets -- --live` CLI; browser `/check` covers live open-market inspection instead).
+   - Claim 12 on-chain mismatch flag (off-chain mismatch flagging is `verified` via `npm test` + `npm run bench` `O01`–`O05`, `V09`; on-chain flag is M5 / not claimed).
+   - Claim 15 ("Every attack has a fix" is `not claimed` because 4 attacks are genuinely `MISSED` and 3 require a watcher in `docs/bench.md`).

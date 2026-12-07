@@ -162,8 +162,8 @@ export async function renderMarket(root: HTMLElement, addr: string) {
           "div",
           { class: "tile", style: "margin-top:10px" },
           h("h3", {}, "Claim winnings"),
-          h("p", { class: "small muted", style: "margin:0 0 10px" }, `Market resolved ${winSide}. You hold ${(Number(winBal) / 1e6).toFixed(2)} winning ${winSide} shares (1 test USDC each).`),
-          h("button", { class: "btn", id: "claim-winnings", type: "button", onclick: claimWinnings }, winBal > 0n ? `Claim ${(Number(winBal) / 1e6).toFixed(2)} test USDC` : "Burn losing shares / claim"),
+          h("p", { class: "small muted", style: "margin:0 0 10px" }, `Market resolved ${winSide}. You hold ${(Number(winBal) / 1e6).toFixed(2)} winning ${winSide} shares (1 test USDC each). Claiming burns both YES and NO shares — claiming with only losing shares burns them for 0 mUSDC.`),
+          h("button", { class: "btn", id: "claim-winnings", type: "button", onclick: claimWinnings }, winBal > 0n ? `Claim ${(Number(winBal) / 1e6).toFixed(2)} test USDC` : "Burn losing shares (0 mUSDC)"),
         ),
       );
     }
@@ -319,6 +319,14 @@ export async function renderMarket(root: HTMLElement, addr: string) {
         { class: "callout bad", id: "void-trade-warning", style: "margin-top:16px" },
         h("strong", {}, "Void warning: "),
         "If this market cannot settle and is voided, only LP liquidity (matched YES+NO pairs) is returned. Single-side YES or NO holders may be unable to recover their funds because the third-party pm-AMM has no single-side void refund.",
+      ),
+      h(
+        "div",
+        { class: "callout", id: "losing-claim-warning", style: "margin-top:10px" },
+        h("strong", {}, "Claim warning: "),
+        "After settlement, pm-AMM ",
+        h("code", {}, "claim_winnings"),
+        " burns both YES and NO shares atomically and pays 1 test USDC only per winning share. Claiming with only losing shares burns them for 0 mUSDC.",
       ),
       h("p", { class: "small muted", style: "margin:8px 0 0" }, "Trading uses PREDICT pm-AMM (2% fee on the USDC leg). Test USDC only; pm-AMM is not audited."),
     ),
