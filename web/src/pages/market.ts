@@ -6,6 +6,7 @@ import { MUSDC_MINT, PM_AMM_FAUCET, PM_AMM_ID, feedById } from "../../../src/con
 import { decide, type KeeperMarket } from "../../../src/keeper";
 import { readPythAccount } from "../../../src/pyth";
 import { buildReceipt } from "../../../src/receipt";
+import { buildBuyTicket, buildSellTicket, type PoolReserves } from "../../../src/ticket";
 import { accruedReserves, ensureMusdc, estimateSellOutput, finalizeMarket, pmClient, resolveMarket, returnVoidedLiquidity, submitEvidence, voidMarket } from "../../../src/tx";
 import { copyButton, h, iso, nowSecs } from "../dom";
 import { toast } from "../main";
@@ -109,6 +110,8 @@ export async function renderMarket(root: HTMLElement, addr: string) {
 
   // ---- trade & position (buy, sell, claim winnings, redeem-pair)
   const priceEl = h("div", { class: "tile" }, h("div", { class: "stat-n" }, "…"), h("div", { class: "small muted" }, "Reading pm-AMM pool…"));
+  const ticketBox = h("div", { class: "tile", id: "trade-ticket", style: "margin-top:12px" }, h("div", { class: "small muted" }, "Calculating live pm-AMM ticket payout…"));
+  const sellTicketBox = h("div", { class: "small muted", id: "sell-ticket", style: "margin-top:8px" });
   const tradeMsg = h("div", { class: "small", id: "trade-msg", style: "margin-top:10px" });
   const amount = h("input", { id: "trade-amount", type: "number", min: "0.1", step: "0.1", value: "2" });
   const sellAmt = h("input", { id: "sell-amount", type: "number", min: "0.1", step: "0.1", value: "1" });
@@ -116,6 +119,55 @@ export async function renderMarket(root: HTMLElement, addr: string) {
   const posBox = h("div", { id: "position-box", style: "margin-top:14px" });
 
   let heldYes = 0n, heldNo = 0n, marketOpen = false;
+  let latestReserves: PoolReserves | null = null;
+
+  function renderBuyTickets() {
+    if (!latestReserves || !marketOpen) {
+      ticketBox.replaceChildren(
+        h("div", { class: "folio-serial", style: "margin-bottom:4px" }, "PLAIN-LANGUAGE TICKET"),
+        h("div", { class: "small muted" }, "Trading has closed for this market. Open the receipt below to verify settlement or void status."),
+      );
+      return;
+    }
+    const usdc = Number((amount as HTMLInputElement).value);
+    const yesT = buildBuyTicket(r.rule, latestReserves, "yes", usdc);
+    const noT = buildBuyTicket(r.rule, latestReserves, "no", usdc);
+    if (!yesT || !noT) {
+      ticketBox.replaceChildren(
+        h("div", { class: "folio-serial", style: "margin-bottom:4px" }, "PLAIN-LANGUAGE TICKET"),
+        h("div", { class: "small muted" }, "Enter an amount above 0 mUSDC to see exact YES and NO payouts from live pm-AMM reserves."),
+      );
+      return;
+    }
+    ticketBox.replaceChildren(
+      h("div", { class: "folio-serial", style: "margin-bottom:6px" }, "PLAIN-LANGUAGE TICKET · LIVE PM-AMM QUOTE"),
+      h("p", { class: "small", id: "ticket-yes", style: "margin:0 0 8px" }, h("strong", { style: "color:var(--rt-ok)" }, "YES ticket: "), yesT.sentence),
+      h("p", { class: "small", id: "ticket-no", style: "margin:0" }, h("strong", {}, "NO ticket: "), noT.sentence),
+    );
+  }
+
+  function renderSellTickets() {
+    if (!latestReserves || !marketOpen || (heldYes <= 0n && heldNo <= 0n)) {
+      sellTicketBox.replaceChildren();
+      return;
+    }
+    const req = Number((sellAmt as HTMLInputElement).value);
+    const lines: HTMLElement[] = [];
+    if (heldYes > 0n) {
+      const amt = Math.min(req, Number(heldYes) / 1e6);
+      const t = buildSellTicket(r.rule, latestReserves, "yes", amt);
+      if (t) lines.push(h("p", { class: "small", id: "ticket-sell-yes", style: "margin:0 0 6px" }, h("strong", {}, "Sell YES: "), t.sentence));
+    }
+    if (heldNo > 0n) {
+      const amt = Math.min(req, Number(heldNo) / 1e6);
+      const t = buildSellTicket(r.rule, latestReserves, "no", amt);
+      if (t) lines.push(h("p", { class: "small", id: "ticket-sell-no", style: "margin:0" }, h("strong", {}, "Sell NO: "), t.sentence));
+    }
+    sellTicketBox.replaceChildren(...lines);
+  }
+
+  amount.addEventListener("input", renderBuyTickets);
+  sellAmt.addEventListener("input", renderSellTickets);
   async function readBal(mint: PublicKey, owner: PublicKey): Promise<bigint> {
     try { return (await getAccount(conn, getAssociatedTokenAddressSync(mint, owner))).amount; } catch { return 0n; }
   }
@@ -128,6 +180,8 @@ export async function renderMarket(root: HTMLElement, addr: string) {
       const a = st as any;
       const { remaining, lEff, reserveYes, reserveNo } = accruedReserves(a, nowSecs());
       marketOpen = remaining > 0;
+      latestReserves = { remaining, lEff, reserveYes, reserveNo };
+      renderBuyTickets();
       if (remaining <= 0) {
         priceEl.replaceChildren(
           h("div", { class: "folio-serial", style: "margin-bottom:4px" }, "MARKET POOL"),
@@ -172,6 +226,7 @@ export async function renderMarket(root: HTMLElement, addr: string) {
           h("h3", {}, "Sell shares before expiry"),
           h("label", { for: "sell-amount" }, "Shares to sell"),
           sellAmt,
+          sellTicketBox,
           h("div", { class: "row", style: "margin-top:10px" },
             ...(heldYes > 0n ? [h("button", { class: "btn small", id: "sell-yes", type: "button", onclick: () => sell("yes") }, `Sell YES (${(Number(heldYes) / 1e6).toFixed(2)} held)`)] : []),
             ...(heldNo > 0n ? [h("button", { class: "btn small secondary", id: "sell-no", type: "button", onclick: () => sell("no") }, `Sell NO (${(Number(heldNo) / 1e6).toFixed(2)} held)`)] : []),
@@ -204,6 +259,7 @@ export async function renderMarket(root: HTMLElement, addr: string) {
       );
     }
     posBox.replaceChildren(...items);
+    renderSellTickets();
   }
 
   async function buy(side: "yes" | "no") {
@@ -343,6 +399,7 @@ export async function renderMarket(root: HTMLElement, addr: string) {
           bal,
         ),
       ),
+      ticketBox,
       posBox,
       tradeMsg,
       h(
