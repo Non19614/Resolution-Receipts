@@ -189,7 +189,7 @@ npm run attack -- <name> <PM_AMM_MARKET>           # send adversarial tx to devn
 |---|---|
 | Resolution Trust program | `GVwDtXTzxxj1A9tLPfmkPmMSkjuthXZ4BBxnaDwxTmZP` (upgraded 6 Dec 2026 with `void_market`, tx `5HSkSzae…`; **upgrade authority permanently frozen**, `Authority: none`, [freeze tx](https://explorer.solana.com/tx/2LGE79wtVtZ4KAtXMucU9sCj42YCwwEHJEanhJZeFnQc3Z9QAAefVeJEBR2pPhNTTKVRYtw3We8B8BAVqyro5wZN?cluster=devnet)) |
 | PREDICT pm-AMM program | `GV1FMGHRYBjQLaghE5fnGuYCuCcpdt3GD5xEX3TwN16y` |
-| Pyth push accounts (devnet) | `SOL/USD` `7UVimffx…`, `BTC/USD` `4cSM2e6r…`, `ETH/USD` `42amVS4K…`, `XAU/USD` `2uPQGpm8…`, `JUP/USD` `7dbob1ps…`, `PYTH/USD` `8vjchtMu…` (`src/constants.ts`) |
+| Pyth push accounts (devnet) | **Settled end-to-end:** `SOL/USD` `7UVimffx…`, `BTC/USD` `4cSM2e6r…`, `ETH/USD` `42amVS4K…` · **Wired:** `XAU/USD` `2uPQGpm8…`, `JUP/USD` `7dbob1ps…`, `PYTH/USD` `8vjchtMu…` (`PYTH/USD` void + LP return verified; `src/constants.ts`) |
 | Railway always-on keeper wallet (public key only) | `HN94h9hWtQWDJNEo97iwpfaq2JxyFw3ZXc4YtUdpUTc6` (`config/keepers.json`; secret stored only in Railway `RT_KEEPER_KEY_JSON`) |
 | Earlier local dev keeper wallet (public key only) | `BhEhgQG5uwFwF4dv8ApSYcFo8LpAFFYqCdzneW7te1iu` (`config/keepers.json`) |
 
