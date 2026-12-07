@@ -3,7 +3,7 @@ import "./style.css";
 import { clear, h } from "./dom";
 import { connectSolflare, throwawayWallet } from "./wallet";
 import { clearPageWalletListeners, setWallet, wallet } from "./state";
-import { closeIcon, humanError, menuIcon, receiptMarkIcon, themeIcon } from "./ui";
+import { humanError, receiptMarkIcon, themeIcon } from "./ui";
 import { renderHome } from "./pages/home";
 import { renderCreate } from "./pages/create";
 import { renderMarket } from "./pages/market";
@@ -42,38 +42,56 @@ const desktopNav = h(
 );
 
 function currentTheme(): "light" | "dark" {
-  return document.documentElement.dataset.theme === "dark" ? "dark" : "light";
+  return document.documentElement.dataset.theme === "light" ? "light" : "dark";
 }
 
 const themeBtn = h("button", {
-  class: "icon-btn",
+  class: "icon-btn press",
   type: "button",
   "aria-label": "Toggle color theme",
-  title: "Switch light / dark theme",
+  title: "Switch dark / light theme",
 });
 function renderThemeBtn() {
   clear(themeBtn);
   themeBtn.append(themeIcon(currentTheme()));
 }
-themeBtn.addEventListener("click", () => {
+themeBtn.addEventListener("click", (e) => {
   const next = currentTheme() === "dark" ? "light" : "dark";
-  document.documentElement.dataset.theme = next;
-  try { localStorage.setItem("rt:theme", next); } catch { /* ignore */ }
-  renderThemeBtn();
+  const apply = () => {
+    document.documentElement.dataset.theme = next;
+    try { localStorage.setItem("rt:theme", next); } catch { /* ignore */ }
+    renderThemeBtn();
+  };
+  const rect = themeBtn.getBoundingClientRect();
+  const x = (e as MouseEvent).clientX || rect.left + rect.width / 2;
+  const y = (e as MouseEvent).clientY || rect.top + rect.height / 2;
+  // Circular reveal transition if supported and motion is allowed
+  const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const doc = document as any;
+  if (!reduced && typeof doc.startViewTransition === "function") {
+    document.documentElement.style.setProperty("--vt-x", `${x}px`);
+    document.documentElement.style.setProperty("--vt-y", `${y}px`);
+    document.documentElement.setAttribute("data-theme-switch", "true");
+    doc.startViewTransition(apply).finished.finally(() => document.documentElement.removeAttribute("data-theme-switch"));
+  } else {
+    apply();
+  }
 });
 renderThemeBtn();
 
 let menuOpen = false;
 let menuNodes: HTMLElement[] = [];
-const menuBtn = h("button", {
-  class: "icon-btn menu-toggle",
-  type: "button",
-  "aria-label": "Open menu",
-  "aria-expanded": "false",
-});
-function renderMenuBtn() {
-  clear(menuBtn);
-  menuBtn.append(menuOpen ? closeIcon() : menuIcon());
+const burgerEl = h("span", { class: "burger", "aria-hidden": "true" }, h("i"), h("i"));
+const menuBtn = h(
+  "button",
+  { class: "icon-btn press menu-toggle", type: "button", "aria-label": "Open menu", "aria-expanded": "false" },
+  burgerEl,
+);
+
+function syncMenuBtn() {
+  if (menuOpen) burgerEl.setAttribute("data-open", "true");
+  else burgerEl.removeAttribute("data-open");
   menuBtn.setAttribute("aria-expanded", String(menuOpen));
   menuBtn.setAttribute("aria-label", menuOpen ? "Close menu" : "Open menu");
 }
@@ -83,27 +101,27 @@ function closeMenu() {
   menuOpen = false;
   for (const n of menuNodes) n.remove();
   menuNodes = [];
-  renderMenuBtn();
+  syncMenuBtn();
 }
 
 function openMenu() {
   if (menuOpen) { closeMenu(); return; }
   menuOpen = true;
-  renderMenuBtn();
+  syncMenuBtn();
   const scrim = h("button", { class: "menu-scrim", type: "button", "aria-label": "Close menu", onclick: closeMenu });
   const w = wallet.current;
   const drawerWallet = h("div", { class: "drawer-wallet" });
   if (w) {
     drawerWallet.append(
       h("div", { class: "row" }, h("span", { class: "wallet-dot" }), h("strong", { class: "small" }, w.label), h("span", { class: "wallet-addr" }, `${w.publicKey.toBase58().slice(0, 6)}…${w.publicKey.toBase58().slice(-4)}`)),
-      h("button", { class: "btn small ghost", type: "button", onclick: async () => { await w.disconnect?.(); setWallet(null); closeMenu(); } }, "Disconnect wallet"),
+      h("button", { class: "btn small secondary press", type: "button", onclick: async () => { await w.disconnect?.(); setWallet(null); closeMenu(); } }, "Disconnect wallet"),
     );
   } else {
     drawerWallet.append(
       h("div", { class: "small muted" }, "Devnet wallet (optional for reading receipts)"),
       h("div", { class: "row" },
-        h("button", { class: "btn small", type: "button", onclick: async () => { closeMenu(); try { setWallet(await connectSolflare()); } catch (e) { toast(humanError(e), 7000); } } }, "Connect Solflare"),
-        h("button", { class: "btn small secondary", type: "button", onclick: () => { setWallet(throwawayWallet()); closeMenu(); } }, "Throwaway wallet"),
+        h("button", { class: "btn small press", type: "button", onclick: async () => { closeMenu(); try { setWallet(await connectSolflare()); } catch (e) { toast(humanError(e), 7000); } } }, "Connect Solflare"),
+        h("button", { class: "btn small secondary press", type: "button", onclick: () => { setWallet(throwawayWallet()); closeMenu(); } }, "Throwaway wallet"),
       ),
     );
   }
@@ -113,12 +131,7 @@ function openMenu() {
     ...NAV_ITEMS.map((item) =>
       h(
         "a",
-        {
-          class: "drawer-link",
-          href: item.href,
-          "data-link": true,
-          "data-here": location.pathname.startsWith(item.href) ? "true" : undefined,
-        },
+        { class: "drawer-link", href: item.href, "data-link": true, "data-here": location.pathname.startsWith(item.href) ? "true" : undefined },
         h("span", {}, h("span", { class: "drawer-link-title" }, item.label), h("span", { class: "drawer-link-sub" }, item.sub)),
         location.pathname.startsWith(item.href) ? h("span", { class: "badge verified" }, "Here") : null,
       ),
@@ -129,8 +142,16 @@ function openMenu() {
   document.body.append(scrim, drawer);
 }
 menuBtn.addEventListener("click", openMenu);
-renderMenuBtn();
 window.addEventListener("keydown", (e) => { if (e.key === "Escape") closeMenu(); });
+
+// Desktop pointer spotlight tracking for `.spot` cards
+document.addEventListener("pointermove", (e) => {
+  const card = (e.target as HTMLElement | null)?.closest<HTMLElement>(".spot");
+  if (!card) return;
+  const r = card.getBoundingClientRect();
+  card.style.setProperty("--mx", `${e.clientX - r.left}px`);
+  card.style.setProperty("--my", `${e.clientY - r.top}px`);
+});
 
 function renderWallet() {
   clear(walletBox);
@@ -144,13 +165,13 @@ function renderWallet() {
         h("span", { class: "wallet-dot", "aria-hidden": "true" }),
         h("span", { class: "wallet-label" }, w.label),
         h("span", { class: "wallet-addr" }, `${addr.slice(0, 4)}…${addr.slice(-4)}`),
-        h("button", { class: "btn small ghost", style: "min-height:28px;padding:0 10px;border:0", type: "button", onclick: async () => { await w.disconnect?.(); setWallet(null); } }, "Disconnect"),
+        h("button", { class: "btn small secondary press", style: "min-height:30px;padding:0 10px", type: "button", onclick: async () => { await w.disconnect?.(); setWallet(null); } }, "Disconnect"),
       ),
     );
   } else {
     walletBox.append(
       h("button", {
-        class: "btn small",
+        class: "btn small press",
         id: "connect-solflare",
         type: "button",
         onclick: async () => {
@@ -159,7 +180,7 @@ function renderWallet() {
         },
       }, "Connect Solflare"),
       h("button", {
-        class: "btn small secondary wallet-throwaway-desktop",
+        class: "btn small secondary press wallet-throwaway-desktop",
         id: "connect-throwaway",
         type: "button",
         title: "A key kept in this browser, devnet only",
@@ -207,10 +228,10 @@ async function route() {
     }
   }
   view.append(
-    h("div", { class: "card" },
+    h("div", { class: "card rise" },
       h("h1", {}, "Page not found"),
       h("p", { class: "lead" }, "No market, receipt, or page exists at this path."),
-      h("a", { class: "btn", href: "/", "data-link": true }, "Back to Resolution Receipts"),
+      h("a", { class: "btn press", href: "/", "data-link": true }, "Back to Resolution Receipts"),
     ),
   );
 }

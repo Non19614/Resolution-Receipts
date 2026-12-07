@@ -1,14 +1,14 @@
-import { code, copyButton, h, iso } from "../dom";
+import { copyButton, h, iso } from "../dom";
 import { buildReceipt } from "../../../src/receipt";
 import { chainSnapshot, receiptContext } from "../state";
-import { emptyState, lifecycleStepper, skeletonCard, stageFromReceipt, verifiedBadge } from "../ui";
+import { emptyState, lifecycleCircuit, sealLoader, stageFromReceipt, verifiedBadge } from "../ui";
 import { checksList, explorer, factsTable, phaseBadge, shareUrl } from "./common";
 
 export async function renderReceipt(root: HTMLElement, addr: string) {
   root.append(
     h("p", { class: "eyebrow" }, "Independent browser verification"),
-    h("h1", {}, "Resolution receipt"),
-    skeletonCard("Reading on-chain Record, Evidence, and pm-AMM accounts directly from Solana devnet…", 3),
+    h("h1", {}, "Receipt"),
+    sealLoader("Recomputing rules, sources, and settlement straight from Solana devnet…"),
   );
   const snap = await chainSnapshot(true);
   const m = snap.markets.find((x) => x.pmMarket.toBase58() === addr);
@@ -16,7 +16,7 @@ export async function renderReceipt(root: HTMLElement, addr: string) {
   if (!m) {
     root.append(
       h("h1", {}, "No receipt found"),
-      emptyState("Not a Resolution Trust market", `No on-chain Resolution Trust record exists for ${addr} on Solana devnet.`, h("a", { class: "btn", href: "/", "data-link": true }, "Browse live markets")),
+      emptyState("Not a Resolution Trust market", `No on-chain Resolution Trust record exists for ${addr} on Solana devnet.`, h("a", { class: "btn press", href: "/", "data-link": true }, "Browse live markets")),
     );
     return;
   }
@@ -32,13 +32,13 @@ export async function renderReceipt(root: HTMLElement, addr: string) {
         h("h1", { style: "margin-bottom:6px" }, "Receipt"),
         h("p", { class: "lead", style: "margin-bottom:0" }, r.name),
       ),
-      h("div", { class: "row" }, phaseBadge(r), h("a", { class: "btn small secondary", href: `/market/${addr}`, "data-link": true }, "Market page")),
+      h("div", { class: "row" }, phaseBadge(r), h("a", { class: "btn small secondary press", href: `/market/${addr}`, "data-link": true }, "Market page")),
     ),
-    lifecycleStepper(stageFromReceipt(r, true), { receiptVerified: allPass }),
+    lifecycleCircuit(stageFromReceipt(r, true), { receiptVerified: allPass, animatePacket: allPass }),
 
     h(
       "div",
-      { class: "receipt-sheet" },
+      { class: "receipt-sheet rise" },
       h(
         "div",
         { class: `callout ${verdictClass}`, id: "receipt-verdict", style: "margin-top:0" },
@@ -56,12 +56,12 @@ export async function renderReceipt(root: HTMLElement, addr: string) {
       r.settled
         ? h(
             "div",
-            { class: "tile stat" },
+            { class: "tile stamp", style: "margin-top:14px" },
             h("div", { class: "small muted" }, "Settled outcome"),
-            h("div", { class: "n", id: "receipt-outcome" }, r.settled.outcome),
+            h("div", { class: `fig-val ${allPass ? "mint" : "coral"}`, id: "receipt-outcome", style: "margin:4px 0" }, r.settled.outcome),
             h(
               "div",
-              { class: "l" },
+              { class: "small muted" },
               `Pyth ${r.rule.feedName} published ${iso(r.settled.publishTime)} (price ${r.settled.price}), submitted by `,
               h("a", { href: explorer(r.settled.settler), target: "_blank", rel: "noreferrer", class: "mono" }, `${r.settled.settler.slice(0, 8)}…`),
               r.settled.settlerKind === "keeper" ? " (keeper wallet)" : r.settled.settlerKind === "builder" ? " (builder wallet)" : "",
@@ -70,12 +70,12 @@ export async function renderReceipt(root: HTMLElement, addr: string) {
         : r.voided
           ? h(
               "div",
-              { class: "tile stat" },
+              { class: "tile stamp", style: "margin-top:14px" },
               h("div", { class: "small muted" }, "Terminal outcome"),
-              h("div", { class: "n", id: "receipt-outcome" }, "VOID"),
+              h("div", { class: "fig-val", id: "receipt-outcome", style: "margin:4px 0;color:var(--rt-violet-fg)" }, "VOID"),
               h(
                 "div",
-                { class: "l" },
+                { class: "small muted" },
                 `Voided at slot ${r.voided.slot} by `,
                 h("a", { href: explorer(r.voided.settler), target: "_blank", rel: "noreferrer", class: "mono" }, `${r.voided.settler.slice(0, 8)}…`),
                 " — no valid in-window update; pm-AMM stayed unresolved; LPs can reclaim matched liquidity on the ",
@@ -86,7 +86,7 @@ export async function renderReceipt(root: HTMLElement, addr: string) {
           : h("div", { class: "callout" }, r.phaseText),
 
       h("hr", { class: "receipt-divider" }),
-      h("h2", { style: "margin-top:0" }, `Checks (${pass} of ${r.checks.length} pass)`),
+      h("h2", { style: "margin-top:0" }, `Verification trail (${pass} of ${r.checks.length} pass)`),
       checksList(r.checks),
     ),
 
@@ -96,7 +96,7 @@ export async function renderReceipt(root: HTMLElement, addr: string) {
     h("h2", {}, "Recompute it yourself, outside this page"),
     h(
       "div",
-      { class: "card" },
+      { class: "card spot rise" },
       h("p", { class: "small muted", style: "margin-top:0" }, "These commands read only Solana devnet and need no wallet and no API key:"),
       h("pre", {}, `git clone <this repository> && cd resolution-trust && npm ci\nnpm run verify -- ${addr}\nnpm run market -- resolve ${addr}`),
       h(
@@ -108,7 +108,7 @@ export async function renderReceipt(root: HTMLElement, addr: string) {
         h(
           "button",
           {
-            class: "btn small secondary",
+            class: "btn small secondary press",
             type: "button",
             onclick: () => {
               const blob = new Blob([JSON.stringify(r, (_k, v) => (typeof v === "bigint" ? v.toString() : v), 2)], { type: "application/json" });
@@ -126,7 +126,7 @@ export async function renderReceipt(root: HTMLElement, addr: string) {
     h("h2", {}, "What this receipt does not prove"),
     h(
       "div",
-      { class: "callout" },
+      { class: "callout rise" },
       h(
         "ul",
         { style: "margin:0 0 0 18px;padding:0;display:flex;flex-direction:column;gap:6px" },

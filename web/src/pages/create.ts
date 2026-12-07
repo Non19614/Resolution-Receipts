@@ -7,7 +7,7 @@ import { h, iso, nowSecs } from "../dom";
 import { navigate, toast } from "../main";
 import { airdrop, throwawayWallet } from "../wallet";
 import { conn, onPageWalletChange, setWallet, wallet, walletProvider } from "../state";
-import { FEATURED_SETTLED_RECEIPT, FEATURED_VOIDED_RECEIPT, humanError, lifecycleStepper, skeletonCard } from "../ui";
+import { FEATURED_SETTLED_RECEIPT, FEATURED_VOIDED_RECEIPT, humanError, lifecycleCircuit, skeletonCard } from "../ui";
 
 const MIN_MINUTES = 6; // pm-AMM markets last at least 300 s; one more minute covers rounding up to the minute
 
@@ -50,7 +50,7 @@ export async function renderCreate(root: HTMLElement) {
   const preview = h("div", { id: "preview" });
   const status = h("div", { id: "status" });
   const fund = h("div", { id: "fund" });
-  const createBtn = h("button", { class: "btn big", id: "create-btn", type: "button" }, "Commit rule & create market");
+  const createBtn = h("button", { class: "btn big press", id: "create-btn", type: "button" }, "Commit rule & create market");
 
   function rule(): { rule?: PriceRuleParams; error?: string } {
     if (spot === null) return { error: `No live ${feed.name} price could be read from devnet right now.` };
@@ -95,16 +95,16 @@ export async function renderCreate(root: HTMLElement) {
         ? [
             h(
               "div",
-              { class: "receipt-sheet" },
+              { class: "receipt-sheet spot rise", style: "margin-top:0" },
               h("p", { class: "eyebrow" }, "Pre-commit preview"),
               h("h3", {}, `Will ${r.feedName} be above $${strikeString(r.strike, r.strikeExpo)} at ${iso(r.endTs)}?`),
               h("pre", { id: "rules-text" }, rulesText(r, 2)),
               h("hr", { class: "receipt-divider" }),
               h("div", { class: "small" },
-                h("div", { style: "margin-bottom:6px" }, h("span", { class: "muted" }, "Rules hash: "), h("code", { id: "rules-hash" }, rulesHash(r, 2).toString("hex"))),
+                h("div", { style: "margin-bottom:8px" }, h("span", { class: "muted" }, "Rules hash: "), h("code", { id: "rules-hash" }, rulesHash(r, 2).toString("hex"))),
                 h("div", {}, h("span", { class: "muted" }, "Sources hash: "), h("code", { id: "sources-hash" }, sourcesHash(r, 2).toString("hex"))),
               ),
-              h("p", { class: "small muted", style: "margin:10px 0 0" }, "Both SHA-256 hashes are written on Solana before the event and recomputed independently on the receipt page."),
+              h("p", { class: "small muted", style: "margin:10px 0 0" }, "Both SHA-256 hashes are committed on Solana before the event and recomputed independently on the receipt page."),
             ),
           ]
         : [h("div", { class: "callout" }, error)]),
@@ -125,10 +125,10 @@ export async function renderCreate(root: HTMLElement) {
       spotLine.replaceChildren(
         h(
           "div",
-          { class: "tile spread", style: "margin:12px 0" },
+          { class: "card spread rise", style: "margin:14px 0;padding:18px 22px" },
           h("div", {},
             h("div", { class: "small muted" }, `Live devnet ${feed.name} (Pyth)`),
-            h("div", { class: "mono", style: "font-size:20px;font-weight:600" }, `$${spot.toFixed(dec)}`),
+            h("div", { class: "fig-val", style: "font-size:28px;margin-top:4px" }, `$${spot.toFixed(dec)}`),
           ),
           h("span", { class: `badge ${stale ? "warn" : "stated"}` }, stale ? `slow feed · ${Math.round(spotAge / 60)}m ago` : `updated ${spotAge}s ago`),
         ),
@@ -164,14 +164,14 @@ export async function renderCreate(root: HTMLElement) {
       fund.replaceChildren(
         h(
           "div",
-          { class: "card" },
+          { class: "card spot rise" },
           h("h3", {}, "Funding on Solana devnet"),
           h("p", { class: "small muted", style: "margin:4px 0 8px" }, "1. Connect Solflare (set to Solana Devnet) or use a browser-local throwaway wallet."),
           h("p", { class: "small muted", style: "margin:0 0 8px" }, "2. Need devnet SOL for rent & fees (~0.04 SOL)? Use the retry airdrop button after connecting, or ", h("a", { href: "https://faucet.solana.com/", target: "_blank", rel: "noreferrer" }, "faucet.solana.com ↗"), "."),
-          h("p", { class: "small muted", style: "margin:0 0 12px" }, "3. Test USDC (mUSDC collateral) tops up automatically from the pm-AMM faucet when you create or trade."),
+          h("p", { class: "small muted", style: "margin:0 0 14px" }, "3. Test USDC (mUSDC collateral) tops up automatically from the pm-AMM faucet when you create or trade."),
           h("div", { class: "row" },
-            h("button", { class: "btn small secondary", type: "button", onclick: () => setWallet(throwawayWallet()) }, "Use throwaway devnet wallet"),
-            h("a", { class: "btn small ghost", href: "https://faucet.solana.com/", target: "_blank", rel: "noreferrer" }, "Solana faucet ↗"),
+            h("button", { class: "btn small secondary press", type: "button", onclick: () => setWallet(throwawayWallet()) }, "Use throwaway devnet wallet"),
+            h("a", { class: "btn small ghost press", href: "https://faucet.solana.com/", target: "_blank", rel: "noreferrer" }, "Solana faucet ↗"),
           ),
         ),
       );
@@ -183,11 +183,11 @@ export async function renderCreate(root: HTMLElement) {
     fund.replaceChildren(
       h(
         "div",
-        { class: "card" },
+        { class: "card spot rise" },
         h("div", { class: "spread" },
           h("div", {},
             h("div", { class: "small muted" }, `Connected · ${w.label}`),
-            h("div", { class: "row", style: "margin-top:4px" },
+            h("div", { class: "row", style: "margin-top:6px" },
               h("span", {}, "Devnet SOL ", h("strong", { id: "bal-sol", class: "mono" }, sol)),
               h("span", { class: "muted" }, "·"),
               h("span", {}, "Test USDC ", h("strong", { id: "bal-usdc", class: "mono" }, usdc)),
@@ -195,7 +195,7 @@ export async function renderCreate(root: HTMLElement) {
           ),
           h("div", { class: "row" },
             h("button", {
-              class: "btn small secondary",
+              class: "btn small secondary press",
               type: "button",
               onclick: async () => {
                 try { const res = await airdrop(conn, w.publicKey, 1, (m) => toast(m, 3000)); toast(`${res.sol} devnet SOL arrived`); }
@@ -203,9 +203,9 @@ export async function renderCreate(root: HTMLElement) {
                 refreshFund();
               },
             }, "Get devnet SOL"),
-            h("a", { class: "btn small ghost", href: "https://faucet.solana.com/", target: "_blank", rel: "noreferrer" }, "Solana faucet ↗"),
+            h("a", { class: "btn small ghost press", href: "https://faucet.solana.com/", target: "_blank", rel: "noreferrer" }, "Solana faucet ↗"),
             h("button", {
-              class: "btn small secondary",
+              class: "btn small soft press",
               type: "button",
               onclick: async () => {
                 try {
@@ -250,7 +250,7 @@ export async function renderCreate(root: HTMLElement) {
     h("p", { class: "eyebrow" }, "Step 1 of 4 · Rule commitment"),
     h("h1", {}, "Create a self-settling market"),
     h("p", { class: "lead" }, "Pick a Pyth template. The exact rules text and SHA-256 hashes are previewed before your wallet signs anything."),
-    lifecycleStepper("committed"),
+    lifecycleCircuit("committed"),
     h(
       "div",
       { class: "callout neutral" },
@@ -274,7 +274,7 @@ export async function renderCreate(root: HTMLElement) {
         {},
         h(
           "div",
-          { class: "card", style: "margin-top:0" },
+          { class: "card spot rise", style: "margin-top:0" },
           h("h3", {}, "Market template"),
           h("label", { for: "asset" }, "Asset (Pyth devnet push feed)"),
           assetSelect,
@@ -297,7 +297,7 @@ export async function renderCreate(root: HTMLElement) {
             h("label", { for: "conf" }, "Widest allowed Pyth confidence (bps of price)"),
             conf,
           ),
-          h("div", { class: "row", style: "margin-top:18px" }, createBtn, h("span", { class: "small muted" }, "Up to 3 devnet approvals.")),
+          h("div", { class: "row", style: "margin-top:20px" }, createBtn, h("span", { class: "small muted" }, "Up to 3 devnet approvals.")),
           status,
         ),
         fund,

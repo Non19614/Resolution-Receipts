@@ -1,6 +1,6 @@
 # Browser end-to-end run (real headless Chromium, Solana devnet, MOCK Solflare via the Wallet Standard)
 PASS  home: live counters come from the chain and the bench number is shown
-      19 markets created, 0 mismatches, bench headline "68 of 103"
+      20 markets created, 0 mismatches, bench headline "68 of 103"
 PASS  receipt of a market settled by the builder wallet: every check passes, recomputed in the page
       All 8 checks pass; outcome YES
 PASS  receipt of an unsettled timed-out market says it can be voided
@@ -12,13 +12,13 @@ PASS  external market check: wording panel carries the validation warning; Kalsh
 PASS  no script errors on the read-only pages
       none
 PASS  fund a throwaway test wallet (SOL from the builder wallet, test USDC from the pm-AMM faucet)
-      DVL4ghgp… funded
+      2xWab9Gc… funded
 PASS  create: connect through the Wallet Standard, preview the rules and hashes before signing
-      connected as "Solflare" (mock); previewed rules hash 3ac00ad174b6…
+      connected as "Solflare" (mock); previewed rules hash a59342a47130…
 PASS  create: sign the three transactions and land on the shareable market page
-      market Akxk2bMNMKoQu1SQYTbsPGb1uYzLGS1g7GEz8crnivHY
+      market 2Xud3mgCsAezhWPCVASsddbMtw8vV6eBPkSmg3Y1mfVn
 PASS  create: the rules hash stored on-chain equals the one previewed before signing
-      both 3ac00ad174b6c5fd…
+      both a59342a471306b0f…
 PASS  trade: buy YES through the pm-AMM and see the price move
       YES 50.0% to 55.9%
 PASS  the new market has a receipt that says it is waiting for its event

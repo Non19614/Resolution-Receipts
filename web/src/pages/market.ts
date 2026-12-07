@@ -10,15 +10,15 @@ import { accruedReserves, ensureMusdc, estimateSellOutput, finalizeMarket, pmCli
 import { copyButton, h, iso, nowSecs } from "../dom";
 import { toast } from "../main";
 import { chainSnapshot, conn, onPageWalletChange, receiptContext, wallet, walletProvider } from "../state";
-import { emptyState, humanError, lifecycleStepper, skeletonCard, stageFromReceipt } from "../ui";
+import { emptyState, humanError, lifecycleCircuit, sealLoader, stageFromReceipt } from "../ui";
 import { airdrop } from "../wallet";
 import { explorer, factsTable, phaseBadge, shareUrl } from "./common";
 
 export async function renderMarket(root: HTMLElement, addr: string) {
   root.append(
     h("p", { class: "eyebrow" }, "Solana devnet · PREDICT pm-AMM"),
-    h("h1", {}, "Loading market…"),
-    skeletonCard("Reading on-chain market record and pm-AMM reserves…", 3),
+    h("h1", {}, "Market"),
+    sealLoader("Reading on-chain market record and pm-AMM reserves from Solana devnet…"),
   );
   const snap = await chainSnapshot(true);
   const m = snap.markets.find((x) => x.pmMarket.toBase58() === addr);
@@ -29,7 +29,7 @@ export async function renderMarket(root: HTMLElement, addr: string) {
       emptyState(
         "Not a Resolution Trust market",
         `No Resolution Trust record exists for ${addr} on Solana devnet. If you just created it, wait a few seconds and reload.`,
-        h("a", { class: "btn", href: "/", "data-link": true }, "Back to markets"),
+        h("a", { class: "btn press", href: "/", "data-link": true }, "Back to markets"),
       ),
     );
     return;
@@ -47,22 +47,22 @@ export async function renderMarket(root: HTMLElement, addr: string) {
         h("h1", { style: "margin-bottom:6px" }, r.name),
         h("p", { class: "lead", id: "phase-text", style: "margin-bottom:0" }, r.phaseText),
       ),
-      h("div", { class: "row" }, phaseBadge(r), h("a", { class: "btn small secondary", href: `/receipt/${addr}`, "data-link": true }, "Open receipt")),
+      h("div", { class: "row" }, phaseBadge(r), h("a", { class: "btn small soft press", href: `/receipt/${addr}`, "data-link": true }, "Open receipt")),
     ),
-    lifecycleStepper(stageFromReceipt(r, false), { receiptVerified: r.failing.length === 0 }),
+    lifecycleCircuit(stageFromReceipt(r, false), { receiptVerified: r.failing.length === 0, animatePacket: true }),
 
     h(
       "div",
-      { class: "card" },
+      { class: "card spot rise" },
       h("div", { class: "spread" },
         h("h3", { style: "margin:0" }, "Shareable market & audit links"),
         h("a", { class: "small", href: explorer(addr), target: "_blank", rel: "noreferrer" }, "View on Solana Explorer ↗"),
       ),
-      h("div", { class: "row", style: "margin-top:10px" },
+      h("div", { class: "row", style: "margin-top:12px" },
         h("input", { id: "share-link", value: link, readonly: true, style: "flex:1;min-width:220px" }),
         copyButton(link, "Copy link"),
       ),
-      h("div", { class: "row small muted", style: "margin-top:8px" },
+      h("div", { class: "row small muted", style: "margin-top:10px" },
         "Receipt:",
         h("a", { href: `/receipt/${addr}`, "data-link": true }, `/receipt/${addr.slice(0, 8)}…`),
         copyButton(rlink, "Copy receipt URL"),
@@ -71,7 +71,7 @@ export async function renderMarket(root: HTMLElement, addr: string) {
   );
 
   // ---- trade & position (buy, sell, claim winnings, redeem-pair)
-  const priceEl = h("div", { class: "tile stat" }, h("div", { class: "n" }, "…"), h("div", { class: "small muted" }, "Reading pm-AMM pool…"));
+  const priceEl = h("div", { class: "tile" }, h("div", { class: "fig-val" }, "…"), h("div", { class: "small muted" }, "Reading pm-AMM pool…"));
   const tradeMsg = h("div", { class: "small", id: "trade-msg", style: "margin-top:10px" });
   const amount = h("input", { id: "trade-amount", type: "number", min: "0.1", step: "0.1", value: "2" });
   const sellAmt = h("input", { id: "sell-amount", type: "number", min: "0.1", step: "0.1", value: "1" });
@@ -94,16 +94,17 @@ export async function renderMarket(root: HTMLElement, addr: string) {
       if (remaining <= 0) {
         priceEl.replaceChildren(
           h("div", { class: "small muted" }, "Market pool"),
-          h("div", { class: "n" }, a.resolved ? (Number(a.winningSide) === 1 ? "YES paid" : "NO paid") : r.phase === "voided" ? "VOID" : "Closed"),
-          h("div", { class: "l muted" }, "Trading has ended"),
+          h("div", { class: "fig-val", style: "margin:4px 0" }, a.resolved ? (Number(a.winningSide) === 1 ? "YES paid" : "NO paid") : r.phase === "voided" ? "VOID" : "Closed"),
+          h("div", { class: "small muted" }, "Trading has ended"),
         );
       } else {
         const yes = priceFromReserves(reserveYes, reserveNo, lEff);
         priceEl.replaceChildren(
           h("div", { class: "small muted" }, "pm-AMM implied probability"),
-          h("div", { class: "n", id: "yes-price" }, `${(yes * 100).toFixed(1)}%`),
-          h("div", { class: "l" }, `YES ${(yes * 100).toFixed(1)}% · NO ${((1 - yes) * 100).toFixed(1)}%`),
-          h("div", { class: "small muted" }, `Opened at ${(Number(a.initialPriceBps) / 100).toFixed(0)}%`),
+          h("div", { class: "fig-val mint", id: "yes-price", style: "margin:6px 0" }, `${(yes * 100).toFixed(1)}%`),
+          h("div", { class: "small" }, `YES ${(yes * 100).toFixed(1)}% · NO ${((1 - yes) * 100).toFixed(1)}%`),
+          h("div", { class: "bar-track" }, h("span", { class: "bar-fill mint", style: `width:${(yes * 100).toFixed(1)}%` })),
+          h("div", { class: "small muted", style: "margin-top:8px" }, `Opened at ${(Number(a.initialPriceBps) / 100).toFixed(0)}%`),
         );
       }
     } catch (e) {
@@ -135,8 +136,8 @@ export async function renderMarket(root: HTMLElement, addr: string) {
           h("label", { for: "sell-amount" }, "Shares to sell"),
           sellAmt,
           h("div", { class: "row", style: "margin-top:10px" },
-            ...(heldYes > 0n ? [h("button", { class: "btn small", id: "sell-yes", type: "button", onclick: () => sell("yes") }, `Sell YES (${(Number(heldYes) / 1e6).toFixed(2)} held)`)] : []),
-            ...(heldNo > 0n ? [h("button", { class: "btn small secondary", id: "sell-no", type: "button", onclick: () => sell("no") }, `Sell NO (${(Number(heldNo) / 1e6).toFixed(2)} held)`)] : []),
+            ...(heldYes > 0n ? [h("button", { class: "btn small press", id: "sell-yes", type: "button", onclick: () => sell("yes") }, `Sell YES (${(Number(heldYes) / 1e6).toFixed(2)} held)`)] : []),
+            ...(heldNo > 0n ? [h("button", { class: "btn small secondary press", id: "sell-no", type: "button", onclick: () => sell("no") }, `Sell NO (${(Number(heldNo) / 1e6).toFixed(2)} held)`)] : []),
           ),
         ),
       );
@@ -150,7 +151,7 @@ export async function renderMarket(root: HTMLElement, addr: string) {
           { class: "tile", style: "margin-top:10px" },
           h("h3", {}, "Claim winnings"),
           h("p", { class: "small muted", style: "margin:0 0 10px" }, `Market resolved ${winSide}. You hold ${(Number(winBal) / 1e6).toFixed(2)} winning ${winSide} shares (1 test USDC each).`),
-          h("button", { class: "btn verified", id: "claim-winnings", type: "button", onclick: claimWinnings }, winBal > 0n ? `Claim ${(Number(winBal) / 1e6).toFixed(2)} test USDC` : "Burn losing shares / claim"),
+          h("button", { class: "btn press", id: "claim-winnings", type: "button", onclick: claimWinnings }, winBal > 0n ? `Claim ${(Number(winBal) / 1e6).toFixed(2)} test USDC` : "Burn losing shares / claim"),
         ),
       );
     }
@@ -161,7 +162,7 @@ export async function renderMarket(root: HTMLElement, addr: string) {
           { class: "tile", style: "margin-top:10px" },
           h("h3", {}, "Redeem matched YES + NO pair"),
           h("p", { class: "small muted", style: "margin:0 0 10px" }, `You hold ${(Number(pairs) / 1e6).toFixed(4)} matched pairs. Burn 1 YES + 1 NO for 1 test USDC anytime (including voided markets).`),
-          h("button", { class: "btn small secondary", id: "redeem-pair", type: "button", onclick: () => redeemPairs(pairs) }, `Redeem ${(Number(pairs) / 1e6).toFixed(4)} pairs → mUSDC`),
+          h("button", { class: "btn small secondary press", id: "redeem-pair", type: "button", onclick: () => redeemPairs(pairs) }, `Redeem ${(Number(pairs) / 1e6).toFixed(4)} pairs → mUSDC`),
         ),
       );
     }
@@ -252,7 +253,7 @@ export async function renderMarket(root: HTMLElement, addr: string) {
     h("h2", {}, "Trade & position"),
     h(
       "div",
-      { class: "card" },
+      { class: "card spot rise" },
       h(
         "div",
         { class: "grid c2" },
@@ -265,14 +266,14 @@ export async function renderMarket(root: HTMLElement, addr: string) {
           h(
             "div",
             { class: "row", style: "margin-top:12px" },
-            h("button", { class: "btn verified", id: "buy-yes", type: "button", onclick: () => buy("yes") }, "Buy YES"),
-            h("button", { class: "btn secondary", id: "buy-no", type: "button", onclick: () => buy("no") }, "Buy NO"),
+            h("button", { class: "btn press", id: "buy-yes", type: "button", onclick: () => buy("yes") }, "Buy YES"),
+            h("button", { class: "btn secondary press", id: "buy-no", type: "button", onclick: () => buy("no") }, "Buy NO"),
           ),
           h(
             "div",
             { class: "row", style: "margin-top:10px" },
             h("button", {
-              class: "btn small ghost",
+              class: "btn small ghost press",
               type: "button",
               onclick: async () => {
                 const w = wallet.current;
@@ -285,7 +286,7 @@ export async function renderMarket(root: HTMLElement, addr: string) {
               },
             }, "Get test USDC"),
             h("button", {
-              class: "btn small ghost",
+              class: "btn small ghost press",
               type: "button",
               onclick: async () => {
                 const w = wallet.current;
@@ -294,7 +295,7 @@ export async function renderMarket(root: HTMLElement, addr: string) {
                 catch (e) { toast(humanError(e), 9000); }
               },
             }, "Get devnet SOL"),
-            h("a", { class: "btn small ghost", href: "https://faucet.solana.com/", target: "_blank", rel: "noreferrer" }, "Solana faucet ↗"),
+            h("a", { class: "btn small ghost press", href: "https://faucet.solana.com/", target: "_blank", rel: "noreferrer" }, "Solana faucet ↗"),
           ),
           bal,
         ),
@@ -303,7 +304,7 @@ export async function renderMarket(root: HTMLElement, addr: string) {
       tradeMsg,
       h(
         "div",
-        { class: "callout bad", id: "void-trade-warning", style: "margin-top:14px" },
+        { class: "callout bad", id: "void-trade-warning", style: "margin-top:16px" },
         h("strong", {}, "Void warning: "),
         "If this market cannot settle and is voided, only LP liquidity (matched YES+NO pairs) is returned. Single-side YES or NO holders may be unable to recover their funds because the third-party pm-AMM has no single-side void refund.",
       ),
@@ -370,7 +371,7 @@ export async function renderMarket(root: HTMLElement, addr: string) {
     h("h2", {}, "Settlement"),
     h(
       "div",
-      { class: "card" },
+      { class: "card spot rise" },
       h("p", { style: "margin-top:0" },
         r.phase === "settled"
           ? "This market is settled on-chain. Open the receipt to verify every line independently."
@@ -381,12 +382,12 @@ export async function renderMarket(root: HTMLElement, addr: string) {
               : "A permissionless keeper submits the first in-window Pyth update after the event and finalizes. Anyone can act as a watcher too:",
       ),
       r.phase === "settled"
-        ? h("a", { class: "btn", href: `/receipt/${addr}`, "data-link": true }, "Open the receipt")
+        ? h("a", { class: "btn press", href: `/receipt/${addr}`, "data-link": true }, "Open the receipt")
         : r.phase === "voided"
-          ? h("div", { class: "row" }, h("button", { class: "btn", id: "reclaim-lp", type: "button", onclick: voidAndReclaim }, "Reclaim LP liquidity"), h("a", { class: "btn secondary", href: `/receipt/${addr}`, "data-link": true }, "Open receipt"))
+          ? h("div", { class: "row" }, h("button", { class: "btn press", id: "reclaim-lp", type: "button", onclick: voidAndReclaim }, "Reclaim LP liquidity"), h("a", { class: "btn secondary press", href: `/receipt/${addr}`, "data-link": true }, "Open receipt"))
           : r.phase === "stuck"
-            ? h("div", { class: "row" }, h("button", { class: "btn", id: "void-and-reclaim", type: "button", onclick: voidAndReclaim }, "Void market & return LP liquidity"), h("a", { class: "btn secondary", href: `/receipt/${addr}`, "data-link": true }, "Open receipt"))
-            : h("button", { class: "btn secondary", id: "settle-now", type: "button", onclick: settleNow }, "Act as a watcher now"),
+            ? h("div", { class: "row" }, h("button", { class: "btn danger press", id: "void-and-reclaim", type: "button", onclick: voidAndReclaim }, "Void market & return LP liquidity"), h("a", { class: "btn secondary press", href: `/receipt/${addr}`, "data-link": true }, "Open receipt"))
+            : h("button", { class: "btn secondary press", id: "settle-now", type: "button", onclick: settleNow }, "Act as a watcher now"),
       settleMsg,
       h("p", { class: "small muted", style: "margin:10px 0 0" }, "The program never trusts whoever settles: later updates are refused (NotEarlier), and finalization only reads what was recorded."),
     ),
@@ -394,6 +395,6 @@ export async function renderMarket(root: HTMLElement, addr: string) {
     h("h2", {}, "Resolution Profile"),
     h("p", { class: "small muted", style: "margin-top:-6px" }, "Verifiable facts, not a score. Each row states its basis and how to check it yourself."),
     factsTable(r.facts),
-    h("div", { class: "row", style: "margin-top:16px" }, h("a", { class: "btn", href: `/receipt/${addr}`, "data-link": true }, "Open the receipt")),
+    h("div", { class: "row", style: "margin-top:16px" }, h("a", { class: "btn press", href: `/receipt/${addr}`, "data-link": true }, "Open the receipt")),
   );
 }

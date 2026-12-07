@@ -4,7 +4,7 @@ import { readPythAccount } from "../../../src/pyth";
 import { KEEPERS } from "../config";
 import { h, iso, nowSecs, short } from "../dom";
 import { conn, liveStats } from "../state";
-import { humanError, skeletonCard, skeletonGrid, verifiedBadge } from "../ui";
+import { humanError, sealLoader, skeletonCard, verifiedBadge } from "../ui";
 import { explorer } from "./common";
 
 function ago(secs: number): string {
@@ -15,8 +15,8 @@ function ago(secs: number): string {
 }
 
 export async function renderStatus(root: HTMLElement) {
-  const countersEl = h("div", {}, skeletonGrid(3, "Reading live devnet counters…"));
-  const progEl = h("div", {}, skeletonCard("Verifying program upgrade authority on Solana devnet…", 1));
+  const countersEl = h("div", {}, sealLoader("Reading live counters, program authority, and keeper heartbeats from Solana devnet…"));
+  const progEl = h("div");
   const keepersEl = h("div", {}, skeletonCard("Checking keeper SOL balances and latest confirmed heartbeats…", 2));
   const feedsEl = h("div", {}, skeletonCard("Probing 6 Pyth devnet push feeds…", 3));
 
@@ -41,10 +41,14 @@ export async function renderStatus(root: HTMLElement) {
       countersEl.replaceChildren(
         h(
           "div",
-          { class: "grid c3" },
-          h("div", { class: "card stat" }, h("div", { class: "n" }, stats.created), h("div", { class: "l" }, "markets created"), h("div", { class: "small muted" }, `${stats.earliestWins} earliest-wins · ${stats.legacy} legacy`)),
-          h("div", { class: "card stat" }, h("div", { class: "n" }, stats.settledByKeeper), h("div", { class: "l" }, "settled by keepers"), h("div", { class: "small muted" }, `${stats.settled} settled total · ${stats.voided} voided · ${stats.open} open`)),
-          h("div", { class: "card stat" }, h("div", { class: "n" }, stats.mismatches), h("div", { class: "l" }, "mismatches"), h("div", { class: "small muted" }, `of ${stats.settled + stats.voided} checked · ${stats.stuck} awaiting void`)),
+          { class: "figures-card spot rise" },
+          h(
+            "div",
+            { class: "figures" },
+            h("div", { class: "figure" }, h("div", { class: "fig-label" }, "Markets created"), h("div", { class: "fig-val" }, stats.created), h("div", { class: "fig-note" }, `${stats.earliestWins} earliest-wins · ${stats.legacy} legacy`)),
+            h("div", { class: "figure" }, h("div", { class: "fig-label" }, "Settled by keepers"), h("div", { class: "fig-val mint" }, stats.settledByKeeper), h("div", { class: "fig-note" }, `${stats.settled} settled total · ${stats.voided} voided · ${stats.open} open`)),
+            h("div", { class: "figure" }, h("div", { class: "fig-label" }, "Mismatches"), h("div", { class: `fig-val ${stats.mismatches > 0 ? "coral" : "mint"}` }, stats.mismatches), h("div", { class: "fig-note" }, `of ${stats.settled + stats.voided} checked · ${stats.stuck} awaiting void`)),
+          ),
         ),
       );
 
@@ -52,7 +56,7 @@ export async function renderStatus(root: HTMLElement) {
       progEl.replaceChildren(
         h(
           "div",
-          { class: `callout ${frozen ? "ok" : "bad"}` },
+          { class: `callout ${frozen ? "ok" : "bad"} rise` },
           h("div", { class: "row", style: "margin-bottom:6px" },
             verifiedBadge(frozen ? "Upgrade authority FROZEN (Authority: none)" : `Upgrade authority active (${snap.upgrade})`, frozen, "bad"),
             h("a", { class: "small mono", href: explorer(RT_PROGRAM_ID.toBase58()), target: "_blank", rel: "noreferrer" }, short(RT_PROGRAM_ID.toBase58())),
@@ -99,7 +103,7 @@ export async function renderStatus(root: HTMLElement) {
       keepersEl.replaceChildren(
         h(
           "div",
-          { class: "table-wrap stack" },
+          { class: "table-wrap stack rise" },
           h(
             "table",
             {},
@@ -146,7 +150,7 @@ export async function renderStatus(root: HTMLElement) {
     feedsEl.replaceChildren(
       h(
         "div",
-        { class: "table-wrap stack" },
+        { class: "table-wrap stack rise" },
         h(
           "table",
           {},

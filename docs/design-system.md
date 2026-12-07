@@ -1,127 +1,124 @@
 # Resolution Receipts — Design System
 
-This document defines the visual language, CSS token architecture, layout grammar, component inventory, and motion rules for the Resolution Receipts web app (`web/src/`).
+This document specifies the complete visual language, CSS token architecture, typography scale, spacing, radii, shadows, loading states, animations, and component styles for Resolution Receipts (`web/src/`).
 
-## Provenance & Reference Note
+## Provenance & Clean-Room Note
 
-- **Visual reference studied (read-only):** Veto (`/Users/mac/Desktop/Hackathons/veto`, MIT License, Copyright (c) 2026 `0xdopewilly`).
-- **What was studied:** layout framing (1280px floating capsule top bar, layered card/tile/control surfaces, generous radii, responsive stacked tables, proof-rail steppers, dual theme token architecture, reduced-motion discipline).
-- **What was NOT copied:** zero Veto source files, React components, CSS modules, copy text, brand marks, images, or names were copied. Resolution Receipts is built from scratch in vanilla TypeScript + one CSS variable sheet (`web/src/style.css`) with its own warm "printed receipt" identity, palette, typography, and domain components.
-
----
-
-## 1. Visual Identity: Calm Archival Receipt
-
-Resolution Receipts is an independent audit tool for self-settling markets. It should feel like a **clean cryptographic receipt on warm archival paper** — calm, legible, high-contrast, and skeptical by default — rather than a neon trading terminal.
-
-- **Default theme (`light`):** warm archival parchment ground, crisp white receipt sheets, hairline borders, deep pine-charcoal ink, and dashed receipt-tear dividers inside verification sheets.
-- **Secondary theme (`dark`):** low-glare nocturnal slate ground with soft elevation steps and muted contrast, toggleable from the top bar and persisted in `localStorage` (`rt:theme`) without first-paint flash.
+- **Visual reference studied (read-only):** Veto (`/Users/mac/Desktop/Hackathons/veto`, MIT License, Copyright (c) 2026 `0xdopewilly`). Never modified; no `.env` or secret files read.
+- **What was studied:** dark-first high-contrast palette (`#000000` ground, `#111111` cards, `#f2f1e9` sand ink, `#00ec97` mint green, `#ff7966` coral, `#9797ff` periwinkle) and matching sand light theme, `Mona Sans` + `JetBrains Mono` typography, `1280px` floating glass header frame, `34px`/`28px`/`20px`/`999px` surface geometry, spring physics easing, pointer-tracking card spotlight, press squeeze, SVG stroke-draw seal loader with radial halo & shimmering caption, circuit pipeline animation, and responsive stacked tables.
+- **Clean-room implementation:** Zero Veto source files, React components, text, images, or logos were copied. Every token (`--rt-*`), CSS rule (`web/src/style.css`), SVG mark, seal loader, lifecycle circuit, stepper, and page (`web/src/ui.ts`, `web/src/main.ts`, `web/src/pages/*`) is written from scratch in vanilla TypeScript for Resolution Receipts.
 
 ---
 
-## 2. Color Tokens
+## 1. Color Tokens (`--rt-*`)
 
-All color values live in `:root` (light default) and `:root[data-theme="dark"]` under the `--rt-*` namespace.
+Dark theme is the default (`:root`, `color-scheme: dark`). Light theme activates via `:root[data-theme="light"]` with a circular View Transitions reveal expanding from the theme toggle.
 
-| Token | Light (Default) | Dark | Semantic Role |
+| Token | Dark (Default) | Light | Semantic Role |
 |---|---|---|---|
-| `--rt-ground` | `#f4f2ea` | `#0d100f` | Page canvas (archival sand / nocturnal slate) |
-| `--rt-sheet` | `#ffffff` | `#151917` | Primary card & receipt sheet surface |
-| `--rt-tile` | `#f8f7f2` | `#1c211f` | Nested surface inside a sheet (sub-panels, table stripes, pills) |
-| `--rt-control` | `#eceae0` | `#252c29` | Interactive button/chip fill at rest |
-| `--rt-control-hover` | `#e2dfd2` | `#2f3834` | Interactive button/chip hover fill |
-| `--rt-line` | `#e4e1d6` | `#28302c` | Standard hairline border & table divider |
-| `--rt-line-strong` | `#cdc9ba` | `#3a4540` | Input borders, dashed receipt tear-lines |
-| `--rt-ink` | `#121715` | `#f2f0e8` | Primary body & heading text |
-| `--rt-muted` | `#59615c` | `#a4aca7` | Secondary explanations, captions, labels |
-| `--rt-dim` | `#747c77` | `#77807b` | Metadata, placeholder text, inactive icons |
-| `--rt-ink-btn` | `#131c18` | `#f2f0e8` | Primary high-contrast button fill |
-| `--rt-ink-btn-fg` | `#f6f5ef` | `#0f1512` | Text inside `--rt-ink-btn` |
-| `--rt-verified` | `#0b7453` | `#2ad096` | **Verified proof only:** passed checks, frozen authority, YES/refused |
-| `--rt-verified-soft` | `#e4f5ee` | `rgba(42, 208, 150, 0.14)` | Soft surface behind verified badges & callouts |
-| `--rt-verified-ink` | `#08583e` | `#6ee7bc` | High-contrast verified text on soft surface |
-| `--rt-caution` | `#a15c07` | `#efb24c` | **Caution / limit only:** watcher assumption, slow feed, voided, stated |
-| `--rt-caution-soft` | `#fdf4e2` | `rgba(239, 178, 76, 0.14)` | Soft surface behind caution badges & callouts |
-| `--rt-caution-ink` | `#7a4404` | `#f6cb7d` | High-contrast caution text on soft surface |
-| `--rt-refusal` | `#b83227` | `#f2746b` | **Failure / risk only:** failed check, missed attack, void warning, error |
-| `--rt-refusal-soft` | `#fdeceb` | `rgba(242, 116, 107, 0.15)` | Soft surface behind error callouts & missed badges |
-| `--rt-refusal-ink` | `#8e231a` | `#f8a39c` | High-contrast failure text on soft surface |
-| `--rt-bar-glass` | `rgba(255, 255, 255, 0.86)` | `rgba(21, 25, 23, 0.88)` | Frosted floating header capsule |
-| `--rt-backdrop` | `rgba(18, 23, 21, 0.34)` | `rgba(0, 0, 0, 0.68)` | Mobile drawer overlay backdrop |
+| `--rt-ground` | `#000000` | `#f2f1e9` | Page canvas |
+| `--rt-card` | `#111111` | `#ffffff` | Primary section & panel surface |
+| `--rt-tile` | `#1a1a1a` | `#f7f6f1` | Nested tile inside cards, nav pill track |
+| `--rt-control` | `#242424` | `#ebe9e0` | Secondary buttons, icon buttons, chips |
+| `--rt-control-hover` | `#2c2c2c` | `#e2e0d5` | Interactive control hover state |
+| `--rt-input` | `#0e0e0e` | `#ffffff` | Form inputs and selects |
+| `--rt-hairline` | `#262626` | `#e3e1d7` | Row dividers & card hairlines |
+| `--rt-track` | `#222222` | `#e6e4da` | Progress bar & timeline tracks |
+| `--rt-outline` | `#3a3a3a` | `#cdcbc0` | Input borders & outline buttons |
+| `--rt-ink` | `#f2f1e9` | `#0b0b0b` | Primary text & inverted sand sections |
+| `--rt-muted` | `#acaba6` | `#5c5b56` | Secondary copy, captions, labels |
+| `--rt-dim` | `#757575` | `#6f6e69` | Low-emphasis metadata, units |
+| `--rt-mint` | `#00ec97` | `#00ec97` | Hero fill, primary CTA, verified node fill |
+| `--rt-mint-fg` | `#00ec97` | `#007a4a` | Verified text & links (contrast-safe in both themes) |
+| `--rt-mint-tint` | `#0b2a1e` | `#d9f6e9` | Verified callout background |
+| `--rt-mint-soft` | `rgba(0, 236, 151, 0.14)` | `rgba(0, 190, 120, 0.14)` | Soft verified badge fill |
+| `--rt-mint-ink` | `#002d1d` | `#002d1d` | Secondary text on mint fills |
+| `--rt-coral` | `#ff7966` | `#ff7966` | Refusal / missed / alert fill |
+| `--rt-coral-fg` | `#ff7966` | `#c23a24` | Error / missed / warning text |
+| `--rt-coral-tint` | `#2e1612` | `#ffe6e0` | Error / void-warning callout background |
+| `--rt-coral-soft` | `rgba(255, 121, 102, 0.15)` | `rgba(255, 121, 102, 0.18)` | Soft refusal badge fill |
+| `--rt-coral-ink` | `#3a1a14` | `#3a1a14` | Secondary text on coral cards |
+| `--rt-violet` | `#9797ff` | `#9797ff` | Pending / watcher / window-open fill |
+| `--rt-violet-fg` | `#9797ff` | `#4f4fcf` | Pending / watcher text |
+| `--rt-violet-tint` | `#1b1b33` | `#e9e9ff` | Caution / watcher callout background |
+| `--rt-violet-soft` | `rgba(151, 151, 255, 0.16)` | `rgba(151, 151, 255, 0.2)` | Soft pending / watcher badge fill |
+| `--rt-on-accent` | `#000000` | `#000000` | Text on mint, coral, or violet fills |
+| `--rt-on-ink` | `#f2f1e9` | `#f2f1e9` | Text on black controls over accent fills |
+| `--rt-panel` | `#000000` | `#ffffff` | Contrasting card nested inside the mint hero |
+| `--rt-bar-glass` | `rgba(22, 22, 22, 0.88)` | `rgba(255, 255, 255, 0.86)` | Floating capsule header glass |
+| `--rt-overlay-glass` | `rgba(24, 24, 24, 0.96)` | `rgba(255, 255, 255, 0.98)` | Mobile drawer overlay glass |
+| `--rt-backdrop` | `rgba(0, 0, 0, 0.72)` | `rgba(24, 22, 14, 0.32)` | Drawer scrim |
+| `--rt-spot` | `rgba(242, 241, 233, 0.38)` | `rgba(0, 0, 0, 0.16)` | Desktop pointer-tracking border spotlight |
 
-**Status rule:** One semantic color means one truth state. `--rt-verified` is never used decoratively on unchecked or unverified claims.
+**Truth-color rule:** `--rt-mint` / `--rt-mint-fg` with a checkmark is rendered **only** when an on-chain or bench check genuinely passed.
 
 ---
 
-## 3. Typography & Type Scale
+## 2. Typography Scale
 
-- **Sans (`--rt-font-sans`):** `"Instrument Sans"`, `-apple-system`, `BlinkMacSystemFont`, `"Segoe UI"`, `sans-serif`
+- **Display & UI (`--rt-font-sans`):** `"Mona Sans"`, `system-ui`, `-apple-system`, `"Segoe UI"`, `sans-serif`
 - **Monospace (`--rt-font-mono`):** `"JetBrains Mono"`, `ui-monospace`, `SFMono-Regular`, `Menlo`, `monospace`
 
-Every address, rules hash, sources hash, transaction signature, slot, strike price, USDC amount, percentage, and CLI command uses `--rt-font-mono`.
-
-| Token | Size | Line Height | Weight | Tracking | Usage |
-|---|---|---|---|---|---|
-| `--rt-t-hero` | `clamp(32px, 5vw, 52px)` | `1.06` | `600` | `-0.035em` | Home first-screen headline |
-| `--rt-t-h1` | `clamp(28px, 3.6vw, 40px)` | `1.12` | `600` | `-0.03em` | Page titles (`/create`, `/market`, `/receipt`, `/status`, `/bench`) |
-| `--rt-t-h2` | `clamp(20px, 2.2vw, 25px)` | `1.2` | `600` | `-0.02em` | Major section headings |
-| `--rt-t-h3` | `17px` | `1.3` | `600` | `-0.01em` | Card headers & step titles |
-| `--rt-t-lead` | `17px` (`18px` desktop) | `1.5` | `400` | `-0.005em` | One-sentence page lead |
-| `--rt-t-body` | `16px` | `1.55` | `400` | `0` | Body copy & all form inputs (prevents mobile iOS zoom) |
-| `--rt-t-table` | `14.5px` | `1.45` | `400` | `0` | Data table cells & checklist details |
-| `--rt-t-small` | `13.5px` | `1.45` | `400` | `0` | Subtitles, metadata, timestamps, captions |
-| `--rt-t-micro` | `12px` | `1.2` | `600` | `0.02em` | Status pills, uppercase eyebrows, step labels |
-
----
-
-## 4. Spacing, Radii & Elevation
-
-### Spacing Scale (4px base)
-- `--rt-s-1`: `4px`, `--rt-s-2`: `8px`, `--rt-s-3`: `12px`, `--rt-s-4`: `16px`, `--rt-s-5`: `20px`, `--rt-s-6`: `24px`, `--rt-s-8`: `32px`, `--rt-s-10`: `40px`, `--rt-s-12`: `48px`
-
-### Corner Radii
-- `--rt-r-sheet`: `24px` (main cards, hero container, receipt sheets)
-- `--rt-r-tile`: `16px` (nested sub-cards, callouts, code blocks, table containers)
-- `--rt-r-input`: `12px` (form inputs, select dropdowns)
-- `--rt-r-pill`: `999px` (all buttons, nav items, status badges, floating top bar)
-
-### Elevation & Hairlines
-- Sheets rely on **1px hairlines** (`border: 1px solid var(--rt-line)`) and subtle elevation steps (`--rt-ground` → `--rt-sheet` → `--rt-tile`), not heavy drop shadows.
-- `--rt-shadow-bar`: `0 8px 28px -12px rgba(18, 23, 21, 0.14)` (light) / `0 16px 40px -12px rgba(0, 0, 0, 0.55)` (dark) — reserved for the sticky floating capsule header and mobile menu sheet.
-- `--rt-shadow-sheet`: `0 1px 2px rgba(18, 23, 21, 0.04), 0 10px 24px -16px rgba(18, 23, 21, 0.08)` (light) / `none` (dark).
+| Role | Size | Weight | Tracking | Line Height |
+|---|---|---|---|---|
+| Landing Hero H1 | `clamp(40px, 5.4vw, 62px)` | `500` | `-0.045em` | `0.98` |
+| Page H1 | `clamp(34px, 4.4vw, 52px)` | `500` (`400` desktop) | `-0.04em` | `1.04` |
+| Section H2 | `clamp(24px, 2.8vw, 34px)` | `600` | `-0.03em` | `1.12` |
+| Card H3 | `18px` | `600` | `-0.015em` | `1.25` |
+| Big Stat Figure | `clamp(36px, 4.6vw, 50px)` | `400` | `-0.04em` | `1.04` |
+| Lead Paragraph | `17px` | `400` | `0` | `1.52` |
+| Body / Inputs | `16px` | `400` | `0` | `1.55` |
+| Table / Compact | `15px` | `400` | `0` | `1.48` |
+| Meta / Caption | `13.5px` | `400` | `0` | `1.45` |
+| Pill / Eyebrow | `12px`–`13px` | `600` | `0.01em` | `1.2` |
 
 ---
 
-## 5. Layout Patterns (Mobile-First 390px → Desktop 1280px)
+## 3. Spacing, Radii & Shadows
 
-- **Unified frame:** max-width `1160px`, horizontal gutter `12px` on phones (`<768px`) and `24px` on desktop (`>=900px`). Header bar, page content, and footer align to the exact same outer edges.
-- **Floating capsule header:** sticky rounded bar with brand lockup (`Resolution Receipts`), centered pill navigation on desktop (`>=960px`), wallet status pill + theme toggle, and a clean accessible mobile menu drawer on narrow screens (`<960px`) with Esc close and backdrop click.
-- **First screen (`/`)**: single calm hero sheet — one-sentence explanation, primary **"Try without a wallet"** CTA (opens a real pre-settled receipt immediately), secondary **"Create a market"** CTA, and compact live lifecycle strip.
-- **Responsive grids:** 1 column at `390px`, 2 columns (`>=720px`) or 3 columns (`>=900px`) for stat tiles and split panels.
-- **Responsive tables:** desktop renders clean horizontal tables with hairline row dividers and right-aligned monospace numbers; at `<=720px`, tables wrap in a styled scroll container or stack cleanly via `data-label` cards so nothing overflows `390px`.
-
----
-
-## 6. Component Inventory
-
-Every component is built in vanilla TypeScript (`web/src/ui.ts` + `web/src/pages/common.ts`) and styled via `web/src/style.css`:
-
-1. **Buttons (`.btn`)**: pill-shaped (`min-height: 44px` touch target on standard/large, `36px` compact inline copy buttons). Variants: `.primary` (deep ink fill), `.verified` (verified pine fill for confirmation actions), `.secondary` (soft control fill), `.ghost` (hairline outline), `.danger` (refusal rust outline/fill).
-2. **Cards & Receipt Sheets (`.card`, `.receipt-sheet`)**: rounded `24px` container with 1px hairline border; `.receipt-sheet` adds a dashed archival divider (`.receipt-divider`) between header/outcome and cryptographic checks.
-3. **Badges & Verified Pills (`.badge`)**: `999px` pill with inline status dot or verified checkmark icon. Variants: `.verified` / `.ok` (ONLY tied to real passing checks), `.stated` (neutral/informational), `.limit` / `.warn` (caution/watcher/voided), `.bad` / `.fail` (error/missed), `.neutral` (open/pending).
-4. **Lifecycle Stepper (`.stepper`)**: 4-stage progress rail (`Committed` → `Trading` → `Settled` → `Receipt`), with explicit branching for `Voided` and `Timed out (voidable)`. Each step shows real state (`done`, `active`, `warn`, `pending`) derived strictly from `Receipt["phase"]`.
-5. **Wallet Status Pill (`.wallet-pill`)**: live connection indicator in header (green dot + wallet label + truncated address + Disconnect when connected; Connect Solflare + Throwaway wallet triggers when disconnected).
-6. **Tables (`.table-wrap`, `.rt-table`)**: caption/header styling, monospace numeric/address cells, mobile `data-label` stacking on narrow screens (`390px`).
-7. **Callouts (`.callout`)**: tinted `16px` tile with semantic left accent rule (`.ok`, `.warn`, `.bad`) for verdicts, void warnings, and human-readable errors.
-8. **Loading Skeletons (`.skeleton`, `.skeleton-card`)**: animated soft shimmer lines paired with readable `aria-busy="true"` status text so reduced-motion users see clear progress.
-9. **Empty & Error States (`emptyState()`, `humanError()`)**: distinguishes "nothing yet" from errors, translates raw Solana/Anchor/pm-AMM errors (`0x1777`, `429`, `User rejected`, `Insufficient`) into plain language with a clear next step.
-10. **Toast Notifications (`.toast`)**: floating bottom-right dark pill (`role="status"`, `aria-live="polite"`).
+- **Frame:** `max-width: 1280px`; outer horizontal padding `12px` on phones (`<900px`) and `24px` on desktop (`>=900px`). Every block (header bar, hero panel, section cards, inverted sand panel, footer) aligns to the exact same outer rail.
+- **Radii:** `--rt-r-hero: 34px`, `--rt-r-card: 28px`, `--rt-r-tile: 20px`, `--rt-r-input: 16px`, `--rt-r-pill: 999px`.
+- **Shadows:**
+  - `--rt-shadow-card`: `none` (dark) / `0 1px 2px rgba(0,0,0,0.04), 0 10px 30px -12px rgba(0,0,0,0.08)` (light)
+  - `--rt-float-shadow`: `0 20px 50px rgba(0,0,0,0.6)` (dark) / `0 1px 2px rgba(0,0,0,0.06), 0 16px 40px -12px rgba(0,0,0,0.2)` (light)
+  - Hero nested panel shadow: `0 36px 72px -36px rgba(0,0,0,0.68)`
 
 ---
 
-## 7. Motion Rules
+## 4. Motion & Loading States
 
-- **Restraint first:** product transitions stay under `320ms`; press feedback uses `transform: scale(0.98)` on `:active` (`90ms` down, `220ms` cubic-bezier `(0.2, 0.8, 0.2, 1)` up).
-- **Subtle entrances:** page cards use a short `260ms` `rise` (`translateY(8px)` → `0`) without blocking readability.
-- **No decorative loops:** skeleton shimmer is the only looping animation and is only shown while network data is actively loading.
-- **Strict `prefers-reduced-motion: reduce`:** disables all transforms, transitions, and skeleton shimmer immediately; every word and status remains fully visible at rest.
+### Easing & Spring Curves
+- `--rt-ease-out-expo`: `cubic-bezier(0.16, 1, 0.3, 1)`
+- `--rt-ease-rise`: `cubic-bezier(0.2, 0.8, 0.2, 1)`
+- `--rt-ease-stamp`: `cubic-bezier(0.2, 1.3, 0.35, 1)`
+- `--rt-ease-pop`: `cubic-bezier(0.2, 1.5, 0.4, 1)`
+- `--rt-spring-ui` (`495ms`) & `--rt-spring-bounce` (`570ms`) & `--rt-spring-surface` (`790ms`): CSS `linear()` spring curves.
+
+### Loading States
+1. **Receipt Seal Loader (`.rt-loader-screen`):** Full-section loading state for async on-chain views (`/receipt`, `/market`, `/status`). Displays our custom 2-stroke SVG receipt-check seal (`pathLength="1"`, sequential `stroke-dashoffset` draw over `1.8s`, gentle `scale(1.08)` seal pulse at `50%`), a pulsing soft mint/coral radial halo (`.rt-halo`), and a left-to-right shimmering gradient caption (`.rt-caption`).
+2. **Skeleton Shimmer Blocks (`.skeleton-card`, `.skeleton-line`):** Inline loading placeholders for secondary grids and live price probes, always paired with readable `aria-busy="true"` status text.
+
+### Interactive Animations
+- **Press feedback (`.press`):** `scale(0.96)` in `90ms` on `:active`, bouncing back on release with `--rt-spring-bounce`.
+- **Pointer spotlight (`.spot`):** Desktop-only (`hover: hover` + `pointer: fine`) subtle `translateY(-2px)` lift + `1px` masked radial border highlight following pointer `--mx`/`--my`.
+- **Line reveal (`.lr-line` / `.lr-inner`):** Staggered `translateY(105%) rotate(1.2deg)` → `none` masked headline reveal.
+- **Lifecycle Circuit (`.circuit`):** 4 circular nodes (`Committed` → `Trading` → `Settled` → `Receipt`) joined by SVG track lines with an animated traveling mint packet (`.circuit-packet`) and pulsing violet ring (`.wait-pulse`) on active waiting/window states.
+- **Proof Timeline (`.timeline`):** Vertical receipt verification rail with growing connector lines (`scaleY(0)` → `1`) and circular mint/coral step nodes.
+- **Slam Stamp (`.slam`):** Tilted `-2deg` proof card overlapping the hero pipeline panel with spring slam entrance.
+- **Proportional Bar Draw (`.bar-fill`):** `scaleX(0)` → `1` horizontal bars for attack bench & devnet ratios.
+- **Theme Switch Reveal:** Circular `clip-path: circle(0 → 150vmax)` View Transition originating at the theme toggle button.
+- **Reduced Motion (`prefers-reduced-motion: reduce`):** All transforms, springs, traveling packets, shimmers, and halos stop cleanly; captions fall back to solid `--rt-muted`; every word is immediately visible.
+
+---
+
+## 5. Component Inventory (Vanilla TS)
+
+- **Capsule Header (`main.ts`):** Brand mark + centered pill nav + wallet pill (live green dot, address, disconnect / Connect Solflare / Throwaway) + circular theme button + morphing 2-bar mobile menu drawer.
+- **Hero Panel (`home.ts`):** Mint green `34px` block with concave bottom notch + scroll pill, left text/CTAs ("Try without a wallet" black pill with mint arrow circle, "Create a market" outline pill), right dark pipeline card + overlapping coral/mint live proof stamp.
+- **Lifecycle Stepper & Circuit (`ui.ts`):** `lifecycleStepper()` / `lifecycleCircuit()` mapping real on-chain `Receipt["phase"]` (`committed`, `trading`, `window`, `settled`, `voided`, `stuck`, `receipt`) to 4 distinct node states.
+- **Three-Figure Hairline Bar (`home.ts`, `status.ts`):** 3 equal stat columns separated by `1px` vertical hairlines on desktop, stacking cleanly on `390px` phones.
+- **Inverted Sand Editorial Block (`home.ts`):** High-contrast warm sand (`#f2f1e9` on dark / `#0b0b0b` on light) 4-step workflow grid with hairline top rules.
+- **Pill Buttons (`.btn`):** `primary` (mint), `ink` (black pill with arrow circle), `secondary` (`--rt-control`), `soft` (`--rt-mint-soft`), `danger` (`--rt-coral`), `ghost` (outline).
+- **Verified Badges (`verifiedBadge()`):** Checkmark rendered strictly when `passed === true`.
+- **Responsive Stacked Tables (`.table-wrap.stack`):** Full horizontal tables on desktop; clean stacked key-value cards with `data-label` headers on `<=720px`.
+- **Human-Readable Errors (`humanError()`):** Translates raw Solana/Anchor/pm-AMM errors (`0x1777`, `User rejected`, `429`, `Insufficient`, `BeforeWindow`, `AfterWindow`, `NotEarlier`, `TooEarlyToFinalize`, `TooEarlyToVoid`) into actionable plain English.

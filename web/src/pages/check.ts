@@ -4,7 +4,7 @@ import type { ScoreInput } from "../../../src/scorer";
 import { DATE_RE, VAGUE_PHRASES, hostsOf, type ScoreResultV2 } from "../../../src/scoring/v2";
 import type { Fact } from "../../../src/receipt";
 import { clear, h, iso } from "../dom";
-import { humanError, skeletonCard } from "../ui";
+import { humanError, sealLoader } from "../ui";
 import { factsTable } from "./common";
 
 const FALLBACK = /\b(50-50|50\/50|n\/a|void(ed)?|cancel(l)?ed|if (no|neither)|otherwise)\b/i;
@@ -36,7 +36,7 @@ export async function renderCheck(root: HTMLElement) {
   const go = async (id: string) => {
     if (!id.trim()) return;
     clear(out);
-    out.append(skeletonCard(`Fetching live rules for ${id.trim()} from Jupiter Prediction API…`, 2));
+    out.append(sealLoader(`Fetching live rules for ${id.trim()} from Jupiter Prediction API…`));
     try {
       const res = await fetch(`${JUPITER_PREDICTION_API}/markets/${encodeURIComponent(id.trim())}`);
       if (!res.ok) throw new Error(res.status === 404 ? "Jupiter does not know that market id." : `Jupiter answered HTTP ${res.status}.`);
@@ -54,7 +54,7 @@ export async function renderCheck(root: HTMLElement) {
         const m = e.markets?.[0];
         if (m) {
           examples.append(
-            h("button", { class: "btn small secondary", type: "button", onclick: () => { (input as HTMLInputElement).value = m.marketId; go(m.marketId); } }, m.marketId),
+            h("button", { class: "btn small secondary press", type: "button", onclick: () => { (input as HTMLInputElement).value = m.marketId; go(m.marketId); } }, m.marketId),
           );
         }
       }
@@ -67,8 +67,8 @@ export async function renderCheck(root: HTMLElement) {
     h("p", { class: "lead" }, "These markets are not created on Resolution Trust, so there is no on-chain receipt. We summarize their rules as verifiable facts."),
     h(
       "div",
-      { class: "card" },
-      h("div", { class: "row" }, input, h("button", { class: "btn", id: "check-go", type: "button", onclick: () => go((input as HTMLInputElement).value) }, "Inspect rules")),
+      { class: "card spot rise" },
+      h("div", { class: "row" }, input, h("button", { class: "btn press", id: "check-go", type: "button", onclick: () => go((input as HTMLInputElement).value) }, "Inspect rules")),
       examples,
     ),
     out,
@@ -99,7 +99,7 @@ function render(out: HTMLElement, m: Jup) {
     const vals = subscoreValues(r);
     panel = h(
       "div",
-      { class: "card", id: "wording-panel" },
+      { class: "card rise", id: "wording-panel" },
       h("div", { class: "row" }, h("h3", { style: "margin:0" }, "Wording panel"), h("span", { class: "badge limit" }, "describes the text; has not been shown to predict disputes")),
       h(
         "div",
@@ -113,7 +113,7 @@ function render(out: HTMLElement, m: Jup) {
       h(
         "div",
         { class: "row", style: "margin-top:8px" },
-        h("span", { class: "mono", style: "font-size:24px;font-weight:600" }, `${r.score}`),
+        h("span", { class: "mono", style: "font-size:26px;font-weight:600" }, `${r.score}`),
         h("span", { class: "small muted" }, "wording score (0–100) ·"),
         ...SUBSCORE_KEYS.map((k, i) => h("span", { class: "small muted mono" }, `${k}:${vals[i] === null ? "n/a" : vals[i]}`)),
       ),

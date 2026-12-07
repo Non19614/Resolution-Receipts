@@ -1,5 +1,5 @@
 import { h } from "../dom";
-import { checkIcon, emptyState, skeletonCard } from "../ui";
+import { checkIcon, emptyState, sealLoader } from "../ui";
 
 const NOTES: Record<string, string> = {
   REFUSED: "rejected on-chain with the expected error",
@@ -14,6 +14,13 @@ const BADGE: Record<string, string> = {
   HANDLED: "neutral",
   NEEDS_WATCHER: "warn",
   MISSED: "bad",
+};
+const BAR: Record<string, string> = {
+  REFUSED: "mint",
+  FLAGGED: "mint",
+  HANDLED: "violet",
+  NEEDS_WATCHER: "violet",
+  MISSED: "coral",
 };
 
 interface Attack {
@@ -30,7 +37,7 @@ export async function renderBench(root: HTMLElement) {
   root.append(
     h("p", { class: "eyebrow" }, "Offline adversarial verification · No keys required"),
     h("h1", {}, "Settlement attack bench"),
-    skeletonCard("Loading committed LiteSVM bench output (/bench.json)…", 3),
+    sealLoader("Loading committed local LiteSVM bench output (/bench.json)…"),
   );
 
   let b: { attacks?: Attack[]; fixtures?: Record<string, string> } = {};
@@ -62,25 +69,28 @@ export async function renderBench(root: HTMLElement) {
     h(
       "div",
       { class: "grid c5" },
-      ...["REFUSED", "FLAGGED", "HANDLED", "NEEDS_WATCHER", "MISSED"].map((k) =>
-        h(
+      ...["REFUSED", "FLAGGED", "HANDLED", "NEEDS_WATCHER", "MISSED"].map((k) => {
+        const n = count(k);
+        const pct = Math.max(4, (n / a.length) * 100);
+        return h(
           "div",
-          { class: "card stat", style: "margin:0" },
-          h("div", { class: "n", id: `bench-${k}` }, count(k)),
-          h("div", { class: "l" }, k.replace("_", " ").toLowerCase()),
-          h("div", { class: "small muted" }, NOTES[k]),
-        ),
-      ),
+          { class: "card spot rise", style: "margin:0" },
+          h("div", { class: `fig-val ${k === "REFUSED" || k === "FLAGGED" ? "mint" : k === "MISSED" ? "coral" : ""}`, id: `bench-${k}` }, n),
+          h("div", { style: "margin-top:4px;font-weight:600;font-size:14px" }, k.replace("_", " ").toLowerCase()),
+          h("div", { class: "bar-track" }, h("span", { class: `bar-fill ${BAR[k]}`, style: `width:${pct}%` })),
+          h("div", { class: "small muted", style: "margin-top:8px" }, NOTES[k]),
+        );
+      }),
     ),
     h(
       "div",
-      { class: "callout bad" },
+      { class: "callout bad rise" },
       h("strong", {}, `${count("MISSED")} attacks get through, and ${count("NEEDS_WATCHER")} depend on an honest watcher. `),
       "They are listed first in the table below. The program only compares updates it is actually shown: if no honest watcher submits the earliest update, an attacker can settle from a later one and post-settlement checks cannot detect it. Markets with no submitted update stay stuck until voided; pre-M2 legacy markets let the settler choose among in-window prices.",
     ),
     h(
       "div",
-      { class: "callout" },
+      { class: "callout rise" },
       h("strong", {}, "Limits of this bench: "),
       "It executes the real compiled binaries (",
       h("code", {}, "resolution_trust.so"),
@@ -92,13 +102,13 @@ export async function renderBench(root: HTMLElement) {
     ),
     h(
       "div",
-      { class: "tile small muted", style: "margin:12px 0" },
+      { class: "tile small muted", style: "margin:14px 0" },
       "Fixture SHA-256 hashes verified before every run: ",
       ...Object.entries(b.fixtures ?? {}).map(([k, v]) => h("span", { style: "margin-right:10px;display:inline-block" }, h("code", {}, k), " ", h("code", {}, v.slice(0, 10) + "…"))),
     ),
     h(
       "div",
-      { class: "table-wrap stack" },
+      { class: "table-wrap stack rise" },
       h(
         "table",
         { id: "bench-table" },
@@ -114,14 +124,14 @@ export async function renderBench(root: HTMLElement) {
               return h(
                 "tr",
                 {},
-                h("td", { "data-label": "ID", class: "mono" }, x.id),
+                h("td", { "data-label": "ID", class: "mono muted" }, x.id),
                 h("td", { "data-label": "Attack" }, h("strong", {}, x.name), h("div", { class: "small muted" }, x.area)),
                 h(
                   "td",
                   { "data-label": "Result" },
                   h("span", { class: `badge ${badgeClass}` }, ...(isVerifiedGuard ? [checkIcon(13)] : []), x.category.replace("_", " ")),
                 ),
-                h("td", { "data-label": "Observed", class: "small" }, x.observed ?? x.description ?? ""),
+                h("td", { "data-label": "Observed", class: "small muted" }, x.observed ?? x.description ?? ""),
               );
             }),
         ),
