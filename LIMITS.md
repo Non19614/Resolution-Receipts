@@ -3,7 +3,7 @@
 What Resolution Trust cannot know, what is devnet only, and what is crude, seeded or not built.
 Updated at the end of every milestone.
 
-_Last updated: 6 Dec 2026 (program upgrade authority permanently frozen on devnet; live on Vercel at https://resolution-trust.vercel.app/; Railway always-on keeper verified across 4 consecutive remote settlements; real Solflare pass verified; 13-class / 103-variant local LiteSVM bench)._
+_Last updated: 7 Dec 2026 (full fresh-clone, live devnet lifecycle + void + manual claim attacks, and live Vercel Playwright audit recorded in `docs/verification-report.md`; program upgrade authority permanently frozen on devnet; Railway always-on keeper verified across 10 keeper-settled markets + 4 keeper auto-voids)._
 
 ## 1. What is read live, and what is not
 
@@ -70,7 +70,7 @@ values yet. M3 tests whether the scores they produce separate disputed from clea
   liquidity of 10–50 mUSDC per market, **four seeded trades on `6VTtK86W…`** (legacy, YES 50.00% to 54.35%,
   `docs/results/m1-followup/seed-trades.txt`) and **three on `At9vQNAe…`** (current, YES 50.00% to 54.61%,
   `docs/results/m2/demo/seed-trades.txt`). **This is not organic volume or real price discovery.**
-- **mUSDC** is the pm-AMM devnet mock USDC from its hackathon faucet. Devnet SOL has no value.
+- **mUSDC** is the pm-AMM devnet mock USDC from its hackathon faucet. Devnet SOL has no value. The external third-party pm-AMM mUSDC faucet enforces a **24-hour daily cap** (observed hit during the 7 Dec 2026 verification run); when capped, `npm run e2e` falls back to transferring 20 devnet mUSDC from the builder wallet, and judges without funds can still use the zero-funds verification path (pre-settled receipts, voided LP-return receipt, `/status`, and `/bench`).
 - **Nothing is mocked in the data path.** Market data comes from Jupiter and Polymarket, prices from Pyth's devnet feed, and
   pricing from the real pm-AMM program. The only simulated case is the "wrong outcome recorded" mismatch, tested in unit tests
   because the program gives no way to record one (the on-chain flag is M5).
@@ -126,8 +126,9 @@ values yet. M3 tests whether the scores they produce separate disputed from clea
 - **Hosting status:**
   - **Vercel hosting:** live at <https://resolution-trust.vercel.app/> (`vercel.json`, `npm run web:build` → `web/dist`).
   - **Always-on keeper host:** live on Railway (`resolution-trust-keeper` / `keeper`, `sleepApplication: false`, `HN94h9hW…`), verified settling 3 consecutive markets + auto-voiding 3 timed-out markets (`docs/results/m4/keeper/railway/`). Currently uses public `https://api.devnet.solana.com` until a dedicated devnet RPC URL is swapped into Railway's `RT_RPC_URL` variable.
-- **Sell (`yesToUsdc`/`noToUsdc`) and `claim_winnings` in UI:** wired into `/market/<addr>` with exact accrued-reserve sell quoting (`estimateSellOutput`, verified to the micro-USDC against `pm_amm.so` in local LiteSVM); standalone devnet sell/claim transactions are not yet recorded.
-- **Real trader feedback (`docs/user-check.md`):** 0 real trader sessions recorded yet.
+- **Sell (`yesToUsdc`/`noToUsdc`), `claim_winnings`, and manual claim attacks:** verified live on devnet market `HQN61GvP…` on 7 Dec 2026 (`docs/verification-report.md` §2): sell `1.0 YES → 0.480822 mUSDC`, exact `1:1` winning claim (`+4.385606 mUSDC`), pre-settlement claim refused (`MarketNotResolved 6001`), swapped-mint wrong claim refused (`ConstraintRaw 2003`), losing-shares-only claim paid `0.000000 mUSDC`, and double claim refused (`AccountNotInitialized 3012` / `InsufficientBalance 6006`).
+- **Tooling note:** `npm ci` emits a non-fatal `EBADENGINE` warning for transitive `commander@15.0.0` (prefers Node `>=22.12.0`) when installed on Node `v20.20.2`; all verification commands exit 0.
+- **Real mobile Solflare pass & trader feedback (`docs/user-check.md`):** desktop Solflare extension create + deposit passed (`D1s6Mbed…`); a real mobile-phone Solflare pass and real external trader sessions (`0` recorded yet) still require manual human testing.
 
 ## 9. Not built yet (by milestone)
 
