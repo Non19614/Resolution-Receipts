@@ -86,7 +86,6 @@ export async function fetchReceiptJson(market: string, baseUrl = "https://resolu
 - `voided`: `{ settler, settlerKind, slot }` or `null`
 - `checks`: array of `{ id, group, label, ok, detail, verify }` — every recomputed check with its CLI command
 - `failing`: array of failing check IDs (empty when `verified === true`)
-- `facts`: Resolution Profile rows (`verified`, `stated`, `limit`)
 - `urls`: `{ market, receipt, api }`
 
 **Error responses:**
