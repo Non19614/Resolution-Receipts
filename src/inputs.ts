@@ -3,8 +3,8 @@ import type { AnchorProvider } from "@anchor-lang/core";
 import { fetchJupMarket, fetchUmaStatuses } from "./jupiter";
 import { fetchEvidence, fetchRecord } from "./chain";
 import { readPythAccount } from "./pyth";
-import { SOL_USD_FEED_ID, SOL_USD_PUSH } from "./config";
-import { FINALIZE_DELAY_SECS } from "./rules";
+import { feedById } from "./config";
+import { FINALIZE_DELAY_SECS, marketName, rulesText, type PriceRuleParams } from "./rules";
 import { loadMarketDoc } from "./store";
 import type { ScoreInput } from "./scorer";
 
@@ -31,17 +31,36 @@ export async function jupiterInput(marketId: string): Promise<ScoreInput> {
 export async function rtInput(p: AnchorProvider, pmMarket: PublicKey): Promise<ScoreInput> {
   const rec = await fetchRecord(p, pmMarket);
   if (!rec) throw new Error(`no Resolution Trust record for ${pmMarket.toBase58()}`);
-  const doc = loadMarketDoc(pmMarket.toBase58());
   const feedId = Buffer.from(rec.feedId).toString("hex");
-  if (feedId !== SOL_USD_FEED_ID) throw new Error(`feed ${feedId} has no known push account`);
-  const px = await readPythAccount(p.connection, SOL_USD_PUSH);
+  const feed = feedById(feedId);
+  if (!feed) throw new Error(`feed ${feedId} has no known push account`);
+  const px = await readPythAccount(p.connection, feed.pushAccount);
   // New-style markets have an evidence account and settle "earliest wins" (+ a finalize delay); legacy ones "first submitted".
   const earliest = (await fetchEvidence(p, pmMarket)) !== null;
+  let title: string;
+  let rules: string;
+  try {
+    const doc = loadMarketDoc(pmMarket.toBase58());
+    title = doc.name;
+    rules = doc.rulesText;
+  } catch {
+    const rp: PriceRuleParams = {
+      feedId,
+      feedName: feed.name,
+      strike: BigInt(rec.strike.toString()),
+      strikeExpo: rec.strikeExpo,
+      endTs: Number(rec.endTs.toString()),
+      windowSecs: rec.windowSecs,
+      maxConfBps: rec.maxConfBps,
+    };
+    title = marketName(rp);
+    rules = rulesText(rp, earliest ? 2 : 1);
+  }
   return {
     subject: `rt:${pmMarket.toBase58()}`,
     venue: "resolution-trust",
-    title: doc.name,
-    rules: doc.rulesText,
+    title,
+    rules,
     status: rec.outcome === 0 ? "open" : "resolved",
     closeTime: Number(rec.endTs.toString()),
     resolveAt: Number(rec.endTs.toString()) + rec.windowSecs,
