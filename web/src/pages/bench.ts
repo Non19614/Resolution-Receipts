@@ -1,5 +1,5 @@
 import { h } from "../dom";
-import { checkIcon, emptyState, sealLoader } from "../ui";
+import { checkIcon, emptyState, skeletonCard } from "../ui";
 
 const NOTES: Record<string, string> = {
   REFUSED: "rejected on-chain with the expected error",
@@ -16,11 +16,11 @@ const BADGE: Record<string, string> = {
   MISSED: "bad",
 };
 const BAR: Record<string, string> = {
-  REFUSED: "mint",
-  FLAGGED: "mint",
-  HANDLED: "violet",
-  NEEDS_WATCHER: "violet",
-  MISSED: "coral",
+  REFUSED: "ok",
+  FLAGGED: "ok",
+  HANDLED: "warn",
+  NEEDS_WATCHER: "warn",
+  MISSED: "bad",
 };
 
 interface Attack {
@@ -37,7 +37,7 @@ export async function renderBench(root: HTMLElement) {
   root.append(
     h("p", { class: "eyebrow" }, "Offline adversarial verification · No keys required"),
     h("h1", {}, "Settlement attack bench"),
-    sealLoader("Loading committed local LiteSVM bench output (/bench.json)…"),
+    skeletonCard("Loading committed local LiteSVM bench output (/bench.json)…", 3),
   );
 
   let b: { attacks?: Attack[]; fixtures?: Record<string, string> } = {};
@@ -47,7 +47,7 @@ export async function renderBench(root: HTMLElement) {
 
   root.append(
     h("p", { class: "eyebrow" }, "Offline local LiteSVM · Real compiled binaries"),
-    h("h1", {}, "Settlement attack bench"),
+    h("h1", {}, "Settlement ", h("em", {}, "attack bench")),
     h(
       "p",
       { class: "lead" },
@@ -74,11 +74,11 @@ export async function renderBench(root: HTMLElement) {
         const pct = Math.max(4, (n / a.length) * 100);
         return h(
           "div",
-          { class: "card spot rise", style: "margin:0" },
-          h("div", { class: `fig-val ${k === "REFUSED" || k === "FLAGGED" ? "mint" : k === "MISSED" ? "coral" : ""}`, id: `bench-${k}` }, n),
-          h("div", { style: "margin-top:4px;font-weight:600;font-size:14px" }, k.replace("_", " ").toLowerCase()),
+          { class: "card rise", style: "margin:0;padding:16px 18px" },
+          h("div", { class: `stat-n ${k === "REFUSED" || k === "FLAGGED" ? "ok" : k === "MISSED" ? "bad" : ""}`, id: `bench-${k}` }, n),
+          h("div", { class: "stat-l" }, k.replace("_", " ").toLowerCase()),
           h("div", { class: "bar-track" }, h("span", { class: `bar-fill ${BAR[k]}`, style: `width:${pct}%` })),
-          h("div", { class: "small muted", style: "margin-top:8px" }, NOTES[k]),
+          h("div", { class: "stat-sub", style: "margin-top:8px" }, NOTES[k]),
         );
       }),
     ),
@@ -91,14 +91,16 @@ export async function renderBench(root: HTMLElement) {
     h(
       "div",
       { class: "callout rise" },
-      h("strong", {}, "Limits of this bench: "),
-      "It executes the real compiled binaries (",
+      h("strong", {}, "Bench provenance & limits: "),
+      "Zero accounts are cloned from mainnet. Runs real compiled ",
       h("code", {}, "resolution_trust.so"),
-      ", ",
+      " plus devnet-dumped ",
       h("code", {}, "pm_amm.so"),
-      ", ",
+      " and ",
       h("code", {}, "mpl_token_metadata.so"),
-      ") inside local LiteSVM with fabricated Pyth accounts. It does not test Pyth/Wormhole signature verification, devnet RPC reliability, this web UI, or the Railway keeper process.",
+      " inside local LiteSVM with synthetic Pyth accounts (",
+      h("code", {}, "setAccount"),
+      "). Does not test Pyth/Wormhole signature verification, devnet RPC, this UI, or the Railway keeper.",
     ),
     h(
       "div",
@@ -123,7 +125,7 @@ export async function renderBench(root: HTMLElement) {
               const isVerifiedGuard = x.category === "REFUSED" || x.category === "FLAGGED";
               return h(
                 "tr",
-                {},
+                { class: x.category === "MISSED" ? "fail-row" : "" },
                 h("td", { "data-label": "ID", class: "mono muted" }, x.id),
                 h("td", { "data-label": "Attack" }, h("strong", {}, x.name), h("div", { class: "small muted" }, x.area)),
                 h(

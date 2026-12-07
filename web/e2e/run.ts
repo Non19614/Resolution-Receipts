@@ -21,7 +21,8 @@ import os from "node:os";
 import path from "node:path";
 import { chromium, type Page } from "playwright-core";
 import { Connection, Keypair, LAMPORTS_PER_SOL, PublicKey, SystemProgram, Transaction } from "@solana/web3.js";
-import { PM_AMM_FAUCET } from "../../src/constants";
+import { createAssociatedTokenAccountIdempotentInstruction, createTransferInstruction, getAssociatedTokenAddressSync } from "@solana/spl-token";
+import { MUSDC_MINT, PM_AMM_FAUCET } from "../../src/constants";
 import { recordPda } from "../../src/pdas";
 
 const PORT = 4173, BASE = `http://127.0.0.1:${PORT}`;
@@ -148,9 +149,22 @@ async function main() {
       tx.feePayer = builder.publicKey; tx.recentBlockhash = (await conn.getLatestBlockhash()).blockhash; tx.sign(builder);
       await conn.confirmTransaction(await conn.sendRawTransaction(tx.serialize()), "confirmed");
       const res = await fetch(PM_AMM_FAUCET, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ wallet: kp.publicKey.toBase58() }) });
-      if (!res.ok) throw new Error("faucet: " + (await res.text()).slice(0, 100));
+      let via = "pm-AMM faucet";
+      if (!res.ok) {
+        const srcAta = getAssociatedTokenAddressSync(MUSDC_MINT, builder.publicKey);
+        const dstAta = getAssociatedTokenAddressSync(MUSDC_MINT, kp.publicKey);
+        const ttx = new Transaction().add(
+          createAssociatedTokenAccountIdempotentInstruction(builder.publicKey, dstAta, kp.publicKey, MUSDC_MINT),
+          createTransferInstruction(srcAta, dstAta, builder.publicKey, 20_000_000n),
+        );
+        ttx.feePayer = builder.publicKey;
+        ttx.recentBlockhash = (await conn.getLatestBlockhash()).blockhash;
+        ttx.sign(builder);
+        await conn.confirmTransaction(await conn.sendRawTransaction(ttx.serialize()), "confirmed");
+        via = "builder mUSDC fallback (pm-AMM faucet capped)";
+      }
       fundedOk = true;
-      return `${kp.publicKey.toBase58().slice(0, 8)}… funded`;
+      return `${kp.publicKey.toBase58().slice(0, 8)}… funded via ${via}`;
     });
 
     if (fundedOk) {

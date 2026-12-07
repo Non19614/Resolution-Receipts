@@ -1,5 +1,5 @@
 import { code, copyButton, h } from "../dom";
-import { checkIcon, crossIcon } from "../ui";
+import { checkIcon, folioStamp } from "../ui";
 import type { Check, Fact, Receipt } from "../../../src/receipt";
 
 const KIND_TEXT: Record<Fact["kind"], string> = {
@@ -8,7 +8,7 @@ const KIND_TEXT: Record<Fact["kind"], string> = {
   limit: "known limit",
 };
 
-/** The Resolution Profile: facts, each with its basis and the command that checks it. No number, no band. */
+/** The Resolution Profile: facts, each with its basis and the command that checks it. */
 export function factsTable(facts: Fact[]): HTMLElement {
   return h(
     "div",
@@ -47,25 +47,33 @@ export function factsTable(facts: Fact[]): HTMLElement {
   );
 }
 
-/** Vertical proof timeline with animated connector lines and pass/fail circular nodes. */
+/**
+ * Animated receipt check ledger: rows cascade via `rt-line-in` clip-path wipe (70ms stagger)
+ * with double-bordered PASS / FAIL stamps and independent CLI recompute commands.
+ */
 export function checksList(checks: Check[]): HTMLElement {
   return h(
-    "ol",
-    { class: "timeline" },
-    ...checks.map((c, idx) =>
+    "div",
+    { class: "table-wrap stack", style: "margin:10px 0 0;box-shadow:none" },
+    h(
+      "table",
+      {},
+      h("thead", {}, h("tr", {}, h("th", {}, "#"), h("th", {}, "Verification check"), h("th", {}, "Result"), h("th", {}, "Recompute"))),
       h(
-        "li",
-        { class: "tl-step", style: `animation-delay:${idx * 55}ms` },
-        h("div", { class: `tl-icon ${c.ok ? "pass" : "fail"}`, "aria-label": c.ok ? "Pass" : "Fail" }, c.ok ? checkIcon(16) : crossIcon(16)),
-        h(
-          "div",
-          { style: "min-width:0;padding-top:4px" },
-          h("div", { class: "row", style: "gap:8px;margin-bottom:4px" },
-            h("strong", {}, c.label),
-            h("span", { class: `badge ${c.ok ? "ok" : "fail"}` }, c.ok ? "PASS" : "FAIL"),
+        "tbody",
+        {},
+        ...checks.map((c, idx) =>
+          h(
+            "tr",
+            { class: `check-ledger-row${c.ok ? "" : " fail-row"}`, style: `animation-delay:${idx * 70}ms` },
+            h("td", { "data-label": "#", class: "mono muted" }, String(idx + 1).padStart(2, "0")),
+            h("td", { "data-label": "Check" },
+              h("strong", {}, c.label),
+              h("div", { class: "small muted", style: "margin-top:3px" }, c.detail),
+            ),
+            h("td", { "data-label": "Result" }, folioStamp(c.ok ? "PASS" : "FAIL", c.ok ? "ok" : "bad", true)),
+            h("td", { "data-label": "Recompute" }, h("div", { class: "row" }, code(c.verify), copyButton(c.verify))),
           ),
-          h("div", { class: "small muted" }, c.detail),
-          h("div", { class: "row small", style: "margin-top:8px" }, h("span", { class: "muted" }, "Recompute:"), code(c.verify), copyButton(c.verify)),
         ),
       ),
     ),

@@ -1,7 +1,7 @@
 /**
- * Resolution Receipts shared UI primitives (docs/design-system.md).
- * Written from scratch in vanilla TypeScript: custom receipt-seal SVG loader,
- * animated 4-step lifecycle circuit, real-check verified badges, and error translator.
+ * Resolution Receipts — Archival Folio UI Kit (docs/design-system.md).
+ * Open-licensed Tabler Icons (MIT License, 1.6px stroke) rendered as crisp inline SVGs.
+ * Verified badges and stamps are strictly gated by real on-chain / bench check results.
  */
 import type { Receipt } from "../../src/receipt";
 import { h } from "./dom";
@@ -9,40 +9,32 @@ import { h } from "./dom";
 export const FEATURED_SETTLED_RECEIPT = "D1s6MbedDNVAd2HspXW63zE4hjgzsbtQL5gC3xBoGQcr";
 export const FEATURED_VOIDED_RECEIPT = "8nNKEcRuqCqw43V1Fry1Uax5746KjaNpwbdEbesKmydQ";
 
-export function svgIcon(pathD: string, size = 16): HTMLElement {
+/** Tabler Icons (MIT) inline SVG helper — zero runtime dependencies. */
+export function tablerIcon(inner: string, size = 16): HTMLElement {
   const wrap = h("span", {
     "aria-hidden": "true",
     style: `display:inline-flex;width:${size}px;height:${size}px;align-items:center;justify-content:center;flex-shrink:0`,
   });
-  wrap.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">${pathD}</svg>`;
+  wrap.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${inner}</svg>`;
   return wrap;
 }
 
-export const checkIcon = (size = 14) => svgIcon('<polyline points="20 6 9 17 4 12"/>', size);
-export const crossIcon = (size = 14) => svgIcon('<line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>', size);
+// Tabler Icons (MIT): check, x, receipt-2, arrow-right, menu-2, sun, moon, shield-check, activity
+export const checkIcon = (size = 14) => tablerIcon('<path d="M5 12l5 5l10 -10" />', size);
+export const crossIcon = (size = 14) => tablerIcon('<path d="M18 6l-12 12" /><path d="M6 6l12 12" />', size);
 export const receiptMarkIcon = () =>
-  svgIcon('<path d="M5 3h14v18l-3-2-2 2-2-2-2 2-2-2-3 2V3z"/><path d="M9 11l2 2 4-4"/>', 17);
-export const arrowRightIcon = (size = 16) => svgIcon('<path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>', size);
-export const arrowDownIcon = (size = 15) => svgIcon('<path d="M12 5v14"/><path d="m5 12 7 7 7-7"/>', size);
+  tablerIcon('<path d="M5 21v-16a2 2 0 0 1 2 -2h10a2 2 0 0 1 2 2v16l-3 -2l-2 2l-2 -2l-2 2l-2 -2l-3 2" /><path d="M9 10l2 2l4 -4" />', 18);
+export const arrowRightIcon = (size = 16) => tablerIcon('<path d="M5 12l14 0" /><path d="M13 18l6 -6" /><path d="M13 6l6 6" />', size);
+export const menuIcon = () => tablerIcon('<path d="M4 6l16 0" /><path d="M4 12l16 0" /><path d="M4 18l16 0" />', 18);
+export const shieldCheckIcon = (size = 16) =>
+  tablerIcon('<path d="M11.46 20.846a12 12 0 0 1 -7.96 -14.846a12 12 0 0 0 8.5 -3a12 12 0 0 0 8.5 3a12 12 0 0 1 -.09 7.06" /><path d="M15 19l2 2l4 -4" />', size);
 export const themeIcon = (theme: "light" | "dark") =>
   theme === "dark"
-    ? svgIcon('<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>', 17)
-    : svgIcon('<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>', 16);
-
-/** Masked line-by-line display headline reveal. */
-export function lineReveal(lines: string[], tag: "h1" | "h2" = "h1", className = ""): HTMLElement {
-  return h(
-    tag,
-    { class: className },
-    ...lines.map((line, i) =>
-      h("span", { class: "lr-line" }, h("span", { class: "lr-inner", style: `--lr-i:${i}` }, line)),
-    ),
-  );
-}
+    ? tablerIcon('<path d="M12 12m-4 0a4 4 0 1 0 8 0a4 4 0 1 0 -8 0" /><path d="M3 12h1m8 -9v1m8 8h1m-9 8v1m-6.4 -15.4l.7 .7m12.1 -.7l-.7 .7m0 11.4l.7 .7m-12.1 -.7l-.7 .7" />', 17)
+    : tablerIcon('<path d="M12 3c.132 0 .263 0 .393 0a7.5 7.5 0 0 0 7.92 12.446a9 9 0 1 1 -8.313 -12.454z" />', 16);
 
 /**
  * Verified badge strictly gated by a real check boolean (`passed === true`).
- * Never renders a checkmark when `passed` is false.
  */
 export function verifiedBadge(label: string, passed: boolean, failClass: "warn" | "bad" | "neutral" = "bad"): HTMLElement {
   if (passed) return h("span", { class: "badge verified" }, checkIcon(13), label);
@@ -50,26 +42,22 @@ export function verifiedBadge(label: string, passed: boolean, failClass: "warn" 
 }
 
 /**
- * Signature Resolution Receipts SVG seal loader:
- * two-stroke receipt outline + mint verification checkmark drawing in sequence,
- * pulsing radial halo, and shimmering gradient caption.
+ * Double-bordered folio ink stamp (`rt-thump` spring press).
  */
-export function sealLoader(caption: string): HTMLElement {
-  const svgWrap = h("div", { class: "rt-loader-mark" });
-  svgWrap.innerHTML = `
-    <span class="rt-halo" aria-hidden="true"></span>
-    <svg class="rt-seal-svg" width="60" height="60" viewBox="0 0 64 64" fill="none" aria-hidden="true">
-      <g class="rt-seal-group">
-        <path class="rt-s1" pathLength="1" d="M16 10h32v44l-5.5-3.5L37 54l-5-3.5L27 54l-5.5-3.5L16 54V10z" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
-        <path class="rt-s2" pathLength="1" d="M23 31.5l6.5 6.5L42 24" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/>
-      </g>
-    </svg>`;
-  return h(
-    "div",
-    { class: "rt-loader-screen", role: "status", "aria-busy": "true" },
-    svgWrap,
-    h("div", { class: "rt-caption" }, caption),
-  );
+export function folioStamp(text: string, tone: "ok" | "warn" | "bad" | "brand" = "ok", compact = false): HTMLElement {
+  return h("span", { class: `stamp ${tone}${compact ? " sm" : ""}` }, text);
+}
+
+/**
+ * Chronometer ECG heartbeat SVG trace for /status keeper telemetry.
+ */
+export function heartbeatEcg(): HTMLElement {
+  const wrap = h("div", { class: "ecg-wrap", "aria-hidden": "true" });
+  wrap.innerHTML = `<svg class="ecg-svg" viewBox="0 0 360 44" preserveAspectRatio="none">
+    <line class="ecg-grid" x1="0" y1="24" x2="360" y2="24" />
+    <path class="ecg-trace" d="M0 24 H84 L96 24 L105 7 L115 38 L124 17 L133 24 H228 L240 24 L249 10 L258 35 L267 19 L275 24 H360" />
+  </svg>`;
+  return wrap;
 }
 
 export type LifecycleStage = "committed" | "trading" | "window" | "settled" | "voided" | "stuck" | "receipt";
@@ -83,83 +71,66 @@ export function stageFromReceipt(r: Receipt, onReceiptPage = false): LifecycleSt
 }
 
 /**
- * Animated 4-node lifecycle circuit: Committed -> Trading -> Settled (or Voided) -> Receipt.
- * Shows traveling mint packets on lit segments and a violet waiting pulse on active stages.
+ * 4-column ruled Archival Folio lifecycle stepper: Committed -> Trading -> Settled -> Receipt.
  */
-export function lifecycleCircuit(stage: LifecycleStage, opts: { receiptVerified?: boolean; animatePacket?: boolean; compact?: boolean } = {}): HTMLElement {
+export function lifecycleStepper(stage: LifecycleStage, opts: { receiptVerified?: boolean; preview?: boolean } = {}): HTMLElement {
   type State = "done" | "active" | "warn" | "bad" | "pending";
   let s1: State = "done", s2: State = "pending", s3: State = "pending", s4: State = "pending";
-  let l3 = "Settled", sub3 = "Pyth update";
-  let sub4 = "Recompute";
+  let t3 = "Settled", sub3 = "Earliest Pyth update";
+  let t4 = "Receipt", sub4 = "Recomputable by anyone";
 
-  if (stage === "committed") {
+  if (opts.preview) {
+    s1 = "done"; s2 = "done"; s3 = "done"; s4 = "done";
+  } else if (stage === "committed") {
     s1 = "active";
   } else if (stage === "trading") {
     s1 = "done"; s2 = "active";
   } else if (stage === "window") {
-    s1 = "done"; s2 = "done"; s3 = "active"; sub3 = "Window open";
+    s1 = "done"; s2 = "done"; s3 = "active"; t3 = "Settlement Window"; sub3 = "Accepting earliest Pyth";
   } else if (stage === "settled") {
-    s1 = "done"; s2 = "done"; s3 = "done"; s4 = "active"; sub4 = "Audit ready";
+    s1 = "done"; s2 = "done"; s3 = "done"; s4 = "active"; sub4 = "Ready to audit";
   } else if (stage === "receipt") {
     s1 = "done"; s2 = "done"; s3 = "done";
     s4 = opts.receiptVerified === false ? "bad" : "done";
-    sub4 = opts.receiptVerified === false ? "Check fails" : "Verified";
+    t4 = opts.receiptVerified === false ? "Check Failed" : "Receipt Verified";
+    sub4 = opts.receiptVerified === false ? "Inspect failing line" : "All browser checks pass";
   } else if (stage === "voided") {
-    s1 = "done"; s2 = "done"; s3 = "warn"; l3 = "Voided"; sub3 = "LP returned";
+    s1 = "done"; s2 = "done"; s3 = "warn"; t3 = "Voided"; sub3 = "No in-window update";
     s4 = opts.receiptVerified === false ? "bad" : "done";
-    sub4 = "Void receipt";
+    t4 = "Void Receipt"; sub4 = "Matched LP returnable";
   } else if (stage === "stuck") {
-    s1 = "done"; s2 = "done"; s3 = "bad"; l3 = "Timed out"; sub3 = "Voidable";
+    s1 = "done"; s2 = "done"; s3 = "bad"; t3 = "Timed Out"; sub3 = "Ready for void_market";
     s4 = "pending";
   }
 
-  const nodes: Array<{ n: string; label: string; sub: string; state: State }> = [
-    { n: "1", label: "Committed", sub: "Rule hash", state: s1 },
-    { n: "2", label: "Trading", sub: "pm-AMM", state: s2 },
-    { n: "3", label: l3, sub: sub3, state: s3 },
-    { n: "4", label: "Receipt", sub: sub4, state: s4 },
+  const cells: Array<{ num: string; stageName: string; title: string; sub: string; state: State }> = [
+    { num: "01", stageName: "Committed", title: "Rule Locked", sub: "SHA-256 on Solana", state: s1 },
+    { num: "02", stageName: "Trading", title: "pm-AMM Pool", sub: "Buy, sell, redeem", state: s2 },
+    { num: "03", stageName: t3, title: t3, sub: sub3, state: s3 },
+    { num: "04", stageName: "Receipt", title: t4, sub: sub4, state: s4 },
   ];
 
-  const children: HTMLElement[] = [];
-  nodes.forEach((node, idx) => {
-    const icon = node.state === "done" ? checkIcon(16) : node.state === "bad" ? crossIcon(16) : node.n;
-    children.push(
-      h(
-        "div",
-        { class: "circuit-node", "data-state": node.state },
-        h(
-          "div",
-          { class: "circuit-dot" },
-          node.state === "active" ? h("span", { class: "wait-pulse", "aria-hidden": "true" }) : null,
-          icon,
-        ),
-        h("div", { class: "circuit-label" }, node.label),
-        h("div", { class: "circuit-sub" }, node.sub),
-      ),
-    );
-    if (idx < nodes.length - 1) {
-      const lit = node.state === "done";
-      const showPacket = opts.animatePacket && lit;
-      children.push(
-        h(
-          "div",
-          { class: "circuit-seg", "data-lit": lit ? "true" : "false", "aria-hidden": "true" },
-          showPacket ? h("span", { class: "circuit-packet", style: `animation-delay:${idx * 320}ms` }) : null,
-        ),
+  return h(
+    "ol",
+    { class: "ledger-stepper", "aria-label": "Market lifecycle" },
+    ...cells.map((c) => {
+      const prefix = c.state === "done" ? checkIcon(12) : c.state === "bad" ? crossIcon(12) : c.state === "active" ? "●" : "○";
+      return h(
+        "li",
+        { class: "ls-cell", "data-state": c.state },
+        h("div", { class: "ls-kicker" }, prefix, ` ${c.num} · ${c.stageName}`),
+        h("div", { class: "ls-title" }, c.title),
+        h("div", { class: "ls-sub" }, c.sub),
       );
-    }
-  });
-
-  const circuit = h("div", { class: "circuit", role: "list", "aria-label": "Market lifecycle" }, ...children);
-  if (opts.compact) return circuit;
-  return h("div", { class: "stepper-panel rise" }, circuit);
+    }),
+  );
 }
 
-/** Accessible inline skeleton card paired with status text. */
+/** Accessible skeleton loader paired with readable status caption. */
 export function skeletonCard(label: string, lines = 2): HTMLElement {
   const bars = [h("div", { class: "skeleton-line lg" })];
   for (let i = 0; i < lines; i++) bars.push(h("div", { class: i % 2 === 0 ? "skeleton-line md" : "skeleton-line sm" }));
-  return h("div", { class: "skeleton-card", "aria-busy": "true", role: "status" }, ...bars, h("span", { class: "small muted" }, label));
+  return h("div", { class: "skeleton-card", "aria-busy": "true", role: "status" }, ...bars, h("span", { class: "small muted mono" }, label));
 }
 
 export function skeletonGrid(count: number, label: string): HTMLElement {
