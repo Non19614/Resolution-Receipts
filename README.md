@@ -18,7 +18,6 @@ Polymarket and Kalshi serve public, curated markets, not a group's own private p
 
 A trading group's admin runs a weekly "SOL above $X by Friday 5pm" pool. At 5:01 two members post different prices from different exchanges, and someone says the admin picked the one he wanted. Nobody can prove otherwise because the price source, the minute and who calls it were never fixed.
 
-*Illustrative scenario, not a real event.*
 
 The problem was operator discretion: nothing stopped the admin from picking a convenient screenshot after the fact, and nobody could verify the call afterward.
 
