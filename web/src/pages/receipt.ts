@@ -1,7 +1,8 @@
 import { copyButton, h, iso } from "../dom";
 import { buildReceipt } from "../../../src/receipt";
+import { toast } from "../main";
 import { chainSnapshot, receiptContext } from "../state";
-import { emptyState, folioStamp, lifecycleStepper, skeletonCard, stageFromReceipt, verifiedBadge } from "../ui";
+import { emptyState, folioStamp, lifecycleStepper, shareIcon, skeletonCard, stageFromReceipt, verifiedBadge } from "../ui";
 import { checksList, explorer, factsTable, phaseBadge, shareUrl } from "./common";
 
 export async function renderReceipt(root: HTMLElement, addr: string) {
@@ -33,6 +34,32 @@ export async function renderReceipt(root: HTMLElement, addr: string) {
         : "SEALED · OPEN";
   const stampTone: "ok" | "warn" | "bad" | "brand" = !allPass ? "bad" : r.settled ? "ok" : r.voided ? "warn" : "brand";
 
+  const rlink = shareUrl(`/receipt/${addr}`);
+  const shareBtn = h(
+    "button",
+    {
+      class: "btn small secondary",
+      id: "share-receipt-btn",
+      type: "button",
+      onclick: async () => {
+        try {
+          await navigator.clipboard.writeText(rlink);
+        } catch {
+          const tmp = h("input", { value: rlink }) as HTMLInputElement;
+          document.body.append(tmp);
+          tmp.select();
+          document.execCommand("copy");
+          tmp.remove();
+        }
+        shareBtn.replaceChildren(shareIcon(14), "Copied!");
+        toast("Receipt link copied — unfurls in Telegram, Discord, and X");
+        setTimeout(() => shareBtn.replaceChildren(shareIcon(14), "Share"), 1600);
+      },
+    },
+    shareIcon(14),
+    "Share",
+  );
+
   root.append(
     h("p", { class: "eyebrow" }, "Cryptographic Audit Folio · Recomputed in your browser"),
     h("div", { class: "spread" },
@@ -40,7 +67,7 @@ export async function renderReceipt(root: HTMLElement, addr: string) {
         h("h1", { style: "margin-bottom:6px" }, "Receipt"),
         h("p", { class: "lead", style: "margin-bottom:0" }, r.name),
       ),
-      h("div", { class: "row" }, phaseBadge(r), h("a", { class: "btn small ghost", href: `/market/${addr}`, "data-link": true }, "Market page")),
+      h("div", { class: "row" }, phaseBadge(r), shareBtn, h("a", { class: "btn small ghost", href: `/market/${addr}`, "data-link": true }, "Market page")),
     ),
     lifecycleStepper(stageFromReceipt(r, true), { receiptVerified: allPass }),
 
@@ -121,7 +148,8 @@ export async function renderReceipt(root: HTMLElement, addr: string) {
         { class: "row" },
         copyButton(`npm run verify -- ${addr}`, "Copy verify"),
         copyButton(`npm run market -- resolve ${addr}`, "Copy resolve"),
-        copyButton(shareUrl(`/receipt/${addr}`), "Copy receipt link"),
+        copyButton(rlink, "Copy receipt link"),
+        h("a", { class: "btn small ghost", href: `/api/receipt/${addr}`, target: "_blank", rel: "noreferrer" }, "Receipt JSON API ↗"),
         h(
           "button",
           {

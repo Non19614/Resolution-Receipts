@@ -10,7 +10,7 @@ import { accruedReserves, ensureMusdc, estimateSellOutput, finalizeMarket, pmCli
 import { copyButton, h, iso, nowSecs } from "../dom";
 import { toast } from "../main";
 import { chainSnapshot, conn, onPageWalletChange, receiptContext, wallet, walletProvider } from "../state";
-import { emptyState, folioStamp, humanError, lifecycleStepper, skeletonCard, stageFromReceipt } from "../ui";
+import { emptyState, folioStamp, humanError, lifecycleStepper, shareIcon, skeletonCard, stageFromReceipt } from "../ui";
 import { airdrop } from "../wallet";
 import { explorer, factsTable, phaseBadge, shareUrl } from "./common";
 
@@ -49,6 +49,31 @@ export async function renderMarket(root: HTMLElement, addr: string) {
           ? folioStamp("AWAITING VOID", "bad", true)
           : null;
 
+  const shareBtn = h(
+    "button",
+    {
+      class: "btn small secondary",
+      id: "share-market-btn",
+      type: "button",
+      onclick: async () => {
+        try {
+          await navigator.clipboard.writeText(link);
+        } catch {
+          const tmp = h("input", { value: link }) as HTMLInputElement;
+          document.body.append(tmp);
+          tmp.select();
+          document.execCommand("copy");
+          tmp.remove();
+        }
+        shareBtn.replaceChildren(shareIcon(14), "Copied!");
+        toast("Market link copied — unfurls in Telegram, Discord, and X");
+        setTimeout(() => shareBtn.replaceChildren(shareIcon(14), "Share"), 1600);
+      },
+    },
+    shareIcon(14),
+    "Share",
+  );
+
   root.append(
     h("p", { class: "eyebrow" }, `${r.rule.feedName} · ${r.flow === "earliest-wins" ? "Earliest-wins oracle rule" : "Legacy rule"}`),
     h("div", { class: "spread" },
@@ -56,7 +81,7 @@ export async function renderMarket(root: HTMLElement, addr: string) {
         h("h1", { style: "margin-bottom:6px" }, r.name),
         h("p", { class: "lead", id: "phase-text", style: "margin-bottom:0" }, r.phaseText),
       ),
-      h("div", { class: "row" }, stamp, phaseBadge(r), h("a", { class: "btn small ghost", href: `/receipt/${addr}`, "data-link": true }, "Open receipt")),
+      h("div", { class: "row" }, stamp, phaseBadge(r), shareBtn, h("a", { class: "btn small ghost", href: `/receipt/${addr}`, "data-link": true }, "Open receipt")),
     ),
     lifecycleStepper(stageFromReceipt(r, false), { receiptVerified: r.failing.length === 0 }),
 

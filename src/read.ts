@@ -6,7 +6,7 @@ import { Connection, PublicKey } from "@solana/web3.js";
 import rtIdl from "./idl/resolution_trust.json";
 import pmIdl from "./idl/pm_amm.json";
 import { PM_AMM_ID, RT_PROGRAM_ID } from "./constants";
-import { evidencePda } from "./pdas";
+import { evidencePda, recordPda } from "./pdas";
 import type { EvidenceAccount, RecordAccount } from "./tx";
 
 export interface PmMarketInfo {
@@ -77,9 +77,23 @@ export async function listMarkets(conn: Connection): Promise<RtMarket[]> {
   }));
 }
 
+/** Read one Resolution Trust market (record, evidence, pm-AMM) in a single batched RPC call. */
 export async function readMarket(conn: Connection, pmMarket: PublicKey): Promise<RtMarket | null> {
-  const all = await listMarkets(conn);
-  return all.find((m) => m.pmMarket.equals(pmMarket)) ?? null;
+  const program = readOnlyProgram(conn);
+  const [recInfo, evInfo, pmInfo] = await conn.getMultipleAccountsInfo(
+    [recordPda(pmMarket), evidencePda(pmMarket), pmMarket],
+    "confirmed",
+  );
+  if (!recInfo || !recInfo.owner.equals(RT_PROGRAM_ID)) return null;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const coder: any = program.coder.accounts;
+  const record = coder.decode("record", recInfo.data) as RecordAccount;
+  const evidence =
+    evInfo && evInfo.owner.equals(RT_PROGRAM_ID)
+      ? (coder.decode("evidence", evInfo.data) as EvidenceAccount)
+      : null;
+  const pm = pmInfo && pmInfo.owner.equals(PM_AMM_ID) ? decodePm(pmInfo.data as Buffer) : null;
+  return { pmMarket, record, evidence, pm };
 }
 
 /** Upgrade authority of the program (BPF Loader Upgradeable ProgramData layout), or null if it is frozen. */

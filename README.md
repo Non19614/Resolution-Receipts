@@ -10,15 +10,19 @@ Solana devnet · PREDICT pm-AMM · Pyth (SOL, BTC, ETH settled; XAU, JUP, PYTH w
 
 ## Who decided?
 
-Five friends bet on a simple question: will SOL close above $55 at 5pm on Friday? The money goes into a pool. At 5:01, two people post two screenshots from two exchanges: 54.98 and 55.02. Someone says the person holding the pool is biased. Nobody can prove which price counts, because nobody agreed beforehand on the price source, the exact minute, or who gets to call it.
+A trading group's admin runs a weekly "SOL above $X by Friday 5pm" pool. At 5:01 two members post different prices from different exchanges, and someone says the admin picked the one he wanted. Nobody can prove otherwise because the price source, the minute and who calls it were never fixed.
 
 *Illustrative scenario, not a real event.*
 
-The question was never hard. What was missing was agreeing, before the bet, on how it would be decided.
+The problem was operator discretion: nothing stopped the admin from picking a convenient screenshot after the fact, and nobody could verify the call afterward.
 
 ## What this does
 
-Create a market from a template: asset, threshold, UTC time. Resolution Receipts commits the rules text and price-source specification as SHA-256 hashes on Solana before the event and locks pm-AMM resolution authority to a frozen program PDA. A verified Pyth update inside the window decides the outcome — the earliest submitted in-window update wins, and anyone can submit it. After settlement, anyone can recompute the receipt from the committed rule and on-chain price without trusting our servers. If a market cannot settle, anyone can void it after a 60 s grace period and matched LP liquidity returns via pm-AMM.
+Create a market from a template: asset, strike, UTC time. Resolution Receipts commits the rules text and Pyth price-source specification as SHA-256 hashes on Solana before the event and locks pm-AMM resolution authority to our permanently frozen program PDA (`Authority: none`). **The creator cannot override the outcome** — any direct admin `resolve_market` call is refused on-chain (`Unauthorized 6008`), and no rule-editing instruction exists (`InstructionFallbackNotFound 101`).
+
+Settlement uses the earliest valid in-window Pyth update anyone submits, finalized after a 60 s correction delay. If no update lands in time, anyone can void the market after a 60 s grace period so matched LP liquidity returns via pm-AMM. **Anyone can recompute the receipt** from the committed rule and on-chain price — in the browser, via `GET /api/receipt/<market>`, or with one keyless CLI command — without trusting the creator or our servers.
+
+**Designed to be embedded; one integration today: chat link previews** (Telegram, Discord, and X unfurls on `/market/<addr>` and `/receipt/<addr>`). No external apps or live production integrators exist today; see [docs/integrate.md](docs/integrate.md) for the embedding API and tested examples.
 
 ## What is real and what is simulated
 
@@ -145,6 +149,7 @@ Resolution Receipts uses the **PREDICT pm-AMM** (`GV1FMGHRYBjQLaghE5fnGuYCuCcpdt
 - **[LIMITS.md](LIMITS.md)** — full limits of live data, devnet, test collateral, keeper uptime, single-side pm-AMM void limits, and unbuilt features.
 - **[docs/bench.md](docs/bench.md)** — category definitions (`REFUSED`, `FLAGGED`, `HANDLED`, `NEEDS_WATCHER`, `MISSED`), 13 distinct classes / 103 variants in local LiteSVM, "Bad news first", and bench limits.
 - **[docs/decisions.md](docs/decisions.md)** — dated incident & architecture log (Pyth update selection & Hermes 401, earliest-wins & demonstrated attack, duplicate-data bug, failed composite score, receipt reframing, void/timeout path).
+- **[docs/integrate.md](docs/integrate.md)** — how another app creates a market, fetches `GET /api/receipt/<market>`, or recomputes receipts independently with zero trust (with tested TypeScript snippets).
 - **[docs/verification-report.md](docs/verification-report.md)** — fresh-clone suite, live devnet lifecycle (trade, sell, claim, void, manual claim attacks), and live Vercel Playwright audit.
 - **[docs/sources.md](docs/sources.md)** — verified external URLs, protocol specs, APIs, and licenses cited in this README.
 - **[docs/reuse-audit.md](docs/reuse-audit.md)** — code origin, declared author reuse, and third-party dependency audit.

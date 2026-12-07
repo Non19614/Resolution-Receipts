@@ -91,7 +91,7 @@ export default async function handler(req: any, res: any) {
   const url = `${ORIGIN}/${kind}/${addr}`;
 
   let title = "Resolution Receipts";
-  let desc = "A prediction market that settles itself by a rule committed before the event, plus a receipt anyone can recompute. Solana devnet · pm-AMM · Pyth.";
+  let desc = "Self-settling Pyth price market on Solana devnet where the creator cannot override the outcome and anyone can recompute the receipt.";
 
   if (/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(addr)) {
     try {
@@ -99,11 +99,12 @@ export default async function handler(req: any, res: any) {
       if (rec) {
         const q = `Will ${rec.feedName} be above $${rec.strike} at ${rec.end}?`;
         title = kind === "receipt" ? `Receipt (${rec.outcome}): ${q}` : `${q} — Resolution Receipts`;
-        desc = `${rec.outcome}. Rules hash ${rec.rulesHash.slice(0, 12)}… committed on Solana devnet (${rec.windowSecs}s Pyth window, upgrade authority frozen). Recompute independently.`;
+        desc = `${rec.outcome}. Rules hash ${rec.rulesHash.slice(0, 12)}… locked on Solana devnet (${rec.windowSecs}s Pyth window; creator cannot override; upgrade authority frozen). Recompute independently.`;
       }
     } catch { /* fall back to default meta tags */ }
   }
 
+  const imageAlt = "Resolution Receipts — Rules locked before the event. Receipts anyone can recompute.";
   res.setHeader("Content-Type", "text/html; charset=utf-8");
   res.setHeader("Cache-Control", "public, s-maxage=30, stale-while-revalidate=60");
   res.status(200).send(`<!doctype html>
@@ -111,17 +112,24 @@ export default async function handler(req: any, res: any) {
   <head>
     <meta charset="utf-8" />
     <title>${esc(title)}</title>
+    <link rel="canonical" href="${esc(url)}" />
     <meta name="description" content="${esc(desc)}" />
+    <meta name="theme-color" content="#0f5c52" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Resolution Receipts" />
     <meta property="og:title" content="${esc(title)}" />
     <meta property="og:description" content="${esc(desc)}" />
     <meta property="og:image" content="${ORIGIN}/og-card.png" />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="${esc(imageAlt)}" />
     <meta property="og:url" content="${esc(url)}" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="${esc(title)}" />
     <meta name="twitter:description" content="${esc(desc)}" />
     <meta name="twitter:image" content="${ORIGIN}/og-card.png" />
+    <meta name="twitter:image:alt" content="${esc(imageAlt)}" />
   </head>
   <body><p><a href="${esc(url)}">${esc(title)}</a></p></body>
 </html>`);

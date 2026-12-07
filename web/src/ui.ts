@@ -28,6 +28,8 @@ export const arrowRightIcon = (size = 16) => tablerIcon('<path d="M5 12l14 0" />
 export const menuIcon = () => tablerIcon('<path d="M4 6l16 0" /><path d="M4 12l16 0" /><path d="M4 18l16 0" />', 18);
 export const shieldCheckIcon = (size = 16) =>
   tablerIcon('<path d="M11.46 20.846a12 12 0 0 1 -7.96 -14.846a12 12 0 0 0 8.5 -3a12 12 0 0 0 8.5 3a12 12 0 0 1 -.09 7.06" /><path d="M15 19l2 2l4 -4" />', size);
+export const shareIcon = (size = 15) =>
+  tablerIcon('<path d="M6 12m-3 0a3 3 0 1 0 6 0a3 3 0 1 0 -6 0" /><path d="M18 6m-3 0a3 3 0 1 0 6 0a3 3 0 1 0 -6 0" /><path d="M18 18m-3 0a3 3 0 1 0 6 0a3 3 0 1 0 -6 0" /><path d="M8.7 10.7l6.6 -3.4" /><path d="M8.7 13.3l6.6 3.4" />', size);
 export const themeIcon = (theme: "light" | "dark") =>
   theme === "dark"
     ? tablerIcon('<path d="M12 12m-4 0a4 4 0 1 0 8 0a4 4 0 1 0 -8 0" /><path d="M3 12h1m8 -9v1m8 8h1m-9 8v1m-6.4 -15.4l.7 .7m12.1 -.7l-.7 .7m0 11.4l.7 .7m-12.1 -.7l-.7 .7" />', 17)

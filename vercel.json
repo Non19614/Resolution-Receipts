@@ -5,6 +5,10 @@
   "outputDirectory": "web/dist",
   "rewrites": [
     {
+      "source": "/api/receipt/:market",
+      "destination": "/api/receipt?market=:market"
+    },
+    {
       "source": "/market/:addr",
       "has": [
         {
