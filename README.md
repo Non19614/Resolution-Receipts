@@ -67,6 +67,8 @@ npm run typecheck                                                               
 npm run web:build                                                               # production Vite bundle
 ```
 
+*Each command above was run from a fresh clone (`git clone` + `npm ci`) with `RT_WALLET=/nonexistent` on 7 Dec 2026 (commit `dc0abf7`) and exited 0. Interactive and devnet write commands listed under **All commands** require a browser or a funded devnet wallet.*
+
 - **Real Solflare + Railway keeper devnet receipts:**
   - [`D1s6MbedDNVAd2HspXW63zE4hjgzsbtQL5gC3xBoGQcr`](https://resolution-trust.vercel.app/receipt/D1s6MbedDNVAd2HspXW63zE4hjgzsbtQL5gC3xBoGQcr) (created via real Solflare on Vercel — [create tx](https://explorer.solana.com/tx/3i2kNQawHfxsCu4YeZSrSNTGk1tssS4sYdg2d4Yv6TEjdXvH48ZWJobtBwDTq2sgfPrC72kbcSuj51btRjqEsRaB?cluster=devnet), [finalize tx](https://explorer.solana.com/tx/2L1cFe1eU2PsaGXmtxMJbywRN3dvH2ahGGmyrz9V5tpKqWj6dxqsFp82E58SkxGSSRLSdjRBEWBPYskTiXXo8GPr?cluster=devnet))
   - [`ffSqUuffxkFXc6Nwq92CkevMJynoXTXPsPdm27XML5h`](https://resolution-trust.vercel.app/receipt/ffSqUuffxkFXc6Nwq92CkevMJynoXTXPsPdm27XML5h) ([submit tx](https://explorer.solana.com/tx/pCrQVksQrKJADposu9zoRWpKwcPCPJdAweepXM4CeHnAhicbWRDtd8JW5dsB9Js6Zdh5LmcZU3AoTAs8hJanW8g?cluster=devnet), [finalize tx](https://explorer.solana.com/tx/4iT9b8pDGaUiwuFQUpZ49Lu7VcBXxeAVG4X7U21DwoZqJmvratHsBnDeMKZshhouNHHqLsZzN28aK4rv61GoSt1z?cluster=devnet))
