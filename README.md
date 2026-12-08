@@ -1,8 +1,9 @@
 # Resolution Receipts
 
-**Launch self-settling Pyth price markets with a receipt anyone can recompute. No creator, admin or anyone else can set the price: it comes from a verified Pyth price inside a window committed in advance, on a program with no upgrade authority.**
+<!-- **Launch self-settling Pyth price markets with a receipt anyone can recompute. No creator, admin or anyone else can set the price: it comes from a verified Pyth price inside a window committed in advance, on a program with no upgrade authority.** -->
+**Run a price pool without trusting the admin. The rules are locked on-chain before anyone joins, and anyone can check the payout afterward.**
 
-Polymarket and Kalshi serve public, curated markets, not a group's own private pool with a rule fixed before anyone joins. Pick an asset, strike, and UTC time on Solana devnet; our frozen program locks the rule hash and pm-AMM resolution authority before trading starts so anyone can recompute the receipt afterward without trusting us. Scope today is strictly above-or-below price questions at a fixed UTC time across six Pyth feeds (`SOL`, `BTC`, `ETH`, `XAU` settled end-to-end; `JUP`, `PYTH` wired) — touch ("at any point") and non-price questions are not supported yet.
+Polymarket and Kalshi serve public, curated markets, not a group's own private pool with a rule fixed before anyone joins. Pick an asset, strike, and UTC time on Solana devnet; our frozen program (Authority: none) locks the rule hash and pm-AMM resolution authority before trading starts, and settlement uses a verified in-window Pyth price — so anyone can recompute the receipt afterward without trusting the creator or our servers. Scope today is strictly above-or-below price questions at a fixed UTC time across six Pyth feeds (SOL, BTC, ETH, XAU settled end-to-end; JUP, PYTH wired) — touch ("at any point") and non-price questions are not supported yet.
 
 [Live demo ↗](https://resolution-trust.vercel.app/) · [Keeper status ↗](https://resolution-trust.vercel.app/status) · [Attack bench](docs/bench.md) · [Verification report](docs/verification-report.md) · [Judge checklist](JUDGES.md) · [Decisions log](docs/decisions.md)
 
