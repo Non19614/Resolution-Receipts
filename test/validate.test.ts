@@ -1,7 +1,15 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { BASE_RATE, auc, beats, bootstrap, loadSet, metrics, toInput, METHODS, type Scored } from "../src/validate";
+import fs from "node:fs";
+import path from "node:path";
+import { BASE_RATE, auc, beats, bootstrap, loadSet, metrics, toInput, METHODS, type Scored, type SetRow } from "../src/validate";
 import priors from "../data/priors-v2.json";
+
+const LOCAL_VAL_SET = path.join(__dirname, "../data/validation/polymarket.jsonl.gz");
+const SYNTHETIC_ROWS: SetRow[] = [
+  { venue: "polymarket", id: "syn-1", eventId: "ev-1", label: "disputed", question: "Synthetic question 1", rulesText: "Resolves Yes if X by December 31, 2026 per https://example.gov. May resolve as soon as known.", endDate: "2026-12-31T00:00:00Z", split: "test", source: { market: null, api: "https://example.invalid/1" } },
+  { venue: "polymarket", id: "syn-2", eventId: "ev-2", label: "clean", question: "Synthetic question 2", rulesText: "Resolves Yes if Y by December 31, 2026. May be postponed or extended if delayed.", endDate: "2026-12-31T00:00:00Z", split: "test", source: { market: null, api: "https://example.invalid/2" } },
+];
 
 const mk = (label: "disputed" | "clean", score: number, eventId = String(Math.random())): Scored => ({ venue: "polymarket", id: eventId + score, eventId, label, question: "q", rulesText: "r", endDate: "2026-01-01T00:00:00Z", split: "test", source: { market: null, api: "x" }, score, subscores: {}, keywordHits: 0, keywordScore: 0, venueScore: 0, findings: [] });
 
@@ -56,8 +64,8 @@ test("beats means the whole interval is above zero", () => {
 });
 
 test("LEAK GUARD: the scorer is never given the market's own dispute history or anything after the end date", () => {
-  const set = loadSet();
-  assert.ok(set.length >= 900);
+  const set = fs.existsSync(LOCAL_VAL_SET) ? loadSet() : SYNTHETIC_ROWS;
+  if (fs.existsSync(LOCAL_VAL_SET)) assert.ok(set.length >= 900);
   for (const r of set) {
     const input = toInput(r);
     assert.ok(!("umaStatuses" in input), `${r.id}: the label leaked into the input`);
@@ -70,8 +78,8 @@ test("LEAK GUARD: the scorer is never given the market's own dispute history or 
 
 test("the corrected-priors sensitivity is faithful: with the frozen figures it reproduces the frozen v2 score for every Polymarket market", async () => {
   const { score } = await import("../src/validate");
-  const rows = score(loadSet()).filter((r) => r.venue === "polymarket");
-  assert.ok(rows.length > 900);
+  const rows = score(fs.existsSync(LOCAL_VAL_SET) ? loadSet() : SYNTHETIC_ROWS).filter((r) => r.venue === "polymarket");
+  if (fs.existsSync(LOCAL_VAL_SET)) assert.ok(rows.length > 900);
   const clamp = (n: number) => Math.max(0, Math.min(100, Math.round(n)));
   const oldDelayBase = Math.round((priors.polymarket.delayHoursP90 / 168) * 100);
   for (const r of rows) {

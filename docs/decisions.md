@@ -107,13 +107,16 @@ Dated record of architecture changes, incidents, failed experiments, and trade-o
 
 ---
 
-## 2026-12-08 — External venue exclusion due to API terms
+## 2026-12-08 — External API terms review: excluded venue & removal of stored third-party snapshots
 
-**Why.** Before making the repository public, we reviewed external API terms for storing, displaying, and redistributing market data. One external venue was excluded because its API terms restrict storing and sharing data.
+**Why.** Before making the repository public, we reviewed external API terms for storing, displaying, and redistributing market data:
+- One external venue was excluded because its API terms restrict storing and sharing data.
+- Polymarket's Terms of Use (<https://polymarket.com/tos>) and Jupiter's SDK & API License Agreement (<https://developers.jup.ag/docs/legal/sdk-api-license-agreement>) also restrict redistributing stored bulk API responses and downloaded content in a public repository.
 
 **Decision.**
-1. Remove all stored data, golden vectors, code paths, UI copy, screenshots, and documentation references for that excluded external venue, keeping Polymarket intact.
+1. Remove all stored data, golden vectors, code paths, UI copy, screenshots, and documentation references for the excluded external venue.
 2. Remove that venue's branch from `src/scoring/v1.ts` and `src/scoring/v2.ts` (zero change to any Polymarket, Resolution Trust, or unknown-venue score; updated pinned hashes in `test/frozen-v1.test.ts`, `test/frozen-v2.test.ts`, and `docs/validation/FREEZE.md`).
-3. Purge the excluded venue's data, golden, and result files from git history after creating a mirror backup.
+3. Remove all stored Polymarket Gamma API and Jupiter Prediction API snapshot files (`data/polymarket-closed.jsonl.gz`, `data/validation/polymarket.jsonl.gz`, `docs/results/scores/jup_POLY-*`, `test/golden/rec01-*`, raw per-market validation dumps) from the repository while keeping **live read-only `/check`** (fetches live at runtime, stores nothing in git) and aggregate summary statistics (`data/priors-v2.json`, `data/validation/manifest.json`, `docs/results/baseline.json`).
+4. Purge all excluded-venue and stored third-party API snapshot files from git history after creating a mirror backup.
 
 **Evidence.** `LIMITS.md` §1–§3, `test/validation-set.test.ts`, `test/frozen-v1.test.ts`, `test/frozen-v2.test.ts`.

@@ -38,6 +38,18 @@ run(async () => {
   const only = flags.split === "dev" || flags.split === "test" ? (flags.split as "dev" | "test") : null;
   const baseline = !!flags.baseline;
 
+  const localDataset = path.join(ROOT, "data/validation/polymarket.jsonl.gz");
+  if (!fs.existsSync(localDataset)) {
+    const saved = JSON.parse(fs.readFileSync(path.join(ROOT, "docs/results/baseline.json"), "utf8"));
+    const v2row = saved.heldOutPolymarketTest.v2;
+    console.log("Raw third-party API snapshots (data/validation/polymarket.jsonl.gz) are not redistributed in this public repository due to API terms.");
+    console.log("Recorded aggregate summary from docs/results/baseline.json (see docs/validation.md & LIMITS.md):");
+    console.log(`  Held-out Polymarket test (${v2row.label}): detection ${P(v2row.detection)}, false alarm ${P(v2row.falseAlarm)}, precision at ${P(saved.baseRate, 2)} base rate ${P(v2row.precisionAtBaseRate, 1)}, AUC ${v2row.auc.toFixed(3)}`);
+    console.log(`  Paired AUC diff vs keyword-only B1: ${saved.pairedAucDifference["v2-minus-B1"].estimate.toFixed(3)} (95% ${saved.pairedAucDifference["v2-minus-B1"].lo.toFixed(3)} to ${saved.pairedAucDifference["v2-minus-B1"].hi.toFixed(3)}) — beats: false`);
+    console.log("To re-run row-by-row locally (if you hold API permission), fetch the local dataset with scripts/collect-polymarket.ts and scripts/build-validation-set.ts.");
+    return;
+  }
+
   const set = loadSet();
   const scored = score(set).filter((r) => !only || r.split === only);
   const poly = scored.filter((r) => r.venue === "polymarket");

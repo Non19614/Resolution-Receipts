@@ -15,11 +15,16 @@ const sha = (rel: string) => createHash("sha256").update(fs.readFileSync(path.jo
 const FROZEN = {
   "src/scoring/v2.ts": "a3f855b2a4355dd5680aed666a3580c1fc8bce464a784f2c9b997a7748d251a5",
   "data/priors-v2.json": "ceeada5978b6755ee4d58cf62e99b489ed5efd1ef0c74e143798a2686fb6a89e",
+} as const;
+const OPTIONAL_RAW = {
   "data/polymarket-closed.jsonl.gz": "3d72d862fb5e44db1f481f32d97af96c55837dcced9ad631477c1647cf0c0d56",
 } as const;
 
-test("v2 code, priors and raw data are byte-for-byte the frozen files", () => {
+test("v2 code and priors are byte-for-byte the frozen files", () => {
   for (const [file, hash] of Object.entries(FROZEN)) assert.equal(sha(file), hash, `${file} changed after the freeze`);
+  for (const [file, hash] of Object.entries(OPTIONAL_RAW)) {
+    if (fs.existsSync(path.join(__dirname, "..", file))) assert.equal(sha(file), hash, `${file} changed after the freeze`);
+  }
 });
 
 test("the venue-to-points mappings and thresholds are the ones fixed before validation", () => {
