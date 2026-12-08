@@ -190,9 +190,8 @@ A trading group's admin runs a weekly "SOL above $X by Friday 5pm" pool. At 5:01
 
 ## What this does
 
-Built for **any group, community, or app** to run self-settling price markets without trusting an admin to pick the settlement price. Pick an asset, strike, and UTC time. Resolution Receipts commits the rules text and Pyth price-source specification as SHA-256 hashes on Solana before the event and locks `pm_amm` resolution authority to our permanently frozen program PDA (`Authority: none`). **No creator, admin, or anyone else can set the price or resolve by hand** — any direct admin `resolve_market` call is refused on-chain (`Unauthorized 6008`), and no rule-editing instruction exists (`InstructionFallbackNotFound 101`).
-
-Settlement uses the earliest valid in-window Pyth update anyone submits, finalized after a 60 s correction delay. **Anyone can recompute the receipt** from the committed rule and on-chain price — in the browser (single market `/receipt/<addr>` or all 40 markets at [/audit ↗](https://resolution-trust.vercel.app/audit)), via `GET /api/receipt/<market>`, or with one keyless CLI command — without trusting the creator or our servers.
+Commit a Pyth price rule and its SHA-256 hash on Solana before trading starts, locking `pm_amm` resolution authority to our permanently frozen PDA (`Authority: none`) so direct admin resolution is refused (`Unauthorized 6008`) and no rule-editing instruction exists (`101`).
+Settlement uses the earliest valid in-window Pyth update finalized after 60 s, and anyone can recompute every receipt from on-chain state — in the browser ([/audit ↗](https://resolution-trust.vercel.app/audit)), via `GET /api/receipt/<market>`, or with one keyless CLI command — without trusting us.
 
 **Embedding paths (tested today):** Designed to be embedded; **there is no mini-app or in-chat trading execution, and no external integrators or production apps exist yet**. Tested paths in this repo:
 - **Zero-dependency custom element (`<rt-market>`):** drop `<script src="https://resolution-trust.vercel.app/embed.js" defer></script>` and `<rt-market market="..."></rt-market>` into any HTML page to render the plain-language ticket sentence and strictly gated verified badge from `/api/receipt/<market>`. Live demo at [/embed-demo ↗](https://resolution-trust.vercel.app/embed-demo) + unit tests in `test/embed.test.ts`.
@@ -306,7 +305,7 @@ Resolution Receipts uses **PREDICT pm-AMM** (`GV1FMGHRYBjQLaghE5fnGuYCuCcpdt3GD5
 
 - **[JUDGES.md](JUDGES.md)** — claim-by-claim commands, expected outputs, evidence links, and status (including Claim 16 CI green and Claim 17 no-admin-override / frozen authority).
 - **[LIMITS.md](LIMITS.md)** — full limits of live data, devnet, test collateral, keeper uptime, single-side pm-AMM void limits, and unbuilt features.
-- **[docs/reliability.md](docs/reliability.md)** — every devnet market (`33` markets), settler attribution, window-end-to-settlement latency, and classification of all `6` voids with tx evidence.
+- **[docs/reliability.md](docs/reliability.md)** — every devnet market (`40` markets: `37` terminal [`31` settled + `6` voided], `3` open), settler attribution, window-end-to-settlement latency, and classification of all `6` voids with tx evidence.
 - **[docs/bench.md](docs/bench.md)** — category definitions (`REFUSED`, `FLAGGED`, `HANDLED`, `NEEDS_WATCHER`, `MISSED`), 13 distinct classes / 103 variants in local LiteSVM, "Bad news first", and bench limits.
 - **[docs/decisions.md](docs/decisions.md)** — dated incident & architecture log (Pyth update selection & Hermes 401, earliest-wins & demonstrated attack, duplicate-data bug, failed composite score, receipt reframing, void/timeout path).
 - **[docs/integrate.md](docs/integrate.md)** — `<rt-market>` custom element (`/embed.js` + `/embed-demo`), `GET /api/receipt/<market>` live ticket fields, and zero-trust TypeScript helpers (`createMarket`, `readMarket`, `buildReceipt`).
