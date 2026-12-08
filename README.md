@@ -1,6 +1,34 @@
-# Resolution Receipts
+<p align="center">
+  <img src="docs/logo.svg" width="72" alt="Resolution Receipts logo" />
+</p>
+<h1 align="center">Resolution Receipts</h1>
+<p align="center"><strong>Run a price pool without trusting the admin. The rules are locked on-chain before anyone joins, and anyone can check the payout afterward.</strong></p>
 
-**Run a price pool without trusting the admin. The rules are locked on-chain before anyone joins, and anyone can check the payout afterward.**
+<p align="center">
+  <a href="https://github.com/Non19614/Resolution-Receipts/actions/workflows/ci.yml"><img src="https://github.com/Non19614/Resolution-Receipts/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
+  <img src="https://img.shields.io/badge/Solana-devnet-0f5c52" alt="Solana devnet" />
+  <img src="https://img.shields.io/badge/Authority-none%20(frozen)-161815" alt="Program authority frozen" />
+  <img src="https://img.shields.io/badge/Node-%3E%3D20.20.0-5b6159" alt="Node >=20.20.0" />
+</p>
+
+<p align="center">
+  <a href="https://youtu.be/w2Vtw_7T8r8"><strong>Demo video (2:57) ↗</strong></a> ·
+  <a href="https://resolution-trust.vercel.app/">Live demo ↗</a> ·
+  <a href="https://resolution-trust.vercel.app/audit">Browser audit ↗</a> ·
+  <a href="https://resolution-trust.vercel.app/embed-demo">Embed demo ↗</a> ·
+  <a href="https://resolution-trust.vercel.app/status">Keeper status ↗</a> ·
+  <a href="docs/reliability.md">Reliability table</a> ·
+  <a href="docs/bench.md">Attack bench</a> ·
+  <a href="docs/verification-report.md">Verification report</a> ·
+  <a href="JUDGES.md">Judge checklist</a> ·
+  <a href="docs/decisions.md">Decisions log</a>
+</p>
+
+<p align="center">
+  <a href="https://youtu.be/w2Vtw_7T8r8"><img src="docs/video-cover.jpg" width="880" alt="Watch the Resolution Receipts demo (2:57)" /></a>
+  <br />
+  <sub><a href="https://youtu.be/w2Vtw_7T8r8">▶ Watch demo (2:57)</a></sub>
+</p>
 
 Pick an asset, strike, and UTC time on Solana devnet. Our permanently frozen program (`Authority: none`) locks the rule SHA-256 hash and PREDICT `pm_amm` resolution authority before trading starts, and settles from the earliest verified in-window Pyth price — so anyone can recompute the receipt afterward without trusting the creator or our servers. Scope today is strictly above-or-below price questions at a fixed UTC time across six Pyth feeds (`SOL`, `BTC`, `ETH`, `XAU` settled end-to-end; `JUP`, `PYTH` wired) — touch ("at any point") and non-price questions are not supported yet.
 
@@ -20,10 +48,6 @@ A trading group's admin runs a weekly "SOL above $X by Friday 5pm" pool. At 5:01
 > - **Watcher needed for earliest-wins (`N01`):** The earliest verified in-window Pyth price should decide, which needs one honest watcher; without one, an attacker can settle from a later real in-window Pyth price (attack `N01`, listed first in [docs/bench.md](docs/bench.md)). Operationally, the honest watcher is our live Railway keeper (wallet `HN94h9hWtQWDJNEo97iwpfaq2JxyFw3ZXc4YtUdpUTc6`), which settles `SOL/USD`, `BTC/USD`, `ETH/USD`, and `XAU/USD` on devnet; it carries no uptime SLA, and `N01` remains a structural property of on-chain earliest-wins (listed first in [docs/bench.md](docs/bench.md)).
 > - **Single-side void loss:** If no valid Pyth update lands in the settlement window and the market is voided, only LP matched YES+NO pairs return via third-party `pm_amm`. **Single-side YES or NO holders may lose their funds** because `pm_amm` has no single-side void refund.
 > - **Devnet only & unaudited:** Runs on Solana devnet with mock collateral (`mUSDC`). Neither our program nor third-party `pm_amm` is audited.
-
-[Live demo ↗](https://resolution-trust.vercel.app/) · [Demo video ↗](https://youtu.be/w2Vtw_7T8r8) · [Browser audit ↗](https://resolution-trust.vercel.app/audit) · [Embed demo ↗](https://resolution-trust.vercel.app/embed-demo) · [Keeper status ↗](https://resolution-trust.vercel.app/status) · [Reliability table](docs/reliability.md) · [Attack bench](docs/bench.md) · [Verification report](docs/verification-report.md) · [Judge checklist](JUDGES.md) · [Decisions log](docs/decisions.md)
-
-Solana devnet · PREDICT pm-AMM · Pyth · Node `>=20.20.0` · CI green ([run `47993139811`](https://github.com/Non19614/Resolution-Receipts/actions/runs/47993139811))
 
 ---
 
