@@ -42,15 +42,15 @@ Dated record of architecture changes, incidents, failed experiments, and trade-o
 ## 2026-12-05 — Duplicate-data bug in Polymarket collection and validation (Run 1 vs Run 2)
 
 **What happened.** The Polymarket collector queried closed markets in one-day end-date slices with inclusive endpoints on both sides. Every market ending at exactly `00:00:00Z` was collected twice: **10,674 of 55,200 raw rows (19.3%)** were duplicates. This had two consequences:
-1. **Validation Run 1** (commit `a83a04f` on dataset `23d9fcf`) contained **220 repeated market IDs** across 1,172 Polymarket rows (230 distinct disputed markets in 293 rows; 722 distinct clean markets in 879 rows). It was spotted only because a printed output table listed the same market twice — `test/validation-set.test.ts` had not checked ID uniqueness.
+1. **Validation Run 1** (commit `85cabb8` on dataset `c6f14e6`) contained **220 repeated market IDs** across 1,172 Polymarket rows (230 distinct disputed markets in 293 rows; 722 distinct clean markets in 879 rows). It was spotted only because a printed output table listed the same market twice — `test/validation-set.test.ts` had not checked ID uniqueness.
 2. **Frozen v2 priors** (`data/priors-v2.json`) had been derived from those duplicated rows: 53,770 UMA-resolved rows (0.783% disputed, p90 delay 31.7 h) instead of **43,385 distinct markets (0.751% disputed, p90 delay 30.2 h)**.
 
 **Decision.**
 1. Preserve Run 1 untouched in `docs/results/m3/run1-with-duplicates/` with an explicit disclosure (`README.md` there), recording what had already been seen (Run 1 AUC 0.564) before fixing.
-2. Deduplicate the builder (`scripts/build-validation-set.ts`, commit `8b29a13`), add a uniqueness assertion to `test/validation-set.test.ts`, and rerun validation as **Run 2** over 948 distinct Polymarket markets (per pre-registered `docs/validation/PROTOCOL.md` §3).
-3. Do **not** silently alter `data/priors-v2.json` or `src/scoring/v2.ts`, because v2 scores are already anchored on-chain and must remain reproducibly verifiable. Instead, disclose the erratum in `LIMITS.md` §2 and publish the deduplicated sensitivity analysis (`docs/results/m3/priors-deduplicated.json`, commit `d55f29e`).
+2. Deduplicate the builder (`scripts/build-validation-set.ts`, commit `ca049f1`), add a uniqueness assertion to `test/validation-set.test.ts`, and rerun validation as **Run 2** over 948 distinct Polymarket markets (per pre-registered `docs/validation/PROTOCOL.md` §3).
+3. Do **not** silently alter `data/priors-v2.json` or `src/scoring/v2.ts`, because v2 scores are already anchored on-chain and must remain reproducibly verifiable. Instead, disclose the erratum in `LIMITS.md` §2 and publish the deduplicated sensitivity analysis (`docs/results/m3/priors-deduplicated.json`, commit `df60ea1`).
 
-**Evidence.** `docs/results/m3/run1-with-duplicates/README.md`, `docs/results/m3/priors-deduplicated.json`, `docs/validation/PROTOCOL.md` D1, `test/validation-set.test.ts`, commits `8b29a13` and `d55f29e`.
+**Evidence.** `docs/results/m3/run1-with-duplicates/README.md`, `docs/results/m3/priors-deduplicated.json`, `docs/validation/PROTOCOL.md` D1, `test/validation-set.test.ts`, commits `ca049f1` and `df60ea1`.
 
 ---
 

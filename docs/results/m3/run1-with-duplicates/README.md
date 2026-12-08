@@ -2,7 +2,7 @@
 
 Kept as it stood, so the record shows what was seen before the bug was found. **Do not use these numbers.**
 
-- Scored with the code of commit `a83a04f` (frozen v2, unchanged) on the dataset of commit `23d9fcf`.
+- Scored with the code of commit `85cabb8` (frozen v2, unchanged) on the dataset of commit `c6f14e6`.
 - The dataset contained **duplicate markets**: the collector's one-day slices include both endpoints, so any market whose end date is
   exactly 00:00:00Z was collected twice (10,674 of the 55,200 raw rows; 19%). Of the 1,172 Polymarket rows in the set, 220 ids appeared
   twice (230 distinct disputed markets in 293 rows; 722 distinct clean markets in 879 rows).

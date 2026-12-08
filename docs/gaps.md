@@ -61,7 +61,7 @@ Per AGENTS.md: after each milestone, attack your own work and list the gaps.
 | Method v2 conventions (5% = max dispute risk, 168 h = max delay risk, 80 for a disputed market, thresholds, weights) are not measured | The score may not separate disputed from clean markets | M3 validation and baseline |
 | Polymarket figures come from a non-random sample, and disputes cluster | The rate is uncertain by more than its interval | Stated in `docs/method.md` §9. A fuller sample would need the UMA contract events directly |
 | Unmeasured external venue sub-scores for dispute and delay are n/a | A 3-subscore average is not comparable with a 5-subscore Polymarket total | Stated in LIMITS (one external venue was excluded because its API terms restrict storing and sharing data) |
-| Golden vectors: 20 derived by hand, **1 recorded** (expected = what the code produced) | The recorded vector would also pass if the scorer had a bug at capture time | Labelled in each file; the derived vectors are the independent check |
+| Golden vectors: 20 derived by hand (0 recorded third-party API vectors) | Derived vectors test the scoring rules directly; live third-party markets are checked at runtime on `/check` without committing API payloads | Labelled in each file; derived vectors are the independent check |
 | On-chain mismatch flag is still off-chain (CLI) | Relies on someone running the CLI | M5 |
 | Program upgrade authority is still the deployer and was used in M2 | An upgrade could change behaviour | M5 (freeze), stated in LIMITS §6 |
 | PDA fee share of swaps cannot be withdrawn | Fees stuck (devnet mUSDC) | Later; stated in LIMITS |
