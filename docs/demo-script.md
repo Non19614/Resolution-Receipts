@@ -22,7 +22,7 @@
 - `0:20–0:35`: Click **Create** (`/create`), pick `SOL/USD`, strike, UTC time. Show the live **Rule-Hash Seal Preview** (`#rules-hash`, `SEALED · PRE-EVENT` stamp) updating before any wallet signs.
 - `0:35–0:50`: Open a live market (`/market/<addr>`), point to the **Before your first buy — void warning** callout, live pm-AMM implied probability (`55.2%`), and type an amount to watch the YES/NO ticket payouts recalculate live. Click **Share** (`#share-market-btn`) and show the Telegram/Discord/X preview card.
 - `0:50–1:05`: Show a completed buy + sell + claim lifecycle (point to verified devnet market `HQN61GvP…` where YES was bought, sold for `0.480822 mUSDC`, settled YES by the Railway keeper, and claimed 1:1 for `+4.385606 mUSDC`).
-- `1:05–1:20`: Switch briefly to `/status` showing the live **Keeper Heartbeat** ECG trace, `FROZEN · NONE` program authority stamp (`Authority: none`), and live Pyth devnet feeds (`SOL`, `BTC`, `ETH` settled end-to-end).
+- `1:05–1:20`: Switch briefly to `/status` showing the live **Keeper Heartbeat** ECG trace, `FROZEN · NONE` program authority stamp (`Authority: none`), and live Pyth devnet feeds (`SOL`, `BTC`, `ETH`, `XAU` settled end-to-end).
 
 **Narration:**
 > Polymarket and Kalshi serve public, curated markets — not a group's own private pool with a rule locked before anyone joins.

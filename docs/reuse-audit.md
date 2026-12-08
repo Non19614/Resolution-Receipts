@@ -17,7 +17,7 @@
 | `web/` | Vanilla TypeScript + CSS SPA (zero UI framework), Wallet Standard connector, Archival Folio design system (`web/src/`), Playwright e2e (`web/e2e/run.ts`) | Written from scratch during this hackathon (except 2 CSS primitives declared in §2) |
 | `api/` | Zero-dependency Vercel OG link-preview endpoint (`api/preview.ts`) | Written from scratch during this hackathon |
 | `deploy/` | Always-on Railway keeper runner (`Dockerfile`, `railway.json`, `deploy/run-keeper.sh`) | Written from scratch during this hackathon |
-| `test/` | 65 TypeScript tests + 13 Rust unit tests | Written from scratch during this hackathon |
+| `test/` | 76 TypeScript tests + 13 Rust unit tests (8 Dec 2026) | Written from scratch during this hackathon |
 
 ---
 
