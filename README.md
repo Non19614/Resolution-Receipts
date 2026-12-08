@@ -56,7 +56,7 @@ If no valid Pyth update is recorded before `end_ts + window_secs`, then after a 
 4. **Creator-seeded demo trades & mock Solflare in e2e:** demo liquidity and earlier demo swaps come from builder/team wallets (`GM432sJm…`, `EvwEEKgC…`), alongside 3 verified external wallets trading YES and NO on `At9vQNAe…` ([docs/group-run.md](docs/group-run.md)); automated browser e2e (`npm run e2e`) uses a Wallet Standard mock Solflare, while the real Solflare extension pass (`D1s6Mbed…`) covered create + liquidity deposit + Railway settlement + receipt without a trade before close.
 5. **Wired-only feeds & third-party faucet cap:** `XAU/USD`, `JUP/USD`, and `PYTH/USD` are wired into the UI/keeper (`PYTH/USD` was exercised on devnet via void + LP return `6FobgN7B…`), while `XAU/USD` and `JUP/USD` push slowly (~30–45 min) on devnet and have not yet been settled to YES/NO. The external pm-AMM `mUSDC` faucet enforces a 24h daily cap (`LIMITS.md` §4).
 6. **Old composite wording score failed validation:** on held-out Polymarket markets, frozen v2 achieved `AUC 0.54` (95% CI `0.45`–`0.64`) and lost to a keyword check (`docs/validation.md`); Kalshi has no public dispute dataset and is marked not validated. The UI replaces the score with a factual **Resolution Profile**.
-7. **Remaining manual checks:** real trader feedback (`docs/user-check.md`) has `0` recorded sessions, and a real mobile-phone Solflare pass has not yet been recorded (desktop Solflare extension pass is verified on `D1s6Mbed…`).
+7. **Remaining manual checks:** `docs/user-check.md` holds `2` async external tester responses (from `3` verified external devnet wallet trades on `At9vQNAe…`, `docs/group-run.md`), with `0` full 15-minute think-aloud sessions on `/create` and `/check` yet; a real mobile-phone Solflare pass has not yet been recorded (desktop Solflare extension pass is verified on `D1s6Mbed…`).
 
 ---
 
@@ -179,7 +179,7 @@ Resolution Receipts uses **PREDICT pm-AMM** (`GV1FMGHRYBjQLaghE5fnGuYCuCcpdt3GD5
 - **[docs/keeper.md](docs/keeper.md)** — how the permissionless keeper works (dedicated RPC, failover, auto-void) and what it does not promise.
 - **[docs/demo-script.md](docs/demo-script.md)** — 2–3 minute video demo script (scene + ticket sentence in first 20 s, 60 s flow, receipt recompute, bench misses, limits).
 - **[docs/group-run.md](docs/group-run.md)** — verified external wallet devnet trade log (`3` external wallets verified on `At9vQNAe…`), invite ([docs/group-run-invite.md](docs/group-run-invite.md)), and group-run protocol.
-- **[docs/user-check.md](docs/user-check.md)** — protocol and log for real trader feedback (`0` sessions yet).
+- **[docs/user-check.md](docs/user-check.md)** — protocol and log for real external feedback (`2` async external tester responses recorded from `At9vQNAe…`; `0` full think-aloud sessions yet).
 
 ## All commands
 

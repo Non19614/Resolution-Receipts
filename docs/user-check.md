@@ -1,7 +1,7 @@
 # Real Trader Feedback (`docs/user-check.md`)
 
-> **Status: 0 real trader responses recorded yet.**
-> Do not invent, simulate, or paraphrase hypothetical responses here. Only real feedback from real people who opened the app or ran the commands goes into this file, with the date, their background, and what actually happened.
+> **Status: 2 async external tester responses recorded (`2026-12-08 UTC`, from 3 verified external devnet wallet trades on `At9vQNAe…`); 0 full 10–15 min think-aloud protocol sessions covering `/create` and `/check` yet.**
+> Do not invent, simulate, or paraphrase hypothetical responses here. Only real feedback from real people who opened the app or ran the commands goes into this file, with the date, their verified tx/environment, and what actually happened.
 
 ## Purpose
 
@@ -31,12 +31,27 @@ Give the trader the hosted URL (once deployed on Vercel) and **do not explain th
 
 ## Recorded sessions
 
-| # | Date (UTC) | Trader background | Environment (browser / wallet) | Tasks completed | Key verbatim quote | Friction / bugs observed | Action taken |
+| # | Date (UTC) | Participant / wallet | Environment (browser / wallet) | Tasks completed | Key verbatim quote | Friction / bugs observed | Action taken |
 |---|---|---|---|---|---|---|---|
-| — | _none yet_ | — | — | — | — | — | — |
+| 1 | `2026-12-08` | External tester #1 (`DKVE1481…`) | Async devnet invite (external wallet; funded via devnet SOL + 1-click test `mUSDC`) | Opened `/market/At9vQNAe…`, claimed test `mUSDC` (`1000`), bought **YES** (`3.00 mUSDC → 5.235322 YES`, tx [`1Tw3foA3…`](https://explorer.solana.com/tx/1Tw3foA3MWxUuqsnBKYgB9PsTnP7m8L8rA5FrvzC8w8JTfAHfaaxQ89Gh3ADHfRXzkhAYvbjDoiEVDVgpqmERoq?cluster=devnet)) | *"THE UI looks very cool and easy to navigate the fact i can even already see how to get test usdc and sol and i can't wait to use this on mainnet hopefully"* | None reported; did not run Q1–Q5 think-aloud interview on `/create` or `/check` | Logged verbatim & verified tx `Finalized` on devnet (`docs/group-run.md`) |
+| 2 | `2026-12-08` | External tester #3 (`DCMcLBiy…`) | Async devnet invite (external wallet; funded via devnet SOL + 1-click test `mUSDC`) | Opened `/market/At9vQNAe…`, claimed test `mUSDC` (`1000`), bought **NO** (`5.00 mUSDC → 10.220157 NO`, tx [`25sGoqUs…`](https://explorer.solana.com/tx/25sGoqUsCc2W9M59kGZdTsJz9KqCqqwm4HoUqa3ruWs4Vge4SMD41u8ZTJBGCxa5kqSLYAbacuJavGLK5HJmSQLr?cluster=devnet)) | *"everything looks good and waiting to see the result and will share to few of my groups to help validate more later"* | None reported; did not run Q1–Q5 think-aloud interview on `/create` or `/check` | Logged verbatim & verified tx `Finalized` on devnet (`docs/group-run.md`) |
+
+*(Note: External tester #2, wallet `6LeK4j8M…`, also completed a verified Buy NO trade [`3Gi9S26C…`](https://explorer.solana.com/tx/3Gi9S26CswHCRfEkLx1Pbsz8A1nJe9bMNi8EarDKrqP65FT8RHWiFD6wwFoWkUhtkBPZbd4JgfpDJ8ZFmdMJmG5?cluster=devnet) on `2026-12-08T04:07:47Z` but provided no written feedback; logged in [docs/group-run.md](group-run.md).)*
 
 ---
 
 ## Detailed session notes
 
-_Append one dated section per real session below. Leave empty until a real trader completes a session._
+### Async External Test #1 — `2026-12-08T03:56:03Z`
+- **Wallet:** `DKVE1481XxA9EariYj28FdyKCkTzEhHTu4DMY15DMX6d` (external, non-team)
+- **Market:** `At9vQNAeLftU52xckPA5CcChaEZx45cQu8dBnPAgjkSo` (`SOL/USD > $55.10 at 2026-12-16 00:00 UTC`)
+- **Verified devnet tx:** [`1Tw3foA3MWxUuqsnBKYgB9PsTnP7m8L8rA5FrvzC8w8JTfAHfaaxQ89Gh3ADHfRXzkhAYvbjDoiEVDVgpqmERoq`](https://explorer.solana.com/tx/1Tw3foA3MWxUuqsnBKYgB9PsTnP7m8L8rA5FrvzC8w8JTfAHfaaxQ89Gh3ADHfRXzkhAYvbjDoiEVDVgpqmERoq?cluster=devnet) (`Finalized`, slot `530694416`, Buy YES: `3.00 mUSDC → 5.235322 YES`)
+- **Verbatim response:** *"THE UI looks very cool and easy to navigate the fact i can even already see how to get test usdc and sol and i can't wait to use this on mainnet hopefully"*
+- **Protocol coverage note:** Async trade test from `docs/group-run-invite.md`; full Q1–Q5 think-aloud interview (`/receipt`, `/create`, `/check`) not conducted.
+
+### Async External Test #2 — `2026-12-08T04:25:17Z`
+- **Wallet:** `DCMcLBiyQLD44kWCTTwiaTbVQrRTkY1sJdUCGJB2xVTW` (external, non-team)
+- **Market:** `At9vQNAeLftU52xckPA5CcChaEZx45cQu8dBnPAgjkSo` (`SOL/USD > $55.10 at 2026-12-16 00:00 UTC`)
+- **Verified devnet tx:** [`25sGoqUsCc2W9M59kGZdTsJz9KqCqqwm4HoUqa3ruWs4Vge4SMD41u8ZTJBGCxa5kqSLYAbacuJavGLK5HJmSQLr`](https://explorer.solana.com/tx/25sGoqUsCc2W9M59kGZdTsJz9KqCqqwm4HoUqa3ruWs4Vge4SMD41u8ZTJBGCxa5kqSLYAbacuJavGLK5HJmSQLr?cluster=devnet) (`Finalized`, slot `530701719`, Buy NO: `5.00 mUSDC → 10.220157 NO`)
+- **Verbatim response:** *"everything looks good and waiting to see the result and will share to few of my groups to help validate more later"*
+- **Protocol coverage note:** Async trade test from `docs/group-run-invite.md`; full Q1–Q5 think-aloud interview (`/receipt`, `/create`, `/check`) not conducted.
