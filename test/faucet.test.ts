@@ -1,6 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { Keypair, PublicKey } from "@solana/web3.js";
+import {
+  createAssociatedTokenAccountIdempotentInstruction,
+  createTransferInstruction,
+  getAssociatedTokenAddressSync,
+} from "@solana/spl-token";
 import { MUSDC_MINT, RT_PROGRAM_ID } from "../src/constants";
 import {
   APP_ORIGIN,
@@ -14,6 +19,9 @@ import {
   PER_IP_DAILY_LIMIT,
   RESERVE_FLOOR_LAMPORTS,
   TX_FEE_BUFFER_LAMPORTS,
+  buildCreateAtaIdempotentIx,
+  buildSplTransferIx,
+  deriveMusdcAta,
   extractTrustedClientIp,
   handleFaucetRequest,
   type FaucetChainClient,
@@ -432,4 +440,31 @@ test("ATA rent reserve floor triggers empty state without burning quota; simulat
   assert.ok(!serialized.includes(SECRET_ADMIN), "admin token leaked");
   assert.ok(!serialized.includes(SECRET_SALT), "ip salt leaked");
   assert.ok(!serialized.includes("203.0.113.88"), "raw ip leaked");
+});
+
+test("self-contained ATA derivation and SPL transfer instructions match @solana/spl-token byte-for-byte", () => {
+  const payer = Keypair.generate().publicKey;
+  const recipient = Keypair.generate().publicKey;
+  const ata1 = deriveMusdcAta(recipient, MUSDC_MINT);
+  const ata2 = getAssociatedTokenAddressSync(MUSDC_MINT, recipient);
+  assert.equal(ata1.toBase58(), ata2.toBase58());
+
+  const ix1 = buildCreateAtaIdempotentIx(payer, ata1, recipient, MUSDC_MINT);
+  const ix2 = createAssociatedTokenAccountIdempotentInstruction(payer, ata2, recipient, MUSDC_MINT);
+  assert.equal(ix1.programId.toBase58(), ix2.programId.toBase58());
+  assert.deepEqual(ix1.data, ix2.data);
+  assert.deepEqual(
+    ix1.keys.map((k) => [k.pubkey.toBase58(), k.isSigner, k.isWritable]),
+    ix2.keys.map((k) => [k.pubkey.toBase58(), k.isSigner, k.isWritable]),
+  );
+
+  const srcAta = deriveMusdcAta(payer, MUSDC_MINT);
+  const t1 = buildSplTransferIx(srcAta, ata1, payer, GRANT_MUSDC_BASE);
+  const t2 = createTransferInstruction(srcAta, ata2, payer, GRANT_MUSDC_BASE);
+  assert.equal(t1.programId.toBase58(), t2.programId.toBase58());
+  assert.deepEqual(t1.data, t2.data);
+  assert.deepEqual(
+    t1.keys.map((k) => [k.pubkey.toBase58(), k.isSigner, k.isWritable]),
+    t2.keys.map((k) => [k.pubkey.toBase58(), k.isSigner, k.isWritable]),
+  );
 });

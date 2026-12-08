@@ -36,7 +36,7 @@ Solana devnet · PREDICT pm-AMM · Pyth · Node `>=20.20.0` · CI green ([run `4
 | **On-chain security & verifiability** | Permanently frozen program (`Authority: none`), `103` LiteSVM attack variants across `13` classes with all `4` misses and `3` watcher cases listed first, and browser-wide `/audit` recomputing every devnet market with zero backend trust. | `npm run bench` · [/audit ↗](https://resolution-trust.vercel.app/audit) · [docs/bench.md](docs/bench.md) |
 | **Live operation & reliability** | Always-on Railway keeper (`HN94h9hW…`) settled `15/15` markets with `>=180 s` windows across `SOL`, `BTC`, `ETH`, and `XAU` at `+60 s` to `+71 s` after window end (median `+61 s`, `0` mismatches, `0` receipt failures across `30` terminal markets); every void classified with tx evidence. | [docs/reliability.md](docs/reliability.md) · `npm run stats` · [/status ↗](https://resolution-trust.vercel.app/status) |
 | **Embeddability & integration** | Zero-dependency `<rt-market>` Shadow DOM custom element (`/embed.js`), `/embed-demo` third-party digest example, CORS `GET /api/receipt/<market>` with live ticket sentence, chat link previews, and tested TypeScript helpers. | [/embed-demo ↗](https://resolution-trust.vercel.app/embed-demo) · [docs/integrate.md](docs/integrate.md) |
-| **Honesty & reproducibility** | Fresh-clone keyless verification passes with `RT_WALLET=/nonexistent` (`90` TS + `13` Rust tests), negative validation of the old composite wording score (`AUC 0.54`) reported upfront, and limits tracked in `LIMITS.md` and `JUDGES.md`. | `npm test` · [LIMITS.md](LIMITS.md) · [JUDGES.md](JUDGES.md) |
+| **Honesty & reproducibility** | Fresh-clone keyless verification passes with `RT_WALLET=/nonexistent` (`91` TS + `13` Rust tests), negative validation of the old composite wording score (`AUC 0.54`) reported upfront, and limits tracked in `LIMITS.md` and `JUDGES.md`. | `npm test` · [LIMITS.md](LIMITS.md) · [JUDGES.md](JUDGES.md) |
 
 ## What you have to trust
 
@@ -218,7 +218,7 @@ npm run quote -- At9vQNAeLftU52xckPA5CcChaEZx45cQu8dBnPAgjkSo                   
 npm run score -- POLY-3215008                                                   # live Jupiter Polymarket rules breakdown
 npm run rescore -- docs/results/scores/*/*.json                                 # offline determinism check across published snapshots
 npm run validate -- --baseline                                                  # offline negative validation of frozen v2 score
-npm test                                                                        # 90 TypeScript tests + 13 Rust program tests
+npm test                                                                        # 91 TypeScript tests + 13 Rust program tests
 npm run typecheck                                                               # strict TypeScript check
 npm run web:build                                                               # production Vite bundle
 ```
@@ -300,7 +300,7 @@ npm run quote  -- <PM_AMM_MARKET>                  # pm-AMM price alongside scor
 npm run score  -- POLY-3215008                     # live Jupiter Polymarket wording/venue breakdown
 npm run rescore -- docs/results/scores/*/*.json    # offline determinism check across published snapshots
 npm run validate [-- --baseline]                   # offline validation of frozen v2 on held-out set
-npm test                                           # 90 TS tests + 13 Rust program tests
+npm test                                           # 91 TS tests + 13 Rust program tests
 npm run typecheck                                  # TypeScript strict check
 npm run web:build                                  # build web/dist for Vercel
 ```
