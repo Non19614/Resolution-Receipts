@@ -5,7 +5,7 @@
 <p align="center"><strong>Run a price pool without trusting the admin. The rules are locked on-chain before anyone joins, and anyone can check the payout afterward.</strong></p>
 
 <p align="center">
-  <a href="https://github.com/Non19614/Resolution-Receipts/actions/workflows/ci.yml"><img src="https://github.com/Non19614/Resolution-Receipts/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
+  <a href="https://github.com/Non19614/Resolution-Receipts/actions/runs/48091182506"><img src="https://github.com/Non19614/Resolution-Receipts/actions/workflows/ci.yml/badge.svg?branch=master" alt="CI" /></a>
   <img src="https://img.shields.io/badge/Solana-devnet-0f5c52" alt="Solana devnet" />
   <img src="https://img.shields.io/badge/Authority-none%20(frozen)-161815" alt="Program authority frozen" />
   <img src="https://img.shields.io/badge/Node-%3E%3D20.20.0-5b6159" alt="Node >=20.20.0" />
