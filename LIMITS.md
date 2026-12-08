@@ -3,7 +3,7 @@
 What Resolution Trust cannot know, what is devnet only, and what is crude, seeded or not built.
 Updated at the end of every milestone.
 
-_Last updated: 8 Dec 2026 (full fresh-clone, live devnet lifecycle + void + manual claim attacks, and live Vercel Playwright audit recorded in `docs/verification-report.md`; program upgrade authority permanently frozen on devnet; Railway always-on keeper verified across 15 settled markets + 5 keeper auto-voids across `SOL/USD`, `BTC/USD`, `ETH/USD`, `XAU/USD`, and `PYTH/USD` in `docs/reliability.md`; `<rt-market>` embed widget, `/embed-demo`, and browser-wide `/audit` added)._
+_Last updated: 8 Dec 2026 (full fresh-clone, live devnet lifecycle + void + manual claim attacks, and live Vercel Playwright audit recorded in `docs/verification-report.md`; program upgrade authority permanently frozen on devnet; Railway always-on keeper verified across 18 settled markets + 5 keeper auto-voids across `SOL/USD`, `BTC/USD`, `ETH/USD`, `XAU/USD`, and `PYTH/USD` in `docs/reliability.md`; `<rt-market>` embed widget, `/embed-demo`, browser-wide `/audit`, Vercel + Upstash KV devnet faucet, and isolated read-only Telegram settlement announcer live-verified)._
 
 ## 1. What is read live, and what is not
 

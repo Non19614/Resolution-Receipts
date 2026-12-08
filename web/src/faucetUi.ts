@@ -61,7 +61,7 @@ export function faucetFallbackBox(reason: string): HTMLElement {
       h("a", { class: "btn small ghost", href: "https://faucet.solana.com/", target: "_blank", rel: "noreferrer" }, "Official Solana faucet ↗"),
       h("a", { class: "btn small ghost", href: "/receipt/8MiFxK8aqBhNKrPdJfLBvz3qgC1EybZ74f2Jry2f3h9z", "data-link": true }, "No-funds receipt (8MiFxK8a…)"),
       h("a", { class: "btn small ghost", href: "/receipt/D1s6MbedDNVAd2HspXW63zE4hjgzsbtQL5gC3xBoGQcr", "data-link": true }, "Real-Solflare receipt"),
-      h("a", { class: "btn small ghost", href: "/audit", "data-link": true }, "Audit all 33 markets"),
+      h("a", { class: "btn small ghost", href: "/audit", "data-link": true }, "Audit all markets"),
     ),
   );
 }

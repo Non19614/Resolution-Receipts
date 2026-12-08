@@ -1,12 +1,12 @@
 # On-Chain Settlement Reliability (`docs/reliability.md`)
 
-**Snapshot date:** `2026-12-08 UTC` — queried directly from Solana devnet (`33` markets created, `24` settled, `6` voided, `3` open, `0` mismatches, `0` receipt failures).
+**Snapshot date:** `2026-12-08 UTC` — queried directly from Solana devnet (`36` markets created, `27` settled, `6` voided, `3` open, `0` mismatches, `0` receipt failures).
 
 ## Key latency facts (from on-chain `settle_slot` block times)
 
 - **On-chain minimum finalization delay:** `earliest-wins` markets cannot be finalized until `end_ts + window_secs + 60s` (`FINALIZE_DELAY_SECS = 60`). Legacy markets (`v1`) resolved immediately inside the window (hence negative deltas relative to window end).
-- **Railway keeper (`HN94h9hW…`) settlement latency across all 15 settled markets:** min `+60s`, median `+61s`, max `+71s` after window end — i.e., **`0s` to `+11s` after the earliest legal finalization second** (`+60s`).
-- **Void summary (`6` total):** **1 deliberate test** (`6FobgN7B…`), **4 pre-Railway / local-dev failures** from 5 Dec before the Railway keeper and `300 s` default window existed (`9Nnv4H2o…`, `2SLQSugh…`, `8nNKEcRu…`, `Eo4RzHWs…`), and **1 post-Railway feed-cadence miss** on a `60 s` `ETH/USD` window (`CykrWMke…`). Every market with `>= 180 s` window while the Railway keeper was online settled `YES`/`NO` on time (`15/15` settled across `SOL/USD`, `BTC/USD`, `ETH/USD`, and `XAU/USD`).
+- **Railway keeper (`HN94h9hW…`) settlement latency across all 18 settled markets:** min `+60s`, median `+61s`, max `+71s` after window end — i.e., **`0s` to `+11s` after the earliest legal finalization second** (`+60s`).
+- **Void summary (`6` total):** **1 deliberate test** (`6FobgN7B…`), **4 pre-Railway / local-dev failures** from 5 Dec before the Railway keeper and `300 s` default window existed (`9Nnv4H2o…`, `2SLQSugh…`, `8nNKEcRu…`, `Eo4RzHWs…`), and **1 post-Railway feed-cadence miss** on a `60 s` `ETH/USD` window (`CykrWMke…`). Every market with `>= 180 s` window while the Railway keeper was online settled `YES`/`NO` on time (`18/18` Railway settlements across `SOL/USD`, `BTC/USD`, `ETH/USD`, and `XAU/USD`).
 
 ---
 
@@ -23,7 +23,7 @@
 
 ---
 
-## Every market on Solana devnet (`33` markets, chronological)
+## Every market on Solana devnet (`36` markets, chronological)
 
 *Time from window end = `settle_block_time - (end_ts + window_secs)`. Negative values on legacy (`v1`) markets reflect immediate in-window settlement; `+60s` is the exact on-chain minimum for `earliest-wins` (`v2`) markets.*
 
@@ -62,3 +62,6 @@
 | 31 | `2026-12-08T04:33Z` | [`BnKzrA4c…`](https://resolution-trust.vercel.app/receipt/BnKzrA4cAfFzYb1MfBz8pT3ABY9yoUWZZR5Yod3DHKz8) | `XAU/USD` > $3775.70 | earliest-wins | 300s | **YES** | `HN94h9hW…` (Railway keeper) | `+70s` |
 | 32 | `2026-12-08T06:07Z` | [`8MiFxK8a…`](https://resolution-trust.vercel.app/receipt/8MiFxK8aqBhNKrPdJfLBvz3qgC1EybZ74f2Jry2f3h9z) | `SOL/USD` > $60.44 | earliest-wins | 300s | **NO** | `HN94h9hW…` (Railway keeper) | `+70s` |
 | 33 | `2026-12-08T06:11Z` | [`26HWu8aN…`](https://resolution-trust.vercel.app/market/26HWu8aNkUKZD1b9y8syoSoiVzgQ936ANhAXNrweg3Z4) | `SOL/USD` > $59.79 | earliest-wins | 300s | **OPEN** | — | `—` |
+| 34 | `2026-12-08T11:36Z` | [`EPxaVS5A…`](https://resolution-trust.vercel.app/receipt/EPxaVS5AViYE2Zwa64qPQ4u7UZwHCZm9VeMGDwhUEjDx) | `SOL/USD` > $60.40 | earliest-wins | 60s | **YES** | `HN94h9hW…` (Railway keeper) | `+62s` |
+| 35 | `2026-12-08T11:36Z` | [`FyRsb1gC…`](https://resolution-trust.vercel.app/receipt/FyRsb1gCCBLkQEWw27zmCz5ANiC37kvVADNxuVpxFdtC) | `SOL/USD` > $60.46 | earliest-wins | 120s | **NO** | `HN94h9hW…` (Railway keeper) | `+61s` |
+| 36 | `2026-12-08T11:51Z` | [`E98fjKMw…`](https://resolution-trust.vercel.app/receipt/E98fjKMwqRpM63bFnZSgLBnQjpJkKWZjbgePUA5Z983R) | `SOL/USD` > $60.17 | earliest-wins | 60s | **YES** | `HN94h9hW…` (Railway keeper) | `+60s` |
