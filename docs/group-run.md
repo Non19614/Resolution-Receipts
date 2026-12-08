@@ -1,12 +1,12 @@
 # Real Group Run Log (`docs/group-run.md`)
 
-> **Status: 0 external wallets traded; 0 external invites sent yet.**
-> Invite prepared on `2026-12-08 UTC` in [docs/group-run-invite.md](group-run-invite.md) for open devnet market `At9vQNAeLftU52xckPA5CcChaEZx45cQu8dBnPAgjkSo` (`SOL/USD > $55.10 at 2026-12-16 00:00 UTC`). Waiting for human outreach to at least 3 non-team participants.
+> **Status: 1 external wallet traded on devnet (`At9vQNAeLftU52xckPA5CcChaEZx45cQu8dBnPAgjkSo`, verified `2026-12-08 UTC`).**
+> Invite prepared on `2026-12-08 UTC` in [docs/group-run-invite.md](group-run-invite.md) for open devnet market `At9vQNAeLftU52xckPA5CcChaEZx45cQu8dBnPAgjkSo` (`SOL/USD > $55.10 at 2026-12-16 00:00 UTC`).
 > Do not invent, simulate, or paraphrase hypothetical runs, wallets, or signatures here. Team-controlled wallets must never be logged as external.
 
 ## Open target market & team-wallet exclusion list
 
-- **Target open market:** [`At9vQNAeLftU52xckPA5CcChaEZx45cQu8dBnPAgjkSo`](https://resolution-trust.vercel.app/market/At9vQNAeLftU52xckPA5CcChaEZx45cQu8dBnPAgjkSo) (`SOL/USD > $55.10 at 2026-12-16 00:00 UTC`; checked on devnet `2026-12-08 UTC`: `outcome = 0`, `resolved = false`, `6` total txs — all signed by team wallets below).
+- **Target open market:** [`At9vQNAeLftU52xckPA5CcChaEZx45cQu8dBnPAgjkSo`](https://resolution-trust.vercel.app/market/At9vQNAeLftU52xckPA5CcChaEZx45cQu8dBnPAgjkSo) (`SOL/USD > $55.10 at 2026-12-16 00:00 UTC`; checked on devnet `2026-12-08 UTC`: `outcome = 0`, `resolved = false`, `7` total txs — `6` team txs + `1` verified external wallet trade below).
 - **One-page invite:** [docs/group-run-invite.md](group-run-invite.md)
 - **Known team wallets (excluded — never count as external):**
   - `GM432sJmbdsrr4nDFKtPVQeoE7Xss6vXLKmS4hz2iYGM` — builder wallet (5 creator/seed/demo txs on `At9vQNAe…`, **team**)
@@ -19,7 +19,12 @@
 
 | # | External wallet | Market address | Devnet tx signature | Side & amount | Timestamp (UTC) | `solana confirm -v` status |
 |---|---|---|---|---|---|---|
-| — | _0 external wallets traded yet_ | `At9vQNAeLftU52xckPA5CcChaEZx45cQu8dBnPAgjkSo` | — | — | — | — |
+| 1 | `DKVE1481XxA9EariYj28FdyKCkTzEhHTu4DMY15DMX6d` | `At9vQNAeLftU52xckPA5CcChaEZx45cQu8dBnPAgjkSo` | [`1Tw3foA3MWxUuqsnBKYgB9PsTnP7m8L8rA5FrvzC8w8JTfAHfaaxQ89Gh3ADHfRXzkhAYvbjDoiEVDVgpqmERoq`](https://explorer.solana.com/tx/1Tw3foA3MWxUuqsnBKYgB9PsTnP7m8L8rA5FrvzC8w8JTfAHfaaxQ89Gh3ADHfRXzkhAYvbjDoiEVDVgpqmERoq?cluster=devnet) | Buy **YES** — `3.00 mUSDC` → `5.235322 YES` (`pm_amm::swap`; pre `1000` → post `997 mUSDC`) | `2026-12-08T03:56:03Z` | `Finalized` (`Status: Ok`, slot `530694416`) |
+
+### Verbatim external participant notes
+
+- **Participant #1 (`DKVE1481…`, `2026-12-08 UTC`, market `At9vQNAe…`):**
+  > "THE UI looks very cool and easy to navigate the fact i can even already see how to get test usdc and sol and i can't wait to use this on mainnet hopefully"
 
 ## Purpose
 
