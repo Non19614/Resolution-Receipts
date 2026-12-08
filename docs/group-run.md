@@ -1,7 +1,25 @@
 # Real Group Run Log (`docs/group-run.md`)
 
-> **Status: 0 real group runs recorded yet.**
-> Do not invent, simulate, or paraphrase hypothetical group runs here. Paste only what actually happened when a real group opened one market link, traded, and checked the settlement receipt, along with real Solana devnet transaction links.
+> **Status: 0 external wallets traded; 0 external invites sent yet.**
+> Invite prepared on `2026-12-08 UTC` in [docs/group-run-invite.md](group-run-invite.md) for open devnet market `At9vQNAeLftU52xckPA5CcChaEZx45cQu8dBnPAgjkSo` (`SOL/USD > $55.10 at 2026-12-16 00:00 UTC`). Waiting for human outreach to at least 3 non-team participants.
+> Do not invent, simulate, or paraphrase hypothetical runs, wallets, or signatures here. Team-controlled wallets must never be logged as external.
+
+## Open target market & team-wallet exclusion list
+
+- **Target open market:** [`At9vQNAeLftU52xckPA5CcChaEZx45cQu8dBnPAgjkSo`](https://resolution-trust.vercel.app/market/At9vQNAeLftU52xckPA5CcChaEZx45cQu8dBnPAgjkSo) (`SOL/USD > $55.10 at 2026-12-16 00:00 UTC`; checked on devnet `2026-12-08 UTC`: `outcome = 0`, `resolved = false`, `6` total txs — all signed by team wallets below).
+- **One-page invite:** [docs/group-run-invite.md](group-run-invite.md)
+- **Known team wallets (excluded — never count as external):**
+  - `GM432sJmbdsrr4nDFKtPVQeoE7Xss6vXLKmS4hz2iYGM` — builder wallet (5 creator/seed/demo txs on `At9vQNAe…`, **team**)
+  - `EvwEEKgCE6VTohrBnGgB3PWw32LqsQ8FXXjCT1S5TrN` — team desktop Solflare wallet (`2WGmZFt4Gu7WumrVFZEB8cCgyg6fX573NQwT7BdxoG87eZhRwdsRovvqsJtP6PSRhTdsgh3D8cj6bYFFXqA7jNGZ` on `2026-12-06T23:30:17Z`, **team**)
+  - `HN94h9hWtQWDJNEo97iwpfaq2JxyFw3ZXc4YtUdpUTc6` — always-on Railway keeper wallet (**team**)
+
+## Verified external wallet trades
+
+*Every row requires a non-team wallet address, a live Solana devnet tx signature, and `solana confirm -v <sig> --url devnet` confirmation.*
+
+| # | External wallet | Market address | Devnet tx signature | Side & amount | Timestamp (UTC) | `solana confirm -v` status |
+|---|---|---|---|---|---|---|
+| — | _0 external wallets traded yet_ | `At9vQNAeLftU52xckPA5CcChaEZx45cQu8dBnPAgjkSo` | — | — | — | — |
 
 ## Purpose
 
