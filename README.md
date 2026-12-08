@@ -8,7 +8,7 @@ The earliest verified in-window price should decide, which needs one honest watc
 
 [Live demo ↗](https://resolution-trust.vercel.app/) · [Keeper status ↗](https://resolution-trust.vercel.app/status) · [Attack bench](docs/bench.md) · [Verification report](docs/verification-report.md) · [Judge checklist](JUDGES.md) · [Decisions log](docs/decisions.md)
 
-Solana devnet · PREDICT pm-AMM · Pyth (SOL, BTC, ETH settled; XAU, JUP, PYTH wired) · Node `>=20.20.0` · CI green ([run `47718209388`](https://github.com/Non19614/Resolution-Trust/actions/runs/47718209388))
+Solana devnet · PREDICT pm-AMM · Pyth (SOL, BTC, ETH settled; XAU, JUP, PYTH wired) · Node `>=20.20.0` · CI green ([run `47718209388`](https://github.com/Non19614/Resolution-Receipts/actions/runs/47718209388))
 
 ---
 

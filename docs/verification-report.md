@@ -1,7 +1,7 @@
 # Full Verification Report
 
 **Date:** 7 Dec 2026 (`06:35Z`–`06:48Z`)  
-**Commit tested:** [`d7126e1`](https://github.com/Non19614/Resolution-Trust/commit/d7126e182e3796e50f998c179762786f4d6f7c7c) (`origin/master`)  
+**Commit tested:** [`d7126e1`](https://github.com/Non19614/Resolution-Receipts/commit/d7126e182e3796e50f998c179762786f4d6f7c7c) (`origin/master`)  
 **Live URL audited:** <https://resolution-trust.vercel.app/>  
 **Solana program (devnet, frozen):** `GVwDtXTzxxj1A9tLPfmkPmMSkjuthXZ4BBxnaDwxTmZP` (`Authority: none`)  
 **Environment:** macOS, Node `v20.20.2`, npm `10.8.2`, Cargo/Rust local toolchain, headless Chromium via `playwright-core`.
@@ -12,7 +12,7 @@ Every result below was executed live during this session. No numbers, transactio
 
 ## 1. Fresh-Clone Verification (`/tmp/rt-fresh-verify`)
 
-Cloned `https://github.com/Non19614/Resolution-Trust.git` into an empty directory `/tmp/rt-fresh-verify` (`git rev-parse HEAD` = `d7126e182e3796e50f998c179762786f4d6f7c7c`) and ran all 7 commands in order:
+Cloned `https://github.com/Non19614/Resolution-Receipts.git` (then named `Resolution-Trust`, which redirects via GitHub) into an empty directory `/tmp/rt-fresh-verify` (`git rev-parse HEAD` = `d7126e182e3796e50f998c179762786f4d6f7c7c`) and ran all 7 commands in order:
 
 | # | Command | Result | Observed Output |
 |---|---|---|---|
