@@ -89,7 +89,7 @@ values yet. M3 tests whether the scores they produce separate disputed from clea
 ## 6. Markets created through Resolution Trust (devnet only)
 
 - **Devnet only.** Neither the Resolution Trust program nor the pm-AMM program is audited.
-- **One rule type, six configured Pyth devnet feeds:** a Pyth feed strictly above a strike at a time. `SOL/USD`, `BTC/USD`, and `ETH/USD` push every ~7–90 s on devnet (default 300 s window); `XAU/USD`, `JUP/USD`, and `PYTH/USD` push more slowly (~30–45 min on devnet, default 3600 s window). Both `/create` and `/status` read live publish age from devnet and warn when a feed is slow.
+- **One rule type, six configured Pyth devnet feeds:** a Pyth feed strictly above a strike at a time. `SOL/USD`, `BTC/USD`, and `ETH/USD` push every ~7–90 s on devnet (default 300 s window). `XAU/USD` pushes every ~35–38 s while gold markets are open (verified across 25 devnet pushes and settled end-to-end on `BnKzrA4c…`) and pauses during commodity market weekend closures; earlier observations of ~30–45 min were during closure or devnet feed pauses. `JUP/USD` and `PYTH/USD` push more slowly (~30–45 min on devnet, default 3600 s window). Both `/create` and `/status` read live publish age from devnet and warn when a feed is slow.
 - **Two settlement rules exist, by when the market was created:**
   - **Markets created before M2 (legacy, 7 of them):** the first valid in-window update submitted wins, so the settler can
     choose among the in-window prices. Their committed rules text says so, and they keep that rule.

@@ -10,7 +10,7 @@
 **Visual:** Open a live market page on <https://resolution-trust.vercel.app/market/At9vQNAeLftU52xckPA5CcChaEZx45cQu8dBnPAgjkSo>, cursor over the **Plain-Language Ticket** box (`#trade-ticket`) showing live YES and NO payout sentences.
 
 **Narration:**
-> Picture a trading group running a weekly pool: *"Will SOL close above $60 at 5 pm Friday?"* At 5:01, two members post screenshots from two exchanges — one above, one below — and someone accuses the admin of picking the one he wanted.
+> Picture a trading group running a weekly pool: *"Will SOL close above $60 at 5 pm Friday?"* *(Illustrative scenario, not a real event.)* At 5:01, two members post screenshots from two exchanges — one above, one below — and someone accuses the admin of picking the one he wanted.
 >
 > Here is the fix, right on the ticket: *"Costs 2.00 mUSDC. Pays 3.51 mUSDC if SOL/USD is above $55.10 at 2026-12-16 00:00 UTC. The rule was sealed on-chain before anyone traded."*
 

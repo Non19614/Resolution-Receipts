@@ -43,7 +43,7 @@ and need one running then.
 ## Behaviour worth knowing
 
 - **Reliability & RPC failover:** set `RT_RPC_URL` to a dedicated devnet RPC (Helius, QuickNode, Alchemy, etc.) and optionally `RT_RPC_FALLBACK` (defaults to `https://api.devnet.solana.com` in `deploy/run-keeper.sh`). Transient RPC errors trigger automatic retries and failover; query strings / credentials in RPC URLs are redacted from all logs.
-- **Wider default settlement window:** newly created markets default to a **300 s** (5-minute) settlement window (`--window 300`), covering ~7–8 devnet Pyth pushes instead of 2–3.
+- **Wider default settlement window & feed cadences:** newly created `SOL/USD`, `BTC/USD`, and `ETH/USD` markets default to a **300 s** (5-minute) settlement window (`--window 300`), covering ~7–8 devnet Pyth pushes instead of 2–3. `XAU/USD` pushes every ~35–38 s while gold markets are open (settled end-to-end on `BnKzrA4c…` with a `300 s` window) and pauses during commodity market weekend closures; earlier observations of ~30–45 min were during closure or devnet feed pauses. `JUP/USD` and `PYTH/USD` push more slowly (~30–45 min on devnet) and default to `3600 s`.
 - It re-discovers markets every 15 s (`getProgramAccounts` for the program's records) and polls the feed every 2 s only while some market is inside its submission window.
 - A refused submission (for example `NotEarlier`) is logged and not retried for 10 s, so it cannot spam the chain.
 - A market with no valid in-window update is automatically voided on-chain via `void_market` once `end_ts + window_secs + 60` passes (unless `--no-void` is set), releasing pm-AMM pool reserves so LPs can reclaim matched liquidity.
