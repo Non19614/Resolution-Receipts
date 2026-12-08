@@ -57,7 +57,7 @@ test("beats means the whole interval is above zero", () => {
 
 test("LEAK GUARD: the scorer is never given the market's own dispute history or anything after the end date", () => {
   const set = loadSet();
-  assert.ok(set.length > 1000);
+  assert.ok(set.length >= 900);
   for (const r of set) {
     const input = toInput(r);
     assert.ok(!("umaStatuses" in input), `${r.id}: the label leaked into the input`);

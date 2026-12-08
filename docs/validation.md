@@ -21,10 +21,8 @@ source link and how it was selected.
 | **Polymarket** (948 distinct markets, 820 events) | 237 | 711 | Label: Polymarket's own UMA status history contains `disputed` / never does. Disputed = every disputed market in the raw sample, at most 3 per event; clean = 3 per disputed market, matched on end-date month, never from an event that contains a dispute |
 | held-out test split | 73 | 209 | Split by event hash, fixed when the set was built |
 | development split | 164 | 502 | |
-| **Kalshi** (154 markets) | 4 (2 events) | 150 | No machine-readable dispute record exists. The 4 are documented controversial resolutions (the Khamenei markets; the Cardi B market), confirmed from The Hill and Fortune and from Kalshi's own records. All 4 fell in the development split by the registered hash, so the held-out Kalshi side is 61 controls only |
 
-Source links: each Polymarket row has `source.market` (polymarket.com) and `source.api` (the Gamma API record it came from); each Kalshi row has
-`source.api` (Kalshi's API) and, for the 4 cases, `source.reports` (the articles).
+Source links: each Polymarket row has `source.market` (polymarket.com) and `source.api` (the Gamma API record it came from). One external venue was excluded because its API terms restrict storing and sharing data.
 
 **Inputs given to the scorer** are only what existed before resolution: venue, question, rules text, end date. The market's own dispute
 history is never passed (`test/validate.test.ts` checks every input). **Frozen before scoring:** `docs/validation/FREEZE.md`.
@@ -53,7 +51,6 @@ real 0.78% base rate, because the set is enriched with disputes.
 | same, excluding texts with an edit marker | 72 | 207 | 54.2% | 41.5% | 1.0% | 0.544 |
 | Polymarket development | 164 | 502 | 44.5% (35.2 to 54.0) | 39.8% (34.8 to 44.7) | 0.9% | 0.479 (0.419 to 0.540) |
 | Sensitivity: held-out test, deduplicated priors (a v3 candidate) | 73 | 209 | 53.4% | 41.1% | n/a | 0.542 |
-| Kalshi held-out | 0 | 61 | no positives | **100%** | n/a | n/a |
 
 The development set shows the same thing (AUC 0.48), and it was never used to change anything. v2 was not adjusted after any result.
 
@@ -194,9 +191,7 @@ Reading these tables (descriptive; **none of it was used to change v2**):
 - **The difference between ambiguous and merely standard text.** It cannot tell boilerplate shared by every market from wording that
   caused a dispute.
 - **A market's own dispute risk from its topic.** Topic is not in the score, and the controls are not matched on topic.
-- **Anything about Kalshi.** The 34 cut-off flags every Kalshi market (controls score 34 to 54, median 47: Kalshi rules rarely name a URL, and the
-  two low-risk sub-scores are excluded, so the mean of three high numbers is high). The four documented cases score 47 to 50, inside the controls'
-  range. Two events can show nothing either way.
+- **Unmeasured external venues.** One external venue was excluded because its API terms restrict storing and sharing data; for any external venue without sourced dispute data, only three sub-scores are available and scores are not comparable with Polymarket's.
 
 ## 8. Limits of this validation
 

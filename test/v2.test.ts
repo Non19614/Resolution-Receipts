@@ -18,7 +18,7 @@ const vectors = fs.readdirSync(GOLDEN).filter((f) => f.endsWith(".json")).sort()
 test("golden vectors: at least 20, derived and recorded, each reproduced exactly", () => {
   assert.ok(vectors.length >= 20, `${vectors.length} vectors`);
   assert.ok(vectors.filter((v) => v.kind === "derived").length >= 20);
-  assert.ok(vectors.filter((v) => v.kind === "recorded").length >= 4);
+  assert.ok(vectors.filter((v) => v.kind === "recorded").length >= 1);
   for (const v of vectors) {
     assert.equal(v.priorsSha256, PINNED_PRIORS_SHA256, `${v.name}: vector was made with other priors`);
     const r = score(v.input);
@@ -71,25 +71,25 @@ test("unavailable sub-scores are excluded and the weights renormalized over thos
   const rules = "This market resolves Yes if the Federal Reserve raises the target range at its December 9, 2026 meeting, as stated in the FOMC statement. Otherwise it resolves No.";
   const base = { subject: "jup:X", title: "t", rules, status: "open", closeTime: 1, resolveAt: null, observedAt: 2 };
   const poly = score({ ...base, venue: "polymarket" });
-  const kal = score({ ...base, venue: "kalshi" });
-  assert.deepEqual([poly.coverage.available, kal.coverage.available], [5, 3]);
-  assert.equal(kal.subscores.disputeHistory, null);
-  assert.equal(kal.subscores.settlementDelay, null);
-  assert.match(kal.unavailable.disputeHistory!, /no dispute record/);
+  const other = score({ ...base, venue: "other-venue" });
+  assert.deepEqual([poly.coverage.available, other.coverage.available], [5, 3]);
+  assert.equal(other.subscores.disputeHistory, null);
+  assert.equal(other.subscores.settlementDelay, null);
+  assert.match(other.unavailable.disputeHistory!, /no sourced dispute data/);
   // the market-specific sub-scores are identical across venues
-  for (const k of ["wording", "sources", "oracle"] as const) assert.equal(poly.subscores[k], kal.subscores[k]);
-  const mean = (r: typeof kal) => { const v = SUBSCORE_KEYS.map((k) => r.subscores[k]).filter((x): x is number => x !== null); return v.reduce((a, b) => a + b, 0) / v.length; };
-  assert.ok(Math.abs(kal.breakdown.unroundedTotal - mean(kal)) < 1e-9);
+  for (const k of ["wording", "sources", "oracle"] as const) assert.equal(poly.subscores[k], other.subscores[k]);
+  const mean = (r: typeof other) => { const v = SUBSCORE_KEYS.map((k) => r.subscores[k]).filter((x): x is number => x !== null); return v.reduce((a, b) => a + b, 0) / v.length; };
+  assert.ok(Math.abs(other.breakdown.unroundedTotal - mean(other)) < 1e-9);
   assert.ok(Math.abs(poly.breakdown.unroundedTotal - mean(poly)) < 1e-9);
-  // venue-level + market-specific = total, and Kalshi has no venue-level part
-  for (const r of [poly, kal]) assert.ok(Math.abs(r.breakdown.venueLevel.points + r.breakdown.marketSpecific.points - r.breakdown.unroundedTotal) < 1e-9);
-  assert.equal(kal.breakdown.venueLevel.points, 0);
+  // venue-level + market-specific = total, and an unmeasured venue has no venue-level part
+  for (const r of [poly, other]) assert.ok(Math.abs(r.breakdown.venueLevel.points + r.breakdown.marketSpecific.points - r.breakdown.unroundedTotal) < 1e-9);
+  assert.equal(other.breakdown.venueLevel.points, 0);
   assert.ok(poly.breakdown.venueLevel.points > 0);
   assert.equal(venueFigures("polymarket").dispute!.base, (priors.polymarket.disputeRate / 0.05) * 100);
 });
 
 test("sub-scores round-trip through the on-chain encoding (null <-> 65535)", () => {
-  const r = score({ subject: "jup:X", venue: "kalshi", title: "t", rules: "Resolves Yes if X happens by December 31, 2026. Otherwise No. The source is https://www.example.gov/data.", status: "open", closeTime: 1, resolveAt: null, observedAt: 2 });
+  const r = score({ subject: "jup:X", venue: "other-venue", title: "t", rules: "Resolves Yes if X happens by December 31, 2026. Otherwise No. The source is https://www.example.gov/data.", status: "open", closeTime: 1, resolveAt: null, observedAt: 2 });
   const chain = subscoresForChain(r);
   assert.equal(chain.filter((x) => x === NA_SUBSCORE).length, 2);
   assert.deepEqual(subscoresFromChain(chain), SUBSCORE_KEYS.map((k) => r.subscores[k]));

@@ -48,12 +48,11 @@ const rt = (name: string, o: { age?: number; conf?: string; window?: number; obs
 const POLY_UMA = (s: string[]) => ({ umaStatuses: s });
 const derived: { name: string; note: string; input: ScoreInput; expected: Expected }[] = [
   { name: "v01-polymarket-clean", note: "wording 10-8(fallback 'otherwise')=2; sources 35-5(.gov)=30; oracle 50; dispute round(0.00783/0.05*100=15.66)=16; delay round(31.650556/168*100=18.84)=19; (2+30+50+16+19)/5=23.4", input: base("jup:V01", "polymarket", R0), expected: { score: 23, band: "low", subscores: [2, 30, 50, 16, 19], unrounded: 23.4 } },
-  { name: "v02-kalshi-same-text", note: "same text on Kalshi: dispute and delay are n/a, three sub-scores renormalized: (2+30+50)/3=27.333", input: base("jup:V02", "kalshi", R0), expected: { score: 27, band: "low", subscores: [2, 30, 50, null, null], unrounded: 82 / 3 } },
   { name: "v03-unknown-venue", note: "an unknown venue has no figures either: 27.333", input: base("jup:V03", "somewhere-else", R0), expected: { score: 27, band: "low", subscores: [2, 30, 50, null, null], unrounded: 82 / 3 } },
   { name: "v04-polymarket-disputed-once", note: "market itself disputed once: dispute 80; (2+30+50+80+19)/5=36.2", input: base("jup:V04", "polymarket", R0, POLY_UMA(["proposed", "disputed"])), expected: { score: 36, band: "medium", subscores: [2, 30, 50, 80, 19], unrounded: 36.2 } },
   { name: "v05-polymarket-disputed-three-times", note: "three disputes: 80+5*2=90; (2+30+50+90+19)/5=38.2", input: base("jup:V05", "polymarket", R0, POLY_UMA(["proposed", "disputed", "proposed", "disputed", "proposed", "disputed"])), expected: { score: 38, band: "medium", subscores: [2, 30, 50, 90, 19], unrounded: 38.2 } },
   { name: "v06-polymarket-proposed-only", note: "proposed but never disputed: venue base only, same as v01", input: base("jup:V06", "polymarket", R0, POLY_UMA(["proposed"])), expected: { score: 23, band: "low", subscores: [2, 30, 50, 16, 19], unrounded: 23.4 } },
-  { name: "v07-vague-and-short-kalshi", note: "wording 10+25+15+20(no date)+20(short)=90; sources 70+20(crowd)=90; oracle 50; (90+90+50)/3=76.667", input: base("jup:V07", "kalshi", R_VAGUE), expected: { score: 77, band: "high", subscores: [90, 90, 50, null, null], unrounded: 230 / 3 } },
+  { name: "v07-vague-and-short-unknown", note: "wording 10+25+15+20(no date)+20(short)=90; sources 70+20(crowd)=90; oracle 50; (90+90+50)/3=76.667", input: base("jup:V07", "somewhere-else", R_VAGUE), expected: { score: 77, band: "high", subscores: [90, 90, 50, null, null], unrounded: 230 / 3 } },
   { name: "v08-chainlink-polymarket", note: "wording 10-8(50-50)=2; sources 35-10(resolution source)-15(chain.link)=10; oracle 50-20(machine host)-15(4:15 PM ET)=15; dispute 16; delay 19; 62/5=12.4", input: base("jup:V08", "polymarket", R_CHAINLINK), expected: { score: 12, band: "low", subscores: [2, 10, 15, 16, 19], unrounded: 12.4 } },
   { name: "o01-healthy", note: "wording 0; sources 5; oracle 0 (all five checks pass); delay (120+60)/3600*100=5; dispute n/a; (0+5+0+5)/4=2.5", input: rt("O01", {}), expected: { score: 3, band: "low", subscores: [0, 5, 0, null, 5], unrounded: 2.5, oracle: ["pass", "pass", "pass", "pass", "pass"] } },
   { name: "o02-stale-fail", note: "age 200s > 180s: freshness fail +35; (0+5+35+5)/4=11.25", input: rt("O02", { age: 200 }), expected: { score: 11, band: "low", subscores: [0, 5, 35, null, 5], unrounded: 11.25, oracle: ["pass", "fail", "pass", "pass", "pass"] } },
@@ -95,7 +94,7 @@ async function main() {
   console.log(`wrote ${derived.length} derived vectors`);
 
   if (process.argv.includes("--recorded")) {
-    const ids = [["rec01-polymarket-fed-25bps", "POLY-3215008"], ["rec02-kalshi-openai-agi", "OAIAGI-29"], ["rec03-kalshi-venezuela-leader", "KXVENEZUELALEADER-26DEC31-NMAD"], ["rec04-kalshi-trump-pardons", "KXTRUMPPARDONS-29JAN21-ETRU"]];
+    const ids = [["rec01-polymarket-fed-25bps", "POLY-3215008"]];
     for (const [name, id] of ids) {
       const input = await jupiterInput(id);
       const r = score(input);

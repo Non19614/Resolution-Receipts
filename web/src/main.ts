@@ -39,7 +39,7 @@ const NAV_ITEMS = [
   { href: "/audit", label: "Audit", sub: "Recompute every market in browser" },
   { href: "/status", label: "Status", sub: "Keeper heartbeat & Pyth feeds" },
   { href: "/embed-demo", label: "Embed", sub: "Live <rt-market> widget demo" },
-  { href: "/check", label: "Check", sub: "Inspect Polymarket / Kalshi rules" },
+  { href: "/check", label: "Check", sub: "Inspect Polymarket rules" },
 ];
 
 const desktopNav = h(

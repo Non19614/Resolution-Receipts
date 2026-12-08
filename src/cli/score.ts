@@ -1,6 +1,6 @@
 /**
  * npm run score -- MARKET_ID [--no-anchor] [--method 1|2] [--json]
- * MARKET_ID: a Jupiter Prediction market id (e.g. POLY-3215008, OAIAGI-29) or a
+ * MARKET_ID: a Jupiter Prediction Polymarket market id (e.g. POLY-3215008) or a
  * pm-AMM market address created through Resolution Trust.
  * Without a wallet the score is printed but not anchored.
  */

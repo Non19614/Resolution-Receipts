@@ -40,13 +40,13 @@ run(async () => {
 
   const set = loadSet();
   const scored = score(set).filter((r) => !only || r.split === only);
-  const poly = scored.filter((r) => r.venue === "polymarket"), kal = scored.filter((r) => r.venue === "kalshi");
+  const poly = scored.filter((r) => r.venue === "polymarket");
   const sel = (rows: Scored[], split: "dev" | "test", noEdit = false) => rows.filter((r) => r.split === split && (!noEdit || !r.editMarker));
   const v2 = method("v2");
 
   console.log(`validation of frozen method v2   (protocol: docs/validation/PROTOCOL.md, flag at score >= ${FLAG_THRESHOLD}, base rate ${P(BASE_RATE, 2)})`);
   console.log(`v2.ts sha256 ${sha("src/scoring/v2.ts").slice(0, 16)}…  priors sha256 ${sha("data/priors-v2.json").slice(0, 16)}…  (frozen, test/frozen-v2.test.ts)`);
-  console.log(`set: Polymarket ${poly.filter((r) => r.label === "disputed").length} disputed + ${poly.filter((r) => r.label === "clean").length} clean; Kalshi ${kal.filter((r) => r.label === "disputed").length} documented + ${kal.filter((r) => r.label === "clean").length} clean controls${only ? `   [${only} split only]` : ""}\n`);
+  console.log(`set: Polymarket ${poly.filter((r) => r.label === "disputed").length} disputed + ${poly.filter((r) => r.label === "clean").length} clean${only ? `   [${only} split only]` : ""}\n`);
 
   // ---- per-split table
   const rowsOut: Record<string, unknown> = {};
@@ -63,7 +63,6 @@ run(async () => {
     cis[`polymarket-${split}`] = line(`Polymarket ${split === "test" ? "HELD-OUT TEST" : "development"}`, sel(poly, split));
     if (split === "test") cis["polymarket-test-noedit"] = line("  excluding edit-marker texts", sel(poly, split, true));
   }
-  for (const split of ["test", "dev"] as const) if (!only || only === split) line(`Kalshi ${split} (controls${split === "dev" ? " + 4 cases" : " only"})`, sel(kal, split));
 
   // ---- headline (form fixed in PROTOCOL.md section 8)
   const testPoly = sel(poly, "test");
@@ -85,7 +84,7 @@ run(async () => {
   const disputed = scored.filter((r) => r.label === "disputed").sort((a, b) => (a.split === b.split ? b.score - a.score : a.split === "test" ? -1 : 1));
   console.log(`\nDISPUTED MARKETS, held-out test set first (${disputed.filter((r) => r.split === "test").length} test, ${disputed.filter((r) => r.split === "dev").length} development)`);
   console.log(`${"split".padEnd(5)} ${"score".padStart(5)} ${"".padEnd(5)} ${"venue".padEnd(10)} ${"market".padEnd(12)} question`);
-  for (const r of disputed.filter((x) => x.split === "test" || x.venue === "kalshi")) console.log(`${r.split.padEnd(5)} ${String(r.score).padStart(5)} ${(r.score >= FLAG_THRESHOLD ? "HIT" : "miss").padEnd(5)} ${r.venue.padEnd(10)} ${r.id.slice(0, 12).padEnd(12)} ${r.question.slice(0, 70)}`);
+  for (const r of disputed.filter((x) => x.split === "test")) console.log(`${r.split.padEnd(5)} ${String(r.score).padStart(5)} ${(r.score >= FLAG_THRESHOLD ? "HIT" : "miss").padEnd(5)} ${r.venue.padEnd(10)} ${r.id.slice(0, 12).padEnd(12)} ${r.question.slice(0, 70)}`);
   console.log(`(the ${disputed.filter((x) => x.split === "dev" && x.venue === "polymarket").length} development-set Polymarket markets are in docs/results/validation.json)`);
 
   const misses = disputed.filter((r) => r.score < FLAG_THRESHOLD);
@@ -99,7 +98,6 @@ run(async () => {
     v2: Object.fromEntries(["test", "dev"].filter((s) => !only || only === s).flatMap((split) => [
       [`polymarket-${split}`, summarize(sel(poly, split as "dev" | "test"), false)["v2"]],
       ...(split === "test" ? [["polymarket-test-excluding-edit-marker-texts", summarize(sel(poly, "test", true), false)["v2"]]] : []),
-      [`kalshi-${split}`, summarize(sel(kal, split as "dev" | "test"), false)["v2"]],
     ])),
     ciPolymarketTest: cis["polymarket-test"] ? Object.fromEntries(Object.entries(cis["polymarket-test"]!).map(([k, v]) => [k, rci(v)])) : null,
     disputedMarkets: disputed.map(brief),
@@ -126,9 +124,6 @@ run(async () => {
     }
     const sens = sel(poly, "test", true), dev = sel(poly, "dev");
     const alt = (rows: Scored[]) => Object.fromEntries(METHODS.map((m) => { const x = metrics(rows, m); return [m.id, { detection: r4(x.detection), falseAlarm: r4(x.falseAlarm), precisionAtBaseRate: r4(x.precisionAtBaseRate), auc: r4(x.auc) }]; }));
-    const kalFalse = Object.fromEntries(METHODS.map((m) => { const c = kal.filter((r) => r.label === "clean" && r.split === "test"); return [m.id, { controls: c.length, falseAlarm: r4(c.filter(m.flag).length / c.length) }]; }));
-    console.log("\nKALSHI held-out controls (no positives exist to measure detection)");
-    for (const m of METHODS) console.log(`  ${m.label.padEnd(58)} false alarm ${P((kalFalse[m.id] as { falseAlarm: number }).falseAlarm)} of ${(kalFalse[m.id] as { controls: number }).controls}`);
-    console.log(`\nwrote ${write("baseline.json", { protocol: "docs/validation/PROTOCOL.md", flagThreshold: FLAG_THRESHOLD, baseRate: BASE_RATE, bootstrap: { iterations: BOOTSTRAP_ITERATIONS, seed: BOOTSTRAP_SEED }, heldOutPolymarketTest: table, pairedAucDifference: cmp, sensitivityTestExcludingEditMarkerTexts: alt(sens), developmentPolymarket: alt(dev), kalshiHeldOutControlsFalseAlarm: kalFalse })}`);
+    console.log(`\nwrote ${write("baseline.json", { protocol: "docs/validation/PROTOCOL.md", flagThreshold: FLAG_THRESHOLD, baseRate: BASE_RATE, bootstrap: { iterations: BOOTSTRAP_ITERATIONS, seed: BOOTSTRAP_SEED }, heldOutPolymarketTest: table, pairedAucDifference: cmp, sensitivityTestExcludingEditMarkerTexts: alt(sens), developmentPolymarket: alt(dev) })}`);
   }
 });

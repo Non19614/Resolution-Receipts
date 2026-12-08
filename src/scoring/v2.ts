@@ -76,7 +76,7 @@ export interface OracleInputV2 {
 export interface ScoreInputV2 {
   /** Stable identifier: `jup:<marketId>` or `rt:<pm-AMM market address>`. */
   subject: string;
-  /** "polymarket", "kalshi" or "resolution-trust"; anything else has no venue figures. */
+  /** "polymarket" or "resolution-trust"; anything else has no venue figures. */
   venue: string;
   title: string;
   eventTitle?: string;
@@ -354,13 +354,6 @@ export function venueFigures(venue: string): VenueFigures {
       delayNa: "",
     };
   }
-  if (venue === "kalshi")
-    return {
-      dispute: null,
-      disputeNa: "Kalshi publishes no dispute record that could be sourced",
-      delay: null,
-      delayNa: "no unbiased sample of Kalshi settlement times: the public settled-market listing is dominated by short contracts",
-    };
   if (venue === "resolution-trust")
     return { dispute: null, disputeNa: "no dispute mechanism exists and no history: settlement is a committed rule", delay: null, delayNa: "" };
   return { dispute: null, disputeNa: `no sourced dispute data for venue "${venue}"`, delay: null, delayNa: `no sourced settlement data for venue "${venue}"` };

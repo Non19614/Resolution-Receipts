@@ -25,7 +25,7 @@
 - `1:05–1:20`: Switch briefly to `/status` showing the live **Keeper Heartbeat** ECG trace, `FROZEN · NONE` program authority stamp (`Authority: none`), and live Pyth devnet feeds (`SOL`, `BTC`, `ETH`, `XAU` settled end-to-end).
 
 **Narration:**
-> Polymarket and Kalshi serve public, curated markets — not a group's own private pool with a rule locked before anyone joins.
+> Public prediction exchanges serve curated markets — not a group's own private pool with a rule locked before anyone joins.
 >
 > On `/create`, you pick one of six Pyth feeds, a strike, and a UTC minute. Before you sign, the app shows the exact rules text and SHA-256 hashes that lock on Solana. Our program PDA owns the PREDICT pm-AMM resolution authority, and our program's upgrade authority is permanently frozen — `Authority: none`. No creator, admin, or anyone else can set the price or resolve by hand.
 >

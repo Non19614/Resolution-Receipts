@@ -5,10 +5,10 @@
 
 ## Purpose
 
-Test whether real prediction-market traders (Polymarket, Kalshi, or on-chain Solana traders):
+Test whether real prediction-market traders (Polymarket or on-chain Solana traders):
 1. Understand what a **resolution receipt** proves — and what it does **not** prove — without hand-holding.
 2. Can complete the end-to-end flow (create from template → share link → trade → inspect receipt) using Solflare on devnet.
-3. Find the **Resolution Profile** of plain facts more useful than a 0–100 risk score, and notice the warnings on the Wording panel and Kalshi banner.
+3. Find the **Resolution Profile** of plain facts more useful than a 0–100 risk score, and notice the warnings on the Wording panel.
 
 ## Session protocol (10–15 minutes per trader)
 
@@ -17,7 +17,7 @@ Give the trader the hosted URL (once deployed on Vercel) and **do not explain th
 1. **First impression (`/`):** "In one sentence, what does this site do? What is the catch?"
 2. **Inspect an already-settled receipt (`/receipt/2iwMrdTTdzppF1Syiaa9PRCnj4iBAmQhPKWFXWhmqodu` or `/receipt/ALbZFindpno8ozKbZqN9cnGAmsGgAJgynnEf2FNnGWUe`):** "Do you believe this market settled fairly? What would you still worry about?"
 3. **Create and trade (`/create` → `/market/<addr>`):** "Create a SOL/USD market with Solflare (or the throwaway devnet wallet), copy the share link, and place one trade."
-4. **Check an external market (`/check`):** "Look up a Polymarket market and a Kalshi market. What does the page tell you, and what do you make of the wording panel?"
+4. **Check an external market (`/check`):** "Look up a Polymarket market. What does the page tell you, and what do you make of the wording panel?"
 
 ## Questions to record verbatim
 

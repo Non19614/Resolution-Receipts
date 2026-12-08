@@ -11,14 +11,13 @@ _Last updated: 8 Dec 2026 (full fresh-clone, live devnet lifecycle + void + manu
 |---|---|---|---|
 | **Jupiter Prediction API** (`api.jup.ag/prediction/v1`) | Yes, `GET /markets/{id}` per score | `provider`, `title`, `status`, `closeTime`, `resolveAt`, `conditionId`, `rulesPrimary` + `rulesSecondary` | The event-level `closeCondition` and `rulesPdf`, and prices (not used in the score) |
 | └ Polymarket-sourced markets | Yes, via Jupiter only | The default event listing is **100% Polymarket**: 46,527 markets across the first 2,100 events scanned on 5 Dec 2026 | UMA proposals, votes or on-chain disputes |
-| └ Kalshi-sourced markets | Yes, via Jupiter only | Only listed with `provider=kalshi`. Scored live: `OAIAGI-29`, `KXVENEZUELALEADER-26DEC31-NMAD`, `KXTRUMPPARDONS-29JAN21-ETRU` | Kalshi's own API and the **full rulebook PDF**: we score the rules summary only |
+| └ Other external venues | **Excluded** | One external venue was excluded because its API terms restrict storing and sharing data | All data and code paths for that venue |
 | **Polymarket Gamma API** (`gamma-api.polymarket.com`) | Yes, **per Polymarket score**: `GET /markets?condition_ids=…` | This market's own UMA status history (`umaResolutionStatuses`) | Votes, voters, stakes |
 | **Polymarket Gamma API**, collected once on 5 Dec 2026 | **No, a committed snapshot** | 55,200 closed markets (up to 100 per end-date day), `data/polymarket-closed.jsonl.gz`, the source of the v2 venue figures | Anything after 5 Dec 2026 |
 | **Pyth** push accounts on devnet (`SOL/USD`, `BTC/USD`, `ETH/USD`, `XAU/USD`, `JUP/USD`, `PYTH/USD`) | Yes | Price, confidence, exponent, publish time, feed id, for our own markets' oracle checks, `/status` freshness, and settlement | Feeds not in `PYTH_FEEDS` (stale feeds on devnet such as BONK/WIF/JTO/LINK/SUI are excluded) |
 | **Pyth Hermes / Benchmarks** | **No: HTTP 401 without a key** on 5 Dec 2026 | Nothing. This is why settlement cannot fetch the exact first Pyth message after an event (§6) | Everything |
 | **PREDICT pm-AMM** on devnet | Yes | Market reserves, price, end time, resolved flag and winning side | pm-AMM mainnet |
-| Kalshi dispute or settlement-time data | **No** | None exists that we could source | All of it. See §2 |
-| **Validation set** (`data/validation/`) | **No, a committed snapshot** taken on 5 Dec 2026 | 948 Polymarket and 154 Kalshi markets with the rules text as fetched after resolution, from the Gamma API and Kalshi's API (third-party data, kept so `npm run validate` is offline) | Anything after 5 Dec 2026 |
+| **Validation set** (`data/validation/`) | **No, a committed snapshot** taken on 5 Dec 2026 | 948 Polymarket markets with the rules text as fetched after resolution, from the Gamma API (third-party data, kept so `npm run validate` is offline; one external venue was excluded because its API terms restrict storing and sharing data) | Anything after 5 Dec 2026 |
 
 Not built as a CLI command: `npm run markets -- --live` (claim 4). The web app (`/check`) fetches live Jupiter Prediction markets directly in the browser.
 
@@ -29,13 +28,12 @@ Not built as a CLI command: `npm run markets -- --live` (claim 4). The web app (
 | Venue | disputeHistory | settlementDelay |
 |---|---|---|
 | `polymarket` | **Sourced, with an erratum:** v2 uses 0.78% of 53,770 collected rows. Rows contained duplicates; over **distinct** markets it is **0.75% of 43,385** (95% interval 0.67%–0.84%). Plus this market's own history | **Sourced, with the same erratum:** v2 uses p90 31.7 h; over distinct markets p90 is 30.2 h (median 3.1 h), `closedTime` minus `endDate` |
-| `kalshi` | **n/a, excluded.** Kalshi publishes no dispute record we could source | **n/a, excluded.** The only public settled-market listing is dominated by very short contracts, so no unbiased sample exists |
 | `resolution-trust` | **n/a, excluded.** No dispute mechanism and no history | Derived from the mechanism (window + finalize delay), not a statistic |
 | any other venue | **n/a, excluded** | **n/a, excluded** |
 
-An excluded sub-score is shown as `n/a` with its reason, and the remaining weights are renormalized. A Kalshi score is
-therefore the mean of **3** sub-scores, a Polymarket score the mean of 5. **Scores of different venues are not directly
-comparable**, because they average different sub-scores. The limits of the Polymarket figures themselves are in
+An excluded sub-score is shown as `n/a` with its reason, and the remaining weights are renormalized. A score for an
+unmeasured external venue averages **3** sub-scores, while a Polymarket score averages 5. **Scores of different venues are not directly
+comparable**, because they average different sub-scores. One external venue was excluded because its API terms restrict storing and sharing data. The limits of the Polymarket figures themselves are in
 `docs/method.md` §9: the data is a non-random sample (first 100 markets per day), monthly dispute counts range from 5 to
 85 so disputes cluster and the interval understates the uncertainty, "delay" mixes event duration with oracle time, and
 the same venue-level rate applies to every Polymarket market.
@@ -45,7 +43,7 @@ the same venue-level rate applies to every Polymarket market.
 points, equal weights, band cut-offs 34 and 67) are choices, listed in `docs/method.md` §7a. Nothing justifies their exact
 values yet. M3 tests whether the scores they produce separate disputed from clean markets.
 
-**Method v1 (frozen)** uses fixed, **unsourced** per-venue numbers (Polymarket 60/45, Kalshi 30/30, resolution-trust
+**Method v1 (frozen)** uses fixed, **unsourced** per-venue numbers (Polymarket 60/45, resolution-trust
 10/5, unknown 70/50) and always produces a number. It stays only so the anchors made with it keep recomputing.
 
 ## 3. Everything else that is crude (method v2)
@@ -57,10 +55,9 @@ values yet. M3 tests whether the scores they produce separate disputed from clea
   two entries (`chain.link`, `pyth.network`).
 - **The oracle sub-score for markets without an on-chain oracle** is a flat 50, lowered for a named machine source and a
   stated clock time.
-- **Kalshi scores see the rules summary only**, not the rulebook that actually governs settlement.
 - **Validated in M3, and it failed to separate the classes.** On held-out past Polymarket markets the frozen score flags 53% of disputed and 41% of clean markets, with an AUC of 0.54 (95% interval 0.45 to 0.64), and it does not beat a keyword-only check (`docs/validation.md`). **It is not evidence that a market is safe or risky.** A score is not a probability.
 - **The score is gameable by wording.** Two added sentences and one synonym swap moved all 39 flagged held-out disputed markets below the cut-off (`docs/attacks.md` §I).
-- **The cut-off of 34 flags every Kalshi market** (controls score 34 to 54), because three high sub-scores are averaged. It means nothing for Kalshi.
+- **One external venue was excluded because its API terms restrict storing and sharing data.** Only Polymarket external markets are inspected on `/check` and in `data/validation/`.
 - **Method history.** v1 changed once during M1 without a version bump (two snapshots kept in
   `docs/results/scores-superseded/`). v1 is now pinned by hash and from M2 on any change gets a new version.
 

@@ -96,9 +96,8 @@ Only where sourced data exists:
   is **15.66**, rounded in the sub-score. If this market's own UMA status history (Polymarket's
   `umaResolutionStatuses`, looked up by the market's condition id) contains `disputed`, the sub-score is
   `max(base, OBSERVED_DISPUTE_RISK + DISPUTE_STEP × (disputes − 1))`, capped at 100: 80 for one dispute, 90 for three.
-- **Kalshi: n/a.** Kalshi publishes no dispute record that could be sourced.
 - **resolution-trust: n/a.** There is no dispute mechanism and no history: settlement is a committed rule.
-- **Any other venue: n/a.**
+- **Any other venue: n/a.** (One external venue was excluded because its API terms restrict storing and sharing data.)
 
 ## 7. settlementDelay
 
@@ -108,8 +107,7 @@ Only where sourced data exists:
 - **resolution-trust.** Derived from the mechanism, not a statistic: seconds from the event to the earliest finalization
   (window + finalize delay), `min(100, secs / RT_DELAY_SECS_FOR_MAX_RISK × 100)`. A legacy market settled by "first
   submitted" has no finalize delay.
-- **Kalshi: n/a.** The only public settled-market listing is dominated by very short contracts, so no unbiased sample of
-  Kalshi settlement times could be built. **Any other venue: n/a.**
+- **Any other venue: n/a.** (One external venue was excluded because its API terms restrict storing and sharing data.)
 
 ## 7a. Conventions (choices, not measurements)
 
@@ -194,7 +192,7 @@ file changes.
 
 | | v1 (frozen) | v2 |
 |---|---|---|
-| Dispute and delay figures | fixed placeholders per venue (Polymarket 60 / 45), unsourced | Polymarket: from 53,770 markets (§9); Kalshi and committed-rule markets: n/a |
+| Dispute and delay figures | fixed placeholders per venue (Polymarket 60 / 45), unsourced | Polymarket: from 53,770 markets (§9); committed-rule and unmeasured venues: n/a |
 | Missing data | a number was always produced | n/a sub-scores excluded, weights renormalized, coverage shown |
 | This market's own dispute history | not used | used (Polymarket UMA status history) |
 | Dates | full month names only | any common written form |

@@ -1,28 +1,9 @@
 {
   "builtFrom": "docs/validation/PROTOCOL.md",
   "drops": {
-    "kalshi positive: over the cap of 3 per event": 1,
     "positive: over the cap of 3 per event": 89,
     "control: from an event that contains a disputed market": 29,
     "control: over the cap of 3 per event": 2
-  },
-  "kalshi": {
-    "marketsListed": 9903,
-    "eligibleControls": 8536,
-    "controls": 150,
-    "series": 93,
-    "positives": 4,
-    "positiveEvents": 2,
-    "dev": {
-      "positives": 4,
-      "controls": 89
-    },
-    "test": {
-      "positives": 0,
-      "controls": 61
-    },
-    "note": "positives are documented controversial resolutions, not a machine-readable dispute record (none exists); too few for any rate",
-    "sha256OfUncompressed": "789985129c0f1645038a458a842f4391b6f680270df02e47c49413b23ee5509a"
   },
   "builtAt": "2026-12-05T17:56:40.352Z",
   "population": {

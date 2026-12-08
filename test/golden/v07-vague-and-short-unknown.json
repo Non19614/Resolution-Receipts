@@ -1,0 +1,28 @@
+{
+  "name": "v07-vague-and-short-unknown",
+  "kind": "derived",
+  "note": "wording 10+25+15+20(no date)+20(short)=90; sources 70+20(crowd)=90; oracle 50; (90+90+50)/3=76.667",
+  "input": {
+    "subject": "jup:V07",
+    "venue": "somewhere-else",
+    "title": "jup:V07",
+    "rules": "Resolves Yes if a consensus of credible reporting shows it happened.",
+    "status": "open",
+    "closeTime": 1798000000,
+    "resolveAt": null,
+    "observedAt": 1796487500
+  },
+  "expected": {
+    "score": 77,
+    "band": "high",
+    "subscores": [
+      90,
+      90,
+      50,
+      null,
+      null
+    ],
+    "unrounded": 76.66666666666667
+  },
+  "priorsSha256": "6e4fcffdb28ffc054610da73c6acec7f9e519e42b799edd0ad14ac32aa0a8d94"
+}

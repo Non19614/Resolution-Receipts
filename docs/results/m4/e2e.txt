@@ -7,8 +7,8 @@ PASS  receipt of an unsettled timed-out market says it can be voided
       voidable/voided state shown
 PASS  attack bench page lists every attack and shows the ones that get through
       103 attacks listed, 4 missed
-PASS  external market check: wording panel carries the validation warning; Kalshi is marked not validated
-      warning and Kalshi banner shown
+PASS  external market check: wording panel carries the validation warning
+      validation warning shown
 PASS  no script errors on the read-only pages
       none
 PASS  fund a throwaway test wallet (SOL from the builder wallet, test USDC from the pm-AMM faucet)

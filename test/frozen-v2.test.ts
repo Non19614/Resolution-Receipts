@@ -13,7 +13,7 @@ import * as v2 from "../src/scoring/v2";
 const sha = (rel: string) => createHash("sha256").update(fs.readFileSync(path.join(__dirname, "..", rel))).digest("hex");
 
 const FROZEN = {
-  "src/scoring/v2.ts": "51371dbdb31ff937a64bb20f23fd1a720a785aeadd5f22c2bbe33c38651e2463",
+  "src/scoring/v2.ts": "a3f855b2a4355dd5680aed666a3580c1fc8bce464a784f2c9b997a7748d251a5",
   "data/priors-v2.json": "ceeada5978b6755ee4d58cf62e99b489ed5efd1ef0c74e143798a2686fb6a89e",
   "data/polymarket-closed.jsonl.gz": "3d72d862fb5e44db1f481f32d97af96c55837dcced9ad631477c1647cf0c0d56",
 } as const;

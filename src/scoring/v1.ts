@@ -40,7 +40,7 @@ export interface PythOracleInput {
 export interface ScoreInput {
   /** Stable identifier: `jup:<marketId>` or `rt:<pm-AMM market address>`. */
   subject: string;
-  /** Who runs resolution: "polymarket" (UMA optimistic oracle), "kalshi", "resolution-trust" (committed Pyth rule). */
+  /** Who runs resolution: "polymarket" (UMA optimistic oracle), "resolution-trust" (committed Pyth rule), or another venue. */
   venue: string;
   title: string;
   eventTitle?: string;
@@ -136,7 +136,6 @@ const URL_RE = /https?:\/\/[^\s)"']+/gi;
  */
 export const VENUE_PRIOR: Record<string, { dispute: number; delay: number; label: string }> = {
   polymarket: { dispute: 60, delay: 45, label: "UMA optimistic oracle: token-holder vote on dispute" },
-  kalshi: { dispute: 30, delay: 30, label: "exchange-determined outcome under its rulebook" },
   "resolution-trust": { dispute: 10, delay: 5, label: "committed Pyth rule, permissionless on-chain settlement" },
 };
 export const UNKNOWN_VENUE = { dispute: 70, delay: 50, label: "unknown resolution method" };

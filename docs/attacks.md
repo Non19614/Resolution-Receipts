@@ -52,8 +52,8 @@ a wrong outcome has to come from bypassing `resolve`, or from feeding it the wro
 | C3 | Score a **real pm-AMM market not created through Resolution Trust** (`1VnYtiat…`) | **Refused:** no committed rules, so no score. Scoring arbitrary pm-AMM markets would need their rules, which pm-AMM does not store | `missing-data-cli.txt` |
 | C4 | Score our own market with its published rules document deleted | **Refused:** `missing docs/markets/<market>.json`, exit 1 | `missing-data-cli.txt` |
 | C5 | Inputs with empty or whitespace rules, no close time, no venue, a non-finite observation time, or a malformed oracle feed ID, price or confidence | **Refused** with `MissingDataError` listing the fields. Before this pass, empty rules would have produced a confident-looking **50+** score | `test/v2.test.ts` ("missing data") |
-| C6 | Real Kalshi rules that use an abbreviated date ("by Dec 31, 2029") | **Not caught. Scorer miss:** +20 for "no explicit calendar date". Kept in v1 so existing anchors stay recomputable, and fixed in M2 under a new method version | `scorer-miss-abbrev-date.txt` |
-| C7 | Kalshi markets via Jupiter carry only a rules summary, not the full rulebook PDF | **Not caught:** the score sees partial rules. Listed in LIMITS.md §1 | none |
+| C6 | Rules that use an abbreviated date ("by Dec 31, 2029") | **Not caught in v1. Scorer miss:** +20 for "no explicit calendar date". Kept in v1 so existing anchors stay recomputable, and fixed in M2 under method v2 (`test/frozen-v1.test.ts` & `test/v2.test.ts`) | `test/frozen-v1.test.ts` |
+| C7 | External venue markets via Jupiter carry only a rules summary, not any external full rulebook PDF | **Not caught:** the score sees only the text returned by Jupiter. Listed in `LIMITS.md` §1 (one external venue was excluded because its API terms restrict storing and sharing data) | none |
 
 ## D. Found along the way and fixed
 

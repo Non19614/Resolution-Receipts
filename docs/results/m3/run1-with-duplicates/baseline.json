@@ -236,27 +236,5 @@
       "precisionAtBaseRate": 0.0078,
       "auc": 0.5
     }
-  },
-  "kalshiHeldOutControlsFalseAlarm": {
-    "v2": {
-      "controls": 61,
-      "falseAlarm": 1
-    },
-    "B0": {
-      "controls": 61,
-      "falseAlarm": 0
-    },
-    "B1": {
-      "controls": 61,
-      "falseAlarm": 0.3115
-    },
-    "B2": {
-      "controls": 61,
-      "falseAlarm": 0
-    },
-    "B2all": {
-      "controls": 61,
-      "falseAlarm": 1
-    }
   }
 }

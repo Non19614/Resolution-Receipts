@@ -11,7 +11,6 @@ const FALLBACK = /\b(50-50|50\/50|n\/a|void(ed)?|cancel(l)?ed|if (no|neither)|ot
 const MACHINE = /(^|\.)(chain\.link|pyth\.network)$/i;
 const WHO: Record<string, string> = {
   polymarket: "the UMA optimistic oracle: a proposed answer stands unless disputed, and a dispute goes to a token-holder vote",
-  kalshi: "the exchange, under its own rulebook",
 };
 
 interface Jup {
@@ -40,7 +39,11 @@ export async function renderCheck(root: HTMLElement) {
     try {
       const res = await fetch(`${JUPITER_PREDICTION_API}/markets/${encodeURIComponent(id.trim())}`);
       if (!res.ok) throw new Error(res.status === 404 ? "Jupiter does not know that market id." : `Jupiter answered HTTP ${res.status}.`);
-      render(out, (await res.json()) as Jup);
+      const m = (await res.json()) as Jup;
+      if (m.provider !== "polymarket") {
+        throw new Error("Only Polymarket external markets are shown here (one external venue was excluded because its API terms restrict storing and sharing data).");
+      }
+      render(out, m);
     } catch (e) {
       clear(out);
       out.append(h("div", { class: "callout bad" }, humanError(e)));
@@ -52,7 +55,7 @@ export async function renderCheck(root: HTMLElement) {
     .then((d) => {
       for (const e of d.data ?? []) {
         const m = e.markets?.[0];
-        if (m) {
+        if (m && (m.provider === "polymarket" || String(m.marketId ?? "").startsWith("POLY-"))) {
           examples.append(
             h("button", { class: "btn small secondary", type: "button", onclick: () => { (input as HTMLInputElement).value = m.marketId; go(m.marketId); } }, m.marketId),
           );
@@ -63,7 +66,7 @@ export async function renderCheck(root: HTMLElement) {
 
   root.append(
     h("p", { class: "eyebrow" }, "External venues · Read-only Resolution Profile"),
-    h("h1", {}, "Check a ", h("em", {}, "Polymarket or Kalshi"), " market"),
+    h("h1", {}, "Check a ", h("em", {}, "Polymarket"), " market"),
     h("p", { class: "lead" }, "These markets are not created on Resolution Trust, so there is no on-chain receipt. We summarize their rules as verifiable facts."),
     h(
       "div",
@@ -108,9 +111,6 @@ function render(out: HTMLElement, m: Jup) {
         h("strong", {}, "Read this first. "),
         "This is the old composite score, kept only to describe the wording. We tested it on held-out past Polymarket markets: it flagged 53% of the markets that were later disputed and 41% of the ones that were not (AUC 0.54, a coin flip is 0.50), it did no better than a keyword check, and two added sentences can lower it for any market. It is not evidence that a market is safe or risky.",
       ),
-      m.provider === "kalshi"
-        ? h("div", { class: "callout bad", id: "kalshi-warning" }, h("strong", {}, "Kalshi: not validated. "), "No Kalshi dispute data exists to test against, and the cut-off flagged every Kalshi market we tried. The number below means nothing for Kalshi.")
-        : null,
       h(
         "div",
         { class: "row", style: "margin-top:8px" },

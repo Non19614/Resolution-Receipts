@@ -11,7 +11,7 @@ import { score as scoreV1, type ScoreInput as InputV1 } from "../src/scoring/v1"
 import type { ScoreSnapshot } from "../src/store";
 
 /** sha256 of src/scoring/v1.ts. Changing v1 changes this and fails the test: put new behaviour in a new version. */
-const V1_SHA256 = "ed727b83d8a9e8e7a0852b5a03ec954a2acc7c952002524d7421ac83ad07c907";
+const V1_SHA256 = "c7bed752211f625bf01866019a1977ef248b0549bf5f46851c551e129ccdf4b7";
 
 test("src/scoring/v1.ts is byte-for-byte the frozen file", () => {
   const got = createHash("sha256").update(fs.readFileSync(path.join(__dirname, "../src/scoring/v1.ts"))).digest("hex");

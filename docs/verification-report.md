@@ -134,7 +134,7 @@ Executed with headless Chromium (`playwright-core`) directly against the product
 | `/receipt/HQN61GvP…` | **PASS** | n/a | Newly created + keeper-settled M1 receipt: `All 8 checks pass`, outcome `YES` | [1280](evidence/verify/live-m1-receipt-1280.png) |
 | `/status` | **PASS** | **PASS** | Live devnet counters, `Upgrade authority frozen` + `FROZEN · NONE` stamp, ECG heartbeat chronometer, 6 Pyth devnet feeds | [1280](evidence/verify/live-status-1280.png) · [390](evidence/verify/live-status-390.png) |
 | `/bench` | **PASS** | **PASS** | `68 / 10 / 18 / 3 / 4` tiles, provenance callout, 103-row attack table (4 misses + 3 watcher rows first) | [1280](evidence/verify/live-bench-1280.png) · [390](evidence/verify/live-bench-390.png) |
-| `/check?id=OAIAGI-29` | **PASS** | **PASS** | Live Jupiter/Kalshi Resolution Profile, `AUC 0.54` wording warning, red `Kalshi: not validated` banner | [1280](evidence/verify/live-check-1280.png) · [390](evidence/verify/live-check-390.png) |
+| `/check?id=POLY-3215008` | **PASS** | **PASS** | Live Polymarket Resolution Profile and `AUC 0.54` wording warning (one external venue was excluded because its API terms restrict storing and sharing data) | Verified in DOM pass |
 
 ---
 

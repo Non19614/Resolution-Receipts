@@ -10,10 +10,13 @@ import type { ScoreInput } from "./scorer";
 
 export const nowSecs = () => Math.floor(Date.now() / 1000);
 
-/** Inputs for a live Jupiter Prediction market (Polymarket- or Kalshi-sourced). */
+/** Inputs for a live Jupiter Prediction market (Polymarket-sourced; one external venue was excluded because its API terms restrict storing and sharing data). */
 export async function jupiterInput(marketId: string): Promise<ScoreInput> {
   const m = await fetchJupMarket(marketId);
-  const umaStatuses = m.provider === "polymarket" && m.conditionId ? await fetchUmaStatuses(m.conditionId) : undefined;
+  if (m.provider !== "polymarket") {
+    throw new Error(`unsupported external venue "${m.provider}": one external venue was excluded because its API terms restrict storing and sharing data`);
+  }
+  const umaStatuses = m.conditionId ? await fetchUmaStatuses(m.conditionId) : undefined;
   return {
     subject: `jup:${m.marketId}`,
     venue: m.provider,

@@ -5,7 +5,7 @@
  *   - the home page's live counters and the bench number
  *   - the receipt of a settled market recomputes in the page, all checks pass
  *   - the receipt of a stuck market says so
- *   - the external-market check shows the wording panel, with the validation warning, and the Kalshi "not validated" banner
+ *   - the external-market check shows the wording panel with the validation warning
  *   - the full create flow: connect a wallet through the Wallet Standard, preview the rules, sign three transactions, land on the market page,
  *     compare the on-chain rules hash with the one previewed before signing, buy YES and see the price move
  *
@@ -128,13 +128,12 @@ async function main() {
       return `${rows} attacks listed, ${missed} missed`;
     });
 
-    await step("external market check: wording panel carries the validation warning; Kalshi is marked not validated", async () => {
-      await page.goto(BASE + "/check?id=OAIAGI-29");
+    await step("external market check: wording panel carries the validation warning", async () => {
+      await page.goto(BASE + "/check?id=POLY-3215008");
       await page.waitForSelector("#wording-panel", { timeout: 60000 });
       const t = (await page.textContent("#wording-panel"))!;
       if (!/has not been shown to predict disputes/.test(t) || !/AUC 0\.54/.test(t)) throw new Error("validation warning missing");
-      if (!(await page.$("#kalshi-warning"))) throw new Error("no Kalshi not-validated banner");
-      return "warning and Kalshi banner shown";
+      return "validation warning shown";
     });
     await step("no script errors on the read-only pages", async () => { if (errors.length) throw new Error(errors[0]); return "none"; });
     await ctx.close();

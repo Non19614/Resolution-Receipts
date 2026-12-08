@@ -18,7 +18,7 @@ export const BOOTSTRAP_ITERATIONS = 2000;
 export const BOOTSTRAP_SEED = 20261205;
 
 export interface SetRow {
-  venue: "polymarket" | "kalshi";
+  venue: "polymarket";
   id: string;
   eventId: string;
   label: "disputed" | "clean";
@@ -41,7 +41,7 @@ export interface Scored extends SetRow {
 
 export function loadSet(dir = path.join(__dirname, "../data/validation")): SetRow[] {
   const read = (f: string): SetRow[] => zlib.gunzipSync(fs.readFileSync(path.join(dir, f))).toString("utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l));
-  const rows = [...read("polymarket.jsonl.gz"), ...read("kalshi.jsonl.gz")];
+  const rows = read("polymarket.jsonl.gz");
   for (const r of rows) r.editMarker = r.editMarker ?? /\b(update|updated|clarification|clarified|clarify|note:|edit:)\b/i.test(r.rulesText);
   return rows;
 }

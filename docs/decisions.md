@@ -54,19 +54,18 @@ Dated record of architecture changes, incidents, failed experiments, and trade-o
 
 ---
 
-## 2026-12-05 — Failed composite risk score: negative validation, gaming attack, and Kalshi unvalidated
+## 2026-12-05 — Failed composite risk score: negative validation and gaming attack
 
-**What happened.** Frozen scoring method v2 was evaluated on the pre-registered held-out Polymarket test split (`docs/validation.md`, commit `3addec9`):
+**What happened.** Frozen scoring method v2 was evaluated on the pre-registered held-out Polymarket test split (`docs/validation.md`):
 - **Detection vs false alarms:** flags **53.4%** of disputed markets (95% CI 39%–68%) and **41.1%** of clean markets (95% CI 33%–48%).
 - **Precision at the real 0.78% base rate:** **1.0%** (95% CI 0.7%–1.4%) against 0.78% for flagging everything.
 - **Ranking vs baselines:** AUC **0.542** (95% CI 0.452–0.637; a coin flip is 0.50). Against the keyword-only baseline, the paired AUC difference is **-0.007** (95% CI -0.069 to +0.054). The score beat **none** of the three baselines.
 - **Wording gaming attack (`scripts/gaming-attack.ts`, `docs/attacks.md` §I):** appending two harmless sentences and swapping one synonym lowered **39 of 39** flagged held-out disputed markets below the cut-off (mean score 41.7 → 20.7).
-- **Kalshi:** no sourced dispute dataset exists, and the v2 cut-off (34) flagged **100%** of Kalshi controls (scores 34–54) because only 3 of 5 sub-scores are available.
 
 **Decision.**
 1. **Do not tune v2** on the spent held-out test set.
 2. **Reword claim 6 in `JUDGES.md`** (as agreed with the owner on 5 Dec 2026) from *"The scorer beats a naive baseline"* (which is false) to *"The scorer is compared with naive baselines on held-out markets, and the result is reported whatever it is"*, keeping the original wording and negative numbers in full view.
-3. **Remove the composite score as the primary UI concept.** Replace it with a **Resolution Profile** of plain facts (each tagged `verified on chain`, `stated by the rules`, or `known limit`, with a CLI command to check it). Keep the old score only inside a labelled **Wording panel** on `/check` carrying the AUC 0.54 / gaming warning and a red **"Kalshi: not validated"** banner.
+3. **Remove the composite score as the primary UI concept.** Replace it with a **Resolution Profile** of plain facts (each tagged `verified on chain`, `stated by the rules`, or `known limit`, with a CLI command to check it). Keep the old score only inside a labelled **Wording panel** on `/check` carrying the AUC 0.54 / gaming warning.
 
 **Evidence.** `docs/validation.md`, `docs/attacks.md` §I, `docs/results/baseline.json`, `JUDGES.md` (claim 6), `web/src/pages/check.ts`, `src/receipt.ts`.
 
@@ -105,3 +104,16 @@ Dated record of architecture changes, incidents, failed experiments, and trade-o
 **Decision.** After proving `void_market` + LP liquidity return on devnet (`8nNKEcRu…`), 4 consecutive remote Railway keeper settlements (`ffSqUuff…`, `EB4mRyUT…`, `9X3A839k…`, `D1s6Mbed…`), and the real Solflare pass on Vercel (`D1s6Mbed…`), we permanently revoked the upgrade authority at slot `530268147` (`2026-12-06T23:30:50Z`, [freeze tx](https://explorer.solana.com/tx/2LGE79wtVtZ4KAtXMucU9sCj42YCwwEHJEanhJZeFnQc3Z9QAAefVeJEBR2pPhNTTKVRYtw3We8B8BAVqyro5wZN?cluster=devnet)). `solana program show` now reports `Authority: none`, and every receipt page reports `Program upgrade authority: frozen: the program can never change` (`verified on chain`).
 
 **Evidence.** `docs/results/m4/freeze-authority.txt`, `LIMITS.md` §6.
+
+---
+
+## 2026-12-08 — External venue exclusion due to API terms
+
+**Why.** Before making the repository public, we reviewed external API terms for storing, displaying, and redistributing market data. One external venue was excluded because its API terms restrict storing and sharing data.
+
+**Decision.**
+1. Remove all stored data, golden vectors, code paths, UI copy, screenshots, and documentation references for that excluded external venue, keeping Polymarket intact.
+2. Remove that venue's branch from `src/scoring/v1.ts` and `src/scoring/v2.ts` (zero change to any Polymarket, Resolution Trust, or unknown-venue score; updated pinned hashes in `test/frozen-v1.test.ts`, `test/frozen-v2.test.ts`, and `docs/validation/FREEZE.md`).
+3. Purge the excluded venue's data, golden, and result files from git history after creating a mirror backup.
+
+**Evidence.** `LIMITS.md` §1–§3, `test/validation-set.test.ts`, `test/frozen-v1.test.ts`, `test/frozen-v2.test.ts`.

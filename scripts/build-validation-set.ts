@@ -2,11 +2,10 @@
  * Builds the M3 validation set exactly as docs/validation/PROTOCOL.md describes. Network access, no keys.
  * It never scores anything.
  *
- *   npx tsx scripts/build-validation-set.ts [--kalshi-only | --polymarket-only]   (each keeps the other arm's file as it is)
+ *   npx tsx scripts/build-validation-set.ts
  *
  * Output (committed, so `npm run validate` is offline and keyless):
  *   data/validation/polymarket.jsonl.gz   one market per line, with its rules text, label, split and how it was selected
- *   data/validation/kalshi.jsonl.gz       Kalshi clean controls (and any documented positives, see PROTOCOL.md §2)
  *   data/validation/manifest.json         counts at every step, every drop, the file hashes
  */
 import fs from "node:fs";
@@ -152,95 +151,10 @@ async function polymarket() {
   };
 }
 
-const KALSHI = "https://api.elections.kalshi.com/trade-api/v2";
-const seriesOf = (m: any) => String(m.event_ticker ?? m.ticker).split("-")[0];
-
-/** Documented controversial Kalshi resolutions (PROTOCOL.md amendment A2). Sources were read in full, not taken from a search snippet. */
-const KALSHI_CASES = [
-  {
-    eventTicker: "KXKHAMENEIOUT-AKHA",
-    why: "All markets that were open at the time settled at a price (result 'scalar') after Khamenei's death instead of yes or no; Kalshi paid out the last traded price before the death and later reimbursed fees and entry cost for traders who bought after it.",
-    reports: ["https://thehill.com/policy/technology/5769687-khamenei-ouster-market-controversy/amp"],
-  },
-  {
-    eventTicker: "KXPERFORMSUPERBOWLB-26",
-    only: "KXPERFORMSUPERBOWLB-26-CAR",
-    why: "Settled at the last price before trading paused ($0.26) instead of yes or no, citing ambiguity over whether Cardi B's appearance was a qualifying 'performance'; a Yes holder filed a CFTC complaint (reported secondhand).",
-    reports: ["https://fortune.com/2026/02/11/did-cardi-b-perform-at-super-bowl-prop-bet-kalshi-polymarket/"],
-  },
-];
-
-async function kalshi() {
-  const caseSeries = new Set(KALSHI_CASES.map((c) => c.eventTicker.split("-")[0]));
-  // --- positives: the documented cases, markets that settled at a price; at most 3 per event (lowest hash)
-  const positives: any[] = [];
-  for (const c of KALSHI_CASES) {
-    const d = await get(`${KALSHI}/historical/markets?limit=200&event_ticker=${c.eventTicker}`);
-    const ms = (d.markets as any[]).filter((m) => m.result === "scalar" && (!c.only || m.ticker === c.only)).sort((a, b) => rank(a.ticker).localeCompare(rank(b.ticker)));
-    ms.slice(0, 3).forEach((m, i) => positives.push({ m, c, evRank: i + 1 }));
-    if (ms.length > 3) drop("kalshi positive: over the cap of 3 per event", ms.length - 3);
-    await sleep(400);
-  }
-  // --- controls (amendment A1): the events listing with nested markets is far more diverse than the plain markets listing
-  const all: any[] = [];
-  let cursor = "";
-  for (let p = 0; p < 6; p++) {
-    const d = await get(`${KALSHI}/events?status=settled&limit=200&with_nested_markets=true${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ""}`);
-    for (const e of d.events) for (const m of e.markets ?? []) all.push({ ...m, event_ticker: m.event_ticker ?? e.event_ticker, series_ticker: e.series_ticker });
-    cursor = d.cursor;
-    if (!cursor) break;
-    await sleep(400);
-  }
-  const eligible = all.filter((m) => `${m.rules_primary ?? ""}`.trim().length >= 120 && (m.result === "yes" || m.result === "no") && !caseSeries.has(seriesOf(m)));
-  const perSeries = new Map<string, number>();
-  const controls: any[] = [];
-  for (const m of eligible.sort((a, b) => rank(a.ticker).localeCompare(rank(b.ticker)))) {
-    if (controls.length >= 150) break;
-    const sr = seriesOf(m), n = perSeries.get(sr) ?? 0;
-    if (n >= 2) continue;
-    perSeries.set(sr, n + 1);
-    controls.push({ m, evRank: n + 1 });
-  }
-  const mk = (m: any, label: "disputed" | "clean", extra: Record<string, unknown>, selection: Record<string, unknown>) => ({
-    venue: "kalshi", id: m.ticker, eventId: seriesOf(m), label,
-    question: m.title, rulesText: [m.rules_primary, m.rules_secondary].filter(Boolean).join("\n\n"),
-    endDate: m.close_time, closedTime: m.settlement_ts ?? null, result: m.result,
-    split: isTest(seriesOf(m)) ? "test" : "dev",
-    source: { market: `https://kalshi.com/markets/${seriesOf(m).toLowerCase()}`, api: `${KALSHI}/${label === "disputed" ? "historical/" : ""}markets/${m.ticker}`, ...extra },
-    selection,
-  });
-  const out = [
-    ...positives.map(({ m, c, evRank }) => mk(m, "disputed", { reports: c.reports }, { pool: `documented controversial Kalshi resolution (amendment A2): ${c.why}`, hash: rank(m.ticker), eventRank: evRank })),
-    ...controls.map(({ m, evRank }) => mk(m, "clean", {}, { pool: "settled Kalshi events with nested markets: rules text >= 120 chars, result yes/no, at most 2 per series prefix, first 150 by hash (amendment A1)", hash: rank(m.ticker), eventRank: evRank })),
-  ];
-  const lines = out.map((o) => JSON.stringify(o)).join("\n") + "\n";
-  fs.writeFileSync(path.join(OUT, "kalshi.jsonl.gz"), zlib.gzipSync(Buffer.from(lines), { level: 9 }));
-  manifest.kalshi = {
-    marketsListed: all.length, eligibleControls: eligible.length, controls: controls.length, series: perSeries.size,
-    positives: positives.length, positiveEvents: new Set(positives.map((x) => x.m.event_ticker)).size,
-    dev: { positives: out.filter((o) => o.split === "dev" && o.label === "disputed").length, controls: out.filter((o) => o.split === "dev" && o.label === "clean").length },
-    test: { positives: out.filter((o) => o.split === "test" && o.label === "disputed").length, controls: out.filter((o) => o.split === "test" && o.label === "clean").length },
-    note: "positives are documented controversial resolutions, not a machine-readable dispute record (none exists); too few for any rate",
-    sha256OfUncompressed: h(lines),
-  };
-}
-
 (async () => {
   fs.mkdirSync(OUT, { recursive: true });
-  const kalshiOnly = process.argv.includes("--kalshi-only");
-  const polyOnly = process.argv.includes("--polymarket-only");
-  const old = path.join(OUT, "manifest.json");
-  if ((kalshiOnly || polyOnly) && fs.existsSync(old)) {
-    const prev = JSON.parse(fs.readFileSync(old, "utf8"));
-    if (kalshiOnly) Object.assign(manifest, prev, { drops: { ...(prev.drops ?? {}) } });
-    else { manifest.kalshi = prev.kalshi; manifest.drops = Object.fromEntries(Object.entries(prev.drops ?? {}).filter(([k]) => k.startsWith("kalshi"))); }
-  }
   manifest.builtAt = new Date().toISOString();
-  if (!kalshiOnly) await polymarket();
-  if (!polyOnly) {
-    for (const k of Object.keys(manifest.drops as object)) if (k.startsWith("kalshi")) delete (manifest.drops as Record<string, number>)[k];
-    await kalshi();
-  }
+  await polymarket();
   fs.writeFileSync(path.join(OUT, "manifest.json"), JSON.stringify(manifest, null, 2) + "\n");
   console.log(JSON.stringify(manifest, null, 2));
 })().catch((e) => {
