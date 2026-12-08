@@ -1269,7 +1269,12 @@ function loadFaucetSecret(): { secretKey64: Uint8Array; pubkey: string } | null 
   const raw = process.env.RT_FAUCET_KEY_JSON;
   if (!raw || !raw.trim()) return null;
   try {
-    const parsed = JSON.parse(raw);
+    let cleaned = raw.trim();
+    if ((cleaned.startsWith("'") && cleaned.endsWith("'")) || (cleaned.startsWith('"') && cleaned.endsWith('"'))) {
+      cleaned = cleaned.slice(1, -1).trim();
+    }
+    let parsed: unknown = JSON.parse(cleaned);
+    if (typeof parsed === "string") parsed = JSON.parse(parsed);
     if (!Array.isArray(parsed) || parsed.length !== 64) return null;
     const secretKey64 = Uint8Array.from(parsed);
     const pubkey = encodeBase58(secretKey64.subarray(32, 64));
