@@ -379,13 +379,13 @@ export async function renderMarket(root: HTMLElement, addr: string) {
               onclick: async () => {
                 const w = wallet.current;
                 if (!w) return toast("Connect a wallet first.");
-                tradeMsg.replaceChildren(h("p", { class: "small muted" }, "Requesting 0.06 SOL + 25 mUSDC from devnet faucet…"));
+                tradeMsg.replaceChildren(h("p", { class: "small muted" }, "Requesting 0.08 SOL + 25 mUSDC from devnet faucet…"));
                 try {
                   const res = await requestFaucetClaim(w.publicKey.toBase58());
                   if (res.ok) {
                     const msg = res.data.alreadyFunded
                       ? String(res.data.message ?? "Wallet already funded.")
-                      : `Sent 0.06 SOL + 25 mUSDC (tx ${String(res.data.tx ?? "").slice(0, 10)}…)`;
+                      : `Sent 0.08 SOL + 25 mUSDC (tx ${String(res.data.tx ?? "").slice(0, 10)}…)`;
                     toast(msg, 6000);
                     tradeMsg.replaceChildren();
                     setTimeout(refreshPrice, 2000);
@@ -396,7 +396,7 @@ export async function renderMarket(root: HTMLElement, addr: string) {
                   tradeMsg.replaceChildren(faucetFallbackBox("Could not reach /api/faucet."));
                 }
               },
-            }, "Get 0.06 SOL + 25 mUSDC"),
+            }, "Get 0.08 SOL + 25 mUSDC"),
             h("button", {
               class: "btn small ghost",
               type: "button",

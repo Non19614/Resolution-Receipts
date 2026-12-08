@@ -25,8 +25,8 @@ export const SYSTEM_PROGRAM_STR = "11111111111111111111111111111111";
 export const TOKEN_PROGRAM_STR = "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA";
 export const ATA_PROGRAM_STR = "ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL";
 
-/** Recipient grant: 0.06 SOL + 25 mUSDC (covers ~0.04 SOL market creation rent + 10-20 mUSDC LP + trades). */
-export const GRANT_SOL_LAMPORTS = 60_000_000;
+/** Recipient grant: 0.08 SOL + 25 mUSDC (covers ~0.065 SOL full market creation + LP deposit + trades). */
+export const GRANT_SOL_LAMPORTS = 80_000_000;
 /** Exact SPL Token ATA rent-exempt minimum (2,039,280 lamports ≈ 0.00204 SOL). */
 export const ATA_RENT_LAMPORTS = 2_039_280;
 /** Transaction fee buffer per claim (0.00005 SOL). */

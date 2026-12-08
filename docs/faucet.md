@@ -10,12 +10,12 @@ The devnet faucet is an optional **convenience service** hosted on Vercel server
 
 ## Limits & economics
 
-- **Grant per claim:** `0.06 SOL` + `25 mUSDC` in one atomic devnet transaction (simulated before send, confirmed after send, KV counters rolled back on any failure).
-- **ATA rent & reserve floor:** Recipient `mUSDC` ATA creation costs `0.00203928 SOL` (`2,039,280` lamports), counted in both per-claim cost (`~0.06209 SOL` max) and the reserve floor (`0.02704 SOL`, requiring `>= 0.08913 SOL` faucet balance to serve a full claim).
+- **Grant per claim:** `0.08 SOL` + `25 mUSDC` in one atomic devnet transaction (simulated before send, confirmed after send, KV counters rolled back on any failure; sized to cover full market creation `~0.065 SOL` + LP deposit + trades).
+- **ATA rent & reserve floor:** Recipient `mUSDC` ATA creation costs `0.00203928 SOL` (`2,039,280` lamports), counted in both per-claim cost (`~0.08209 SOL` max) and the reserve floor (`0.02704 SOL`, requiring `>= 0.10913 SOL` faucet balance to serve a full claim).
 - **Aligned to pm-AMM faucet cap:** `40 claims × 25 mUSDC = 1,000 mUSDC`, matching a single grant from the third-party pm-AMM `mUSDC` faucet.
 - **Per-wallet limit:** `1` claim per `24 hours` (`86,400 s`).
 - **Per-IP limit:** `10` claims per UTC day (generous for judges sharing one Wi-Fi/NAT). Client IP is read **only** from Vercel's trusted headers (`x-vercel-forwarded-for` or `x-real-ip`), never from client-spoofable `x-forwarded-for`, and stored only as `HMAC-SHA256(ip, RT_FAUCET_IP_SALT)`.
-- **Global daily cap:** Default `40` claims/day (`2.48 SOL` + `1,000 mUSDC` max/day), adjustable instantaneously via Upstash KV key `rt:faucet:v1:daily_cap` (`0..200`) with zero redeploy.
+- **Global daily cap:** Default `40` claims/day (`3.28 SOL` + `1,000 mUSDC` max/day), adjustable instantaneously via Upstash KV key `rt:faucet:v1:daily_cap` (`0..200`) with zero redeploy.
 - **CORS:** `GET /api/faucet` is public (`Access-Control-Allow-Origin: *`); `POST /api/faucet` only accepts the production app origin (`https://resolution-trust.vercel.app`).
 
 ## No-redeploy kill switch & cap adjustment

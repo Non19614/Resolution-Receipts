@@ -206,13 +206,13 @@ export async function renderCreate(root: HTMLElement) {
               id: "rt-faucet-btn",
               type: "button",
               onclick: async () => {
-                faucetNote.replaceChildren(h("p", { class: "small muted", style: "margin:8px 0 0" }, "Requesting 0.06 SOL + 25 mUSDC from devnet faucet…"));
+                faucetNote.replaceChildren(h("p", { class: "small muted", style: "margin:8px 0 0" }, "Requesting 0.08 SOL + 25 mUSDC from devnet faucet…"));
                 try {
                   const res = await requestFaucetClaim(w.publicKey.toBase58());
                   if (res.ok) {
                     const msg = res.data.alreadyFunded
                       ? String(res.data.message ?? "Wallet already funded.")
-                      : `Sent 0.06 SOL + 25 mUSDC (tx ${String(res.data.tx ?? "").slice(0, 10)}…)`;
+                      : `Sent 0.08 SOL + 25 mUSDC (tx ${String(res.data.tx ?? "").slice(0, 10)}…)`;
                     toast(msg, 6000);
                     faucetNote.replaceChildren();
                     setTimeout(refreshFund, 2000);
@@ -224,7 +224,7 @@ export async function renderCreate(root: HTMLElement) {
                   faucetNote.replaceChildren(faucetFallbackBox("Could not reach /api/faucet."));
                 }
               },
-            }, "Get 0.06 SOL + 25 mUSDC"),
+            }, "Get 0.08 SOL + 25 mUSDC"),
             h("button", {
               class: "btn small secondary",
               type: "button",
@@ -249,7 +249,7 @@ export async function renderCreate(root: HTMLElement) {
           ),
         ),
         faucetNote,
-        h("p", { class: "small muted", style: "margin:10px 0 0" }, "Devnet SOL pays transaction/rent fees (~0.04 SOL per market); test mUSDC is devnet mock collateral."),
+        h("p", { class: "small muted", style: "margin:10px 0 0" }, "Devnet SOL pays transaction/rent fees (~0.065 SOL per new market); test mUSDC is devnet mock collateral."),
       ),
     );
   }
