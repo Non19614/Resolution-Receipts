@@ -1273,6 +1273,9 @@ function loadFaucetSecret(): { secretKey64: Uint8Array; pubkey: string } | null 
     if ((cleaned.startsWith("'") && cleaned.endsWith("'")) || (cleaned.startsWith('"') && cleaned.endsWith('"'))) {
       cleaned = cleaned.slice(1, -1).trim();
     }
+    if (!cleaned.startsWith("[") && /^\d+(\s*,\s*\d+){63}$/.test(cleaned)) {
+      cleaned = `[${cleaned}]`;
+    }
     let parsed: unknown = JSON.parse(cleaned);
     if (typeof parsed === "string") parsed = JSON.parse(parsed);
     if (!Array.isArray(parsed) || parsed.length !== 64) return null;
