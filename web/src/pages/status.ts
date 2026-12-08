@@ -3,6 +3,7 @@ import { PYTH_FEEDS, RT_PROGRAM_ID } from "../../../src/constants";
 import { readPythAccount } from "../../../src/pyth";
 import { KEEPERS } from "../config";
 import { h, iso, nowSecs, short } from "../dom";
+import { faucetFallbackBox, fetchFaucetStatus, killSwitchLabel } from "../faucetUi";
 import { conn, liveStats } from "../state";
 import { folioStamp, heartbeatEcg, humanError, skeletonCard, verifiedBadge } from "../ui";
 import { explorer } from "./common";
@@ -18,12 +19,13 @@ export async function renderStatus(root: HTMLElement) {
   const countersEl = h("div", {}, skeletonCard("Reading live counters, program authority, and keeper heartbeats from Solana devnet…", 2));
   const progEl = h("div");
   const heartbeatEl = h("div", {}, skeletonCard("Checking keeper SOL balances and latest confirmed heartbeats…", 2));
+  const faucetEl = h("div", { id: "status-faucet" }, skeletonCard("Checking devnet faucet balance, daily quota, and kill-switch state…", 2));
   const feedsEl = h("div", {}, skeletonCard("Probing 6 Pyth devnet push feeds…", 3));
 
   root.append(
     h("p", { class: "eyebrow" }, "Live browser telemetry · Zero backend cache"),
     h("h1", {}, "System status & ", h("em", {}, "keeper heartbeat")),
-    h("p", { class: "lead" }, "Read directly from Solana devnet in your browser — program immutability, on-chain counters, keeper heartbeats, and Pyth feed freshness."),
+    h("p", { class: "lead" }, "Read directly from Solana devnet in your browser — program immutability, on-chain counters, keeper heartbeats, devnet faucet quota, and Pyth feed freshness."),
     h("h2", {}, "Live devnet counters"),
     countersEl,
     h("h2", {}, "Program immutability"),
@@ -31,6 +33,9 @@ export async function renderStatus(root: HTMLElement) {
     h("h2", {}, "Keeper heartbeat"),
     h("p", { class: "small muted", style: "margin-top:-6px" }, "Each keeper's live devnet SOL balance, most recent confirmed on-chain transaction, and total markets settled or voided. Keepers only submit transactions when a market needs action, so idle gaps between markets are normal."),
     heartbeatEl,
+    h("h2", {}, "Devnet faucet (convenience service)"),
+    h("p", { class: "small muted", style: "margin-top:-6px" }, "Optional Vercel + Upstash KV devnet-only faucet. It cannot affect markets, rules, prices, or settlements."),
+    faucetEl,
     h("h2", {}, "Pyth devnet push feeds"),
     feedsEl,
   );
@@ -164,7 +169,85 @@ export async function renderStatus(root: HTMLElement) {
       heartbeatEl.replaceChildren();
     });
 
-  // 2. Live Pyth feed health
+  // 2. Devnet faucet status (balance, remaining daily quota, kill-switch state)
+  fetchFaucetStatus()
+    .then((f) => {
+      const ready = f.status === "ready";
+      const badgeTone = ready ? "ok" : f.status === "capped" || f.status === "disabled" ? "warn" : "bad";
+      const badgeText =
+        f.status === "ready"
+          ? "READY"
+          : f.status === "capped"
+            ? "DAILY CAP REACHED"
+            : f.status === "empty"
+              ? "EMPTY"
+              : f.status === "disabled"
+                ? "DISABLED"
+                : "NOT CONFIGURED";
+      const solTxt = typeof f.solBalance === "number" ? `${f.solBalance.toFixed(4)} SOL` : "—";
+      const usdcTxt = typeof f.musdcBalance === "number" ? `${f.musdcBalance.toFixed(2)} mUSDC` : "—";
+      const quotaTxt = f.dailyCap ? `${f.dailyCap.remaining} / ${f.dailyCap.limit} left today` : "—";
+      const resetTxt = f.dailyCap?.resetAtUtc ? `Resets ${f.dailyCap.resetAtUtc.replace("T", " ").replace(".000Z", " UTC")}` : "";
+      const grantTxt = f.grant ? `${f.grant.sol} SOL + ${f.grant.musdc} mUSDC per wallet (incl. ~${f.grant.ataRentSol ?? 0.00204} SOL ATA rent)` : "";
+      const ksTxt = killSwitchLabel(f);
+
+      const fallback = !ready
+        ? faucetFallbackBox(
+            f.message ??
+              f.error ??
+              (f.status === "empty"
+                ? "Faucet balance is below the reserve floor."
+                : f.status === "capped"
+                  ? `Daily cap reached (${f.dailyCap?.limit ?? 40} claims/day).`
+                  : "Faucet is currently paused or not configured."),
+          )
+        : null;
+
+      faucetEl.replaceChildren(
+        h(
+          "div",
+          { class: "folio rise" },
+          h("div", { class: "spread" },
+            h("div", {},
+              h("div", { class: "folio-serial" }, "DEVNET FAUCET · VERCEL + UPSTASH KV"),
+              h("div", { class: "row", style: "gap:8px;flex-wrap:wrap" },
+                h("span", { class: `badge ${badgeTone}`, id: "faucet-status-badge" }, badgeText),
+                h("span", { class: "small muted", id: "faucet-killswitch" }, `Kill switch: ${ksTxt}`),
+                f.faucetPubkey
+                  ? h("a", { class: "small mono", href: explorer(f.faucetPubkey), target: "_blank", rel: "noreferrer" }, short(f.faucetPubkey))
+                  : null,
+              ),
+            ),
+            h("span", { class: "small mono muted" }, grantTxt),
+          ),
+          h(
+            "div",
+            { class: "stat-strip", style: "margin-top:12px" },
+            h("div", { class: "stat-cell" },
+              h("div", { class: "stat-n mono", id: "faucet-sol-bal" }, solTxt),
+              h("div", { class: "stat-l" }, "Faucet SOL balance"),
+              h("div", { class: "stat-sub" }, `Reserve floor: ${f.reserveFloorSol ?? 0.02704} SOL`),
+            ),
+            h("div", { class: "stat-cell" },
+              h("div", { class: "stat-n mono", id: "faucet-musdc-bal" }, usdcTxt),
+              h("div", { class: "stat-l" }, "Faucet mUSDC balance"),
+              h("div", { class: "stat-sub" }, "25 mUSDC per claim"),
+            ),
+            h("div", { class: "stat-cell" },
+              h("div", { class: `stat-n mono ${ready ? "ok" : ""}`, id: "faucet-quota" }, quotaTxt),
+              h("div", { class: "stat-l" }, "Daily quota remaining"),
+              h("div", { class: "stat-sub" }, `${resetTxt} · 1/wallet/24h · ${f.limits?.perIpDaily ?? 10}/IP/day`),
+            ),
+          ),
+          fallback,
+        ),
+      );
+    })
+    .catch(() => {
+      faucetEl.replaceChildren(faucetFallbackBox("Could not reach /api/faucet right now."));
+    });
+
+  // 3. Live Pyth feed health
   Promise.all(
     PYTH_FEEDS.map(async (f) => {
       try {

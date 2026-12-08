@@ -17,6 +17,7 @@ import { feedById } from "../constants";
 import { decide, type KeeperAction, type KeeperFeed, type KeeperMarket } from "../keeper";
 import { readPythAccount } from "../pyth";
 import { FINALIZE_DELAY_SECS, VOID_DELAY_SECS } from "../rules";
+import { fireAndForgetAnnouncement, telegramConfigFromEnv } from "../telegram";
 import { parseArgs, run } from "./args";
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -76,6 +77,7 @@ run(async () => {
     throw lastErr;
   }
 
+  const tgConfig = telegramConfigFromEnv();
   log("start", {
     wallet: currentProvider().wallet.publicKey.toBase58(),
     rpc: redactRpc(rpcUrls[0]),
@@ -85,6 +87,7 @@ run(async () => {
     intervalSecs: interval / 1000,
     finalizeDelaySecs: FINALIZE_DELAY_SECS,
     voidDelaySecs: VOID_DELAY_SECS,
+    telegramEnabled: tgConfig.enabled,
   });
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -177,7 +180,11 @@ run(async () => {
         );
         const verb = action.kind === "submit" ? "submitted" : action.kind === "resolve" ? "resolved" : action.kind === "void" ? "voided" : "finalized";
         log(verb, { market: key, ...("publishTime" in action ? { publishTime: action.publishTime } : {}), tx: explorerTx(sig) });
-        if (action.kind !== "submit") tracked.delete(key);
+        if (action.kind !== "submit") {
+          tracked.delete(key);
+          // Detached read-only Telegram announcement (feature-flagged, try/catch, short timeout, never blocks settlement)
+          fireAndForgetAnnouncement({ market: key, config: tgConfig, onLog: (ev, data) => log(ev, data) });
+        }
       } catch (e) {
         const msg = String((e as Error).message ?? e).split("\n")[0].slice(0, 160);
         log("error", { market: key, error: msg });

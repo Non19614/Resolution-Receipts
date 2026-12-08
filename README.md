@@ -36,7 +36,7 @@ Solana devnet · PREDICT pm-AMM · Pyth · Node `>=20.20.0` · CI green ([run `4
 | **On-chain security & verifiability** | Permanently frozen program (`Authority: none`), `103` LiteSVM attack variants across `13` classes with all `4` misses and `3` watcher cases listed first, and browser-wide `/audit` recomputing every devnet market with zero backend trust. | `npm run bench` · [/audit ↗](https://resolution-trust.vercel.app/audit) · [docs/bench.md](docs/bench.md) |
 | **Live operation & reliability** | Always-on Railway keeper (`HN94h9hW…`) settled `15/15` markets with `>=180 s` windows across `SOL`, `BTC`, `ETH`, and `XAU` at `+60 s` to `+71 s` after window end (median `+61 s`, `0` mismatches, `0` receipt failures across `30` terminal markets); every void classified with tx evidence. | [docs/reliability.md](docs/reliability.md) · `npm run stats` · [/status ↗](https://resolution-trust.vercel.app/status) |
 | **Embeddability & integration** | Zero-dependency `<rt-market>` Shadow DOM custom element (`/embed.js`), `/embed-demo` third-party digest example, CORS `GET /api/receipt/<market>` with live ticket sentence, chat link previews, and tested TypeScript helpers. | [/embed-demo ↗](https://resolution-trust.vercel.app/embed-demo) · [docs/integrate.md](docs/integrate.md) |
-| **Honesty & reproducibility** | Fresh-clone keyless verification passes with `RT_WALLET=/nonexistent` (`79` TS + `13` Rust tests), negative validation of the old composite wording score (`AUC 0.54`) reported upfront, and limits tracked in `LIMITS.md` and `JUDGES.md`. | `npm test` · [LIMITS.md](LIMITS.md) · [JUDGES.md](JUDGES.md) |
+| **Honesty & reproducibility** | Fresh-clone keyless verification passes with `RT_WALLET=/nonexistent` (`90` TS + `13` Rust tests), negative validation of the old composite wording score (`AUC 0.54`) reported upfront, and limits tracked in `LIMITS.md` and `JUDGES.md`. | `npm test` · [LIMITS.md](LIMITS.md) · [JUDGES.md](JUDGES.md) |
 
 ## What you have to trust
 
@@ -45,7 +45,7 @@ Solana devnet · PREDICT pm-AMM · Pyth · Node `>=20.20.0` · CI green ([run `4
 | **Enforced on-chain (no trust in us)** | SHA-256 rule & source hashes committed before trading; `pm_amm` resolution authority locked to frozen PDA (`Authority: none`, [freeze tx](https://explorer.solana.com/tx/2LGE79wtVtZ4KAtXMucU9sCj42YCwwEHJEanhJZeFnQc3Z9QAAefVeJEBR2pPhNTTKVRYtw3We8B8BAVqyro5wZN?cluster=devnet)); direct admin `resolve_market` refused (`Unauthorized 6008`); no rule-edit instruction (`101`); Pyth feed ID, window bounds, staleness, confidence, exponent, `earliest-wins` ordering (`NotEarlier`), `60 s` finalize delay, and irreversible `VOID` seal. | Immutable once deployed. Verify anytime with `solana program show GVwDtXTzxxj1A9tLPfmkPmMSkjuthXZ4BBxnaDwxTmZP --url devnet` and `npm run bench`. |
 | **Depends on Pyth & third-party `pm_amm`** | Pyth Network devnet push publishers & Wormhole receiver (`rec5EKMG…`) for timely, accurate in-window `PriceUpdateV2` prices; PREDICT `pm_amm` (`GV1FMGHR…`) for AMM swap math, vault custody, `claim_winnings`, and `redeem_pair`. | Neither third-party program is audited or controlled by us. If Pyth fails to push inside the window, the market voids; third-party `pm_amm` has no single-side void refund (only matched `YES+NO` LP pairs return). |
 | **Depends on a watcher** | At least one honest party online during `[end_ts, end_ts + window_secs + 60s]` to submit the earliest in-window Pyth update (`N01`, `N02`, `N03`, `N05` in [docs/bench.md](docs/bench.md)). | Without any honest watcher, an attacker can settle from a later real in-window Pyth price (`N01`), or nobody settles (`N06`). Our Railway keeper (`HN94h9hW…`) runs live with no SLA; anyone can run a second watcher via `npm run keeper` ([docs/keeper.md](docs/keeper.md#second-keeper-independent-watcher-setup--log)). |
-| **Depends on our servers (preview & API only)** | Hosted web UI, chat link unfurls (`api/preview.ts`), `GET /api/receipt/<market>`, and `/embed.js` static script on Vercel. Zero private keys and zero custody. | If our servers go down, previews and `<rt-market>` embeds stop loading — but **funds and verification are unaffected**: anyone can recompute every receipt directly from Solana RPC via keyless `npm run verify` / `npm run market -- resolve` or a local `/audit` build. |
+| **Depends on our servers (preview & API only)** | Hosted web UI, chat link unfurls (`api/preview.ts`), `GET /api/receipt/<market>`, and `/embed.js` static script on Vercel. Zero private keys and zero custody. Any devnet faucet is a convenience service only and cannot affect markets, rules, prices, or settlements. | If our servers go down, previews and `<rt-market>` embeds stop loading — but **funds and verification are unaffected**: anyone can recompute every receipt directly from Solana RPC via keyless `npm run verify` / `npm run market -- resolve` or a local `/audit` build. |
 
 ---
 
@@ -218,7 +218,7 @@ npm run quote -- At9vQNAeLftU52xckPA5CcChaEZx45cQu8dBnPAgjkSo                   
 npm run score -- POLY-3215008                                                   # live Jupiter Polymarket rules breakdown
 npm run rescore -- docs/results/scores/*/*.json                                 # offline determinism check across published snapshots
 npm run validate -- --baseline                                                  # offline negative validation of frozen v2 score
-npm test                                                                        # 79 TypeScript tests + 13 Rust program tests
+npm test                                                                        # 90 TypeScript tests + 13 Rust program tests
 npm run typecheck                                                               # strict TypeScript check
 npm run web:build                                                               # production Vite bundle
 ```
@@ -300,7 +300,7 @@ npm run quote  -- <PM_AMM_MARKET>                  # pm-AMM price alongside scor
 npm run score  -- POLY-3215008                     # live Jupiter Polymarket wording/venue breakdown
 npm run rescore -- docs/results/scores/*/*.json    # offline determinism check across published snapshots
 npm run validate [-- --baseline]                   # offline validation of frozen v2 on held-out set
-npm test                                           # 79 TS tests + 13 Rust program tests
+npm test                                           # 90 TS tests + 13 Rust program tests
 npm run typecheck                                  # TypeScript strict check
 npm run web:build                                  # build web/dist for Vercel
 ```

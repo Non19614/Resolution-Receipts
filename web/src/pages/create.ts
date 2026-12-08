@@ -4,6 +4,7 @@ import { readPythAccount } from "../../../src/pyth";
 import { rulesHash, rulesText, sourcesHash, strikeString, type PriceRuleParams } from "../../../src/rules";
 import { createMarket } from "../../../src/tx";
 import { h, iso, nowSecs } from "../dom";
+import { faucetFallbackBox, requestFaucetClaim } from "../faucetUi";
 import { navigate, toast } from "../main";
 import { airdrop, throwawayWallet } from "../wallet";
 import { conn, onPageWalletChange, setWallet, wallet, walletProvider } from "../state";
@@ -185,6 +186,7 @@ export async function renderCreate(root: HTMLElement) {
     let sol = "?", usdc = "0";
     try { sol = ((await conn.getBalance(w.publicKey)) / 1e9).toFixed(3); } catch { /* ignore */ }
     try { usdc = (Number((await getAccount(conn, getAssociatedTokenAddressSync(MUSDC_MINT, w.publicKey))).amount) / 1e6).toFixed(2); } catch { /* no account yet */ }
+    const faucetNote = h("div", { id: "create-faucet-note" });
     fund.replaceChildren(
       h(
         "div",
@@ -200,6 +202,30 @@ export async function renderCreate(root: HTMLElement) {
           ),
           h("div", { class: "row" },
             h("button", {
+              class: "btn small",
+              id: "rt-faucet-btn",
+              type: "button",
+              onclick: async () => {
+                faucetNote.replaceChildren(h("p", { class: "small muted", style: "margin:8px 0 0" }, "Requesting 0.06 SOL + 25 mUSDC from devnet faucet…"));
+                try {
+                  const res = await requestFaucetClaim(w.publicKey.toBase58());
+                  if (res.ok) {
+                    const msg = res.data.alreadyFunded
+                      ? String(res.data.message ?? "Wallet already funded.")
+                      : `Sent 0.06 SOL + 25 mUSDC (tx ${String(res.data.tx ?? "").slice(0, 10)}…)`;
+                    toast(msg, 6000);
+                    faucetNote.replaceChildren();
+                    setTimeout(refreshFund, 2000);
+                  } else {
+                    const err = String(res.data.error ?? `HTTP ${res.statusCode}`);
+                    faucetNote.replaceChildren(faucetFallbackBox(err));
+                  }
+                } catch {
+                  faucetNote.replaceChildren(faucetFallbackBox("Could not reach /api/faucet."));
+                }
+              },
+            }, "Get 0.06 SOL + 25 mUSDC"),
+            h("button", {
               class: "btn small secondary",
               type: "button",
               onclick: async () => {
@@ -207,7 +233,7 @@ export async function renderCreate(root: HTMLElement) {
                 catch (e) { toast(humanError(e), 9000); }
                 refreshFund();
               },
-            }, "Get devnet SOL"),
+            }, "Airdrop SOL"),
             h("a", { class: "btn small ghost", href: "https://faucet.solana.com/", target: "_blank", rel: "noreferrer" }, "Solana faucet ↗"),
             h("button", {
               class: "btn small secondary",
@@ -219,10 +245,11 @@ export async function renderCreate(root: HTMLElement) {
                 } catch (e) { toast(humanError(e, "mUSDC faucet unreachable")); }
                 setTimeout(refreshFund, 2500);
               },
-            }, "Get 1,000 test USDC"),
+            }, "pm-AMM mUSDC"),
           ),
         ),
-        h("p", { class: "small muted", style: "margin:10px 0 0" }, "Devnet SOL pays transaction/rent fees (~0.04 SOL per market); test mUSDC is mock collateral from the pm-AMM faucet."),
+        faucetNote,
+        h("p", { class: "small muted", style: "margin:10px 0 0" }, "Devnet SOL pays transaction/rent fees (~0.04 SOL per market); test mUSDC is devnet mock collateral."),
       ),
     );
   }

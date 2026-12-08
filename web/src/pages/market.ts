@@ -9,6 +9,7 @@ import { buildReceipt } from "../../../src/receipt";
 import { buildBuyTicket, buildSellTicket, type PoolReserves } from "../../../src/ticket";
 import { accruedReserves, ensureMusdc, estimateSellOutput, finalizeMarket, pmClient, resolveMarket, returnVoidedLiquidity, submitEvidence, voidMarket } from "../../../src/tx";
 import { copyButton, h, iso, nowSecs } from "../dom";
+import { faucetFallbackBox, requestFaucetClaim } from "../faucetUi";
 import { toast } from "../main";
 import { chainSnapshot, conn, onPageWalletChange, receiptContext, wallet, walletProvider } from "../state";
 import { emptyState, folioStamp, humanError, lifecycleStepper, shareIcon, skeletonCard, stageFromReceipt } from "../ui";
@@ -372,6 +373,31 @@ export async function renderMarket(root: HTMLElement, addr: string) {
             "div",
             { class: "row", style: "margin-top:10px" },
             h("button", {
+              class: "btn small secondary",
+              id: "market-faucet-btn",
+              type: "button",
+              onclick: async () => {
+                const w = wallet.current;
+                if (!w) return toast("Connect a wallet first.");
+                tradeMsg.replaceChildren(h("p", { class: "small muted" }, "Requesting 0.06 SOL + 25 mUSDC from devnet faucet…"));
+                try {
+                  const res = await requestFaucetClaim(w.publicKey.toBase58());
+                  if (res.ok) {
+                    const msg = res.data.alreadyFunded
+                      ? String(res.data.message ?? "Wallet already funded.")
+                      : `Sent 0.06 SOL + 25 mUSDC (tx ${String(res.data.tx ?? "").slice(0, 10)}…)`;
+                    toast(msg, 6000);
+                    tradeMsg.replaceChildren();
+                    setTimeout(refreshPrice, 2000);
+                  } else {
+                    tradeMsg.replaceChildren(faucetFallbackBox(String(res.data.error ?? `HTTP ${res.statusCode}`)));
+                  }
+                } catch {
+                  tradeMsg.replaceChildren(faucetFallbackBox("Could not reach /api/faucet."));
+                }
+              },
+            }, "Get 0.06 SOL + 25 mUSDC"),
+            h("button", {
               class: "btn small ghost",
               type: "button",
               onclick: async () => {
@@ -383,7 +409,7 @@ export async function renderMarket(root: HTMLElement, addr: string) {
                 } catch (e) { toast(humanError(e, "mUSDC faucet unreachable")); }
                 setTimeout(refreshPrice, 2500);
               },
-            }, "Get test USDC"),
+            }, "pm-AMM mUSDC"),
             h("button", {
               class: "btn small ghost",
               type: "button",
@@ -393,7 +419,7 @@ export async function renderMarket(root: HTMLElement, addr: string) {
                 try { const res = await airdrop(conn, w.publicKey, 1, (msg) => toast(msg, 3000)); toast(`${res.sol} devnet SOL arrived`); }
                 catch (e) { toast(humanError(e), 9000); }
               },
-            }, "Get devnet SOL"),
+            }, "Airdrop SOL"),
             h("a", { class: "btn small ghost", href: "https://faucet.solana.com/", target: "_blank", rel: "noreferrer" }, "Solana faucet ↗"),
           ),
           bal,

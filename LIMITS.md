@@ -135,6 +135,6 @@ values yet. M3 tests whether the scores they produce separate disputed from clea
 
 - Full 15-minute think-aloud trader interviews (`docs/user-check.md`, currently 2 async responses logged / 0 full interviews) and optional dedicated paid RPC swap on Railway: remaining M4 items.
 - On-chain mismatch flag: M5.
-- CI running `npm test`, `npm run bench`, `npm run typecheck`, `npm run web:build`: live and passing in `.github/workflows/ci.yml` (`79` TS + `13` Rust tests).
+- CI running `npm test`, `npm run bench`, `npm run typecheck`, `npm run web:build`: live and passing in `.github/workflows/ci.yml` (`90` TS + `13` Rust tests).
 - Demo video, cited external sources (`docs/sources.md`), and final submission polish: M7.
 - A scoring method that actually predicts disputes (v3 + a fresh held-out set): deferred — the primary product is now Resolution Receipts, not a predictive score.
