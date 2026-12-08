@@ -30,7 +30,7 @@ const FEEDS: Record<string, { name: string; push: string }> = {
   ef0d8b6fda2ceba41da15d4095d1da392a0d2f8ed0c6c7bc0f4cfac8c280b56d: { name: "SOL/USD", push: "7UVimffxr9ow1uXYxsr4LHAcV58mLzhmwaeKvJ1pjLiE" },
   e62df6c8b4a85fe1a67db44dc12de5db330f7ac66b72dc658afedf0f4a415b43: { name: "BTC/USD", push: "4cSM2e6rvbGQUFiJbqytoVMi5GgghSMr8LwVrT9VPSPo" },
   ff61491a931112ddf1bd8147cd1b641375f79f5825126d665480874634fd0ace: { name: "ETH/USD", push: "42amVS4KgzR9rA28tkVYqVXjq9Qa8dcZQMbH5EYFX6XC" },
-  "765d2ba906dbc32ca17cc11f5310a89e9ee1f6420508c63861f2f8ba4ee34bb2": { name: "XAU/USD", push: "2uPQGpm8X4ZkxBHUPs1VvuMnjAMWUeqEPgJEUJ9NuEWW" },
+  "765d2ba906dbc32ca17cc11f5310a89e9ee1f6420508c63861f2f8ba4ee34bb2": { name: "XAU/USD", push: "2uPQGpm8X4ZkxMHxrAW1QuhXcse1AHEgPih6Xp9NuEWW" },
   "0a0408d619e9380abad35060f9192039ed5042fa6f82301d0e48bb52be830996": { name: "JUP/USD", push: "7dbob1psH1iZBS7qPsm3Kwbf5DzSXK8Jyg31CTgTnxH5" },
   "0bbf28e9a841a1cc788f6a361b17ca072d0ea3098a1e5df1c3922d06719579ff": { name: "PYTH/USD", push: "8vjchtMuJNY4oFQdTi8yCe6mhCaNBFaUbktT482TpLPS" },
 };

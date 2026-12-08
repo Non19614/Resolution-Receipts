@@ -147,12 +147,31 @@ Executed with headless Chromium (`playwright-core`) directly against the product
 3. **Solana Explorer returned `HTTP 429`** to automated `fetch` during the link audit.
    - **Action taken:** Confirmed CDN rate-limiting on non-browser probes rather than broken links; all 20 internal Vercel routes and `faucet.solana.com` returned `HTTP 200`.
 4. **Initial Playwright audit script assertion mismatch on `/receipt/8nNKEcRu…`:** Script looked for `"Voided on-chain"` whereas the Archival Folio receipt renders `"VOIDED · MATCH"`, `"All 6 checks pass"`, and `"Terminal outcome: VOID"`. Re-verified directly in Playwright; page itself had zero bugs.
-5. **Devnet Pyth slow feeds (`XAU/USD`, `JUP/USD`, `PYTH/USD`):** `PYTH/USD` was ~35 minutes stale on devnet (`2119s` old), which intentionally exercised our void path on M2. Already disclosed in `LIMITS.md` §6 and warned live in `/create` and `/status`.
+5. **Devnet Pyth slow feeds (`JUP/USD`, `PYTH/USD`; `XAU/USD` now settled end-to-end):** `PYTH/USD` was ~35 minutes stale on devnet (`2119s` old), which intentionally exercised our void path on M2. On `2026-12-08 UTC`, `XAU/USD` (`2uPQGpm8…`) was live and settled end-to-end via the Railway keeper (see §6 below). Remaining slow/wired feeds are disclosed in `LIMITS.md` §6 and warned live in `/create` and `/status`.
 6. **Single-side void limitation (unchanged, third-party `pm_amm`):** On M2 (`6FobgN7B…`), LP matched liquidity returned `9.999999 / 10.000000 mUSDC` (`0.000001` rounding dust). Single-side YES/NO holders on a voided market still cannot unilaterally refund without pairing — disclosed in `LIMITS.md` §6–§7, `README.md`, and `#void-trade-warning` on `/market`.
 
 ---
 
-## 5. Checks That Require You (Cannot Be Automated)
+## 5. XAU/USD (Gold) End-to-End Settlement Run (`2026-12-08 UTC`)
+
+- **Feed account checked:** `2uPQGpm8X4ZkxMHxrAW1QuhXcse1AHEgPih6Xp9NuEWW` (`XAU/USD`, feed ID `765d2ba906dbc32ca17cc11f5310a89e9ee1f6420508c63861f2f8ba4ee34bb2`).
+- **Feed age before creation:** `13s` at pre-check (`2026-12-08T04:32:46Z`, last 6 pushes spaced every `~35s` / `0.6 min` during live gold trading hours), `9s` at market creation (`2026-12-08T04:33:20Z`, spot `$3775.700`).
+- **Market created:** `BnKzrA4cAfFzYb1MfBz8pT3ABY9yoUWZZR5Yod3DHKz8` (`XAU/USD > $3775.70 at 2026-12-08T04:40Z`), `300s` settlement window (~8–9 push intervals at 35 s cadence), `10 mUSDC` initial LP deposit.
+  - Create tx: [`4ngXab7KprY5CMx7nGW2SvAPutUxUMCQ156KByNZjHSTP1czqS3EoQbprAdqpX5SAA8fjquQnFR7QanvEa1o53GK`](https://explorer.solana.com/tx/4ngXab7KprY5CMx7nGW2SvAPutUxUMCQ156KByNZjHSTP1czqS3EoQbprAdqpX5SAA8fjquQnFR7QanvEa1o53GK?cluster=devnet) (`2026-12-08T04:33:20Z`)
+  - Deposit tx: [`2mBDvKdHzn5r7j9AkQieEP9UCV2bEMMi2n3yHDjAM32PfHXM2mPPfu4jaA8eFnP3Z25ViAq32HyjsY7yNzTAj7gt`](https://explorer.solana.com/tx/2mBDvKdHzn5r7j9AkQieEP9UCV2bEMMi2n3yHDjAM32PfHXM2mPPfu4jaA8eFnP3Z25ViAq32HyjsY7yNzTAj7gt?cluster=devnet)
+- **Railway keeper status:** Online and watching (wallet `HN94h9hWtQWDJNEo97iwpfaq2JxyFw3ZXc4YtUdpUTc6`, balance `0.499845 SOL`).
+- **Autonomous keeper settlement:**
+  - Submit evidence tx: [`5T9weS1WTEx7LWbouPoTRyzZw4MVFcMk4V13DfTbPjX6XkDx8z51kgd67EL5eMDAQ2nxosbqEQSL1GLEs4ceikWJ`](https://explorer.solana.com/tx/5T9weS1WTEx7LWbouPoTRyzZw4MVFcMk4V13DfTbPjX6XkDx8z51kgd67EL5eMDAQ2nxosbqEQSL1GLEs4ceikWJ?cluster=devnet) (`2026-12-08T04:40:22Z`, Pyth price `$3778.625` published `2026-12-08T04:40:17Z`, `+17s` into window, `YES`)
+  - Finalize tx: [`3WgwqbsuoLxRZzF1fcPYcXq1bTX1ZLk8S7kigzcudo2An5rkoDjqtqQxkWXnj8C45yHDGcoNaxDdxVr9RixeGNWs`](https://explorer.solana.com/tx/3WgwqbsuoLxRZzF1fcPYcXq1bTX1ZLk8S7kigzcudo2An5rkoDjqtqQxkWXnj8C45yHDGcoNaxDdxVr9RixeGNWs?cluster=devnet) (`2026-12-08T04:46:10Z`, slot `530706948`)
+- **Keyless recomputation:**
+  - `RT_WALLET=/nonexistent npm run verify -- BnKzrA4cAfFzYb1MfBz8pT3ABY9yoUWZZR5Yod3DHKz8` → `VERIFIED` (all 5 checks PASS)
+  - `RT_WALLET=/nonexistent npm run market -- resolve BnKzrA4cAfFzYb1MfBz8pT3ABY9yoUWZZR5Yod3DHKz8` → `outcome record YES, pm-AMM YES, recomputed from committed rule YES` → `MATCH`
+  - `RT_WALLET=/nonexistent npm run quote -- BnKzrA4cAfFzYb1MfBz8pT3ABY9yoUWZZR5Yod3DHKz8` → `settled YES: YES pays 1 mUSDC, NO pays 0 mUSDC (trading closed)`
+- **Bug caught & fixed during live verification:** Checking `GET /api/receipt/BnKzrA4c…` live surfaced a typo in the hardcoded `XAU/USD` push address inside `api/receipt.ts` (`sources-hash` failed while CLI `verify` passed); fixed to match `src/constants.ts` (`2uPQGpm8X4ZkxMHxrAW1QuhXcse1AHEgPih6Xp9NuEWW`) and covered with a parity test across all 6 configured `PYTH_FEEDS`.
+
+---
+
+## 6. Checks That Require You (Cannot Be Automated)
 
 The following items were **not** run because they require a real human/device outside headless tooling:
 

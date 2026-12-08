@@ -5,7 +5,7 @@ import { Keypair, PublicKey } from "@solana/web3.js";
 import { createReceiptHandler, type DecodedChainAccounts, type ReceiptApiResponse } from "../api/receipt";
 import previewHandler from "../api/preview";
 import keepersConfig from "../config/keepers.json";
-import { SOL_USD_FEED_ID } from "../src/constants";
+import { PYTH_FEEDS, SOL_USD_FEED_ID } from "../src/constants";
 import { authorityPda } from "../src/pdas";
 import { programInstructions, type RtMarket } from "../src/read";
 import { buildReceipt } from "../src/receipt";
@@ -247,5 +247,76 @@ test("api/preview emits complete Open Graph, Twitter Card, and Discord theme-col
     'name="theme-color" content="#0f5c52"',
   ]) {
     assert.ok(html.includes(tag), `missing meta tag: ${tag}`);
+  }
+});
+
+test("GET /api/receipt/<market> matches sources-hash for every configured PYTH_FEEDS entry (including XAU/USD)", async () => {
+  for (const feed of PYTH_FEEDS) {
+    const rule: PriceRuleParams = {
+      feedId: feed.id,
+      feedName: feed.name,
+      strike: 377570n,
+      strikeExpo: feed.strikeExpo,
+      endTs: T0 + 600,
+      windowSecs: 300,
+      maxConfBps: 100,
+    };
+    const rh = rulesHash(rule, 2);
+    const sh = sourcesHash(rule, 2);
+    const pmMarket = Keypair.generate().publicKey;
+    const creator = Keypair.generate().publicKey;
+    const keeper = new PublicKey("HN94h9hWtQWDJNEo97iwpfaq2JxyFw3ZXc4YtUdpUTc6");
+
+    const recordBuf = Buffer.alloc(296);
+    creator.toBuffer().copy(recordBuf, 8);
+    pmMarket.toBuffer().copy(recordBuf, 40);
+    recordBuf.writeBigUInt64LE(99n, 72);
+    Buffer.from(rh).copy(recordBuf, 80);
+    Buffer.from(sh).copy(recordBuf, 112);
+    Buffer.from(rule.feedId, "hex").copy(recordBuf, 144);
+    recordBuf.writeBigInt64LE(rule.strike, 176);
+    recordBuf.writeInt32LE(rule.strikeExpo, 184);
+    recordBuf.writeBigInt64LE(BigInt(rule.endTs), 188);
+    recordBuf.writeUInt32LE(rule.windowSecs, 196);
+    recordBuf.writeUInt16LE(rule.maxConfBps, 200);
+    recordBuf.writeBigInt64LE(BigInt(T0), 202);
+    recordBuf.writeBigUInt64LE(530_000_000n, 210);
+    recordBuf.writeUInt8(1, 218);
+    recordBuf.writeBigInt64LE(377862500000n, 219);
+    recordBuf.writeBigUInt64LE(1000n, 227);
+    recordBuf.writeInt32LE(-8, 235);
+    recordBuf.writeBigInt64LE(BigInt(rule.endTs + 17), 239);
+    recordBuf.writeBigUInt64LE(530_001_000n, 247);
+    recordBuf.writeBigUInt64LE(530_001_500n, 255);
+    keeper.toBuffer().copy(recordBuf, 263);
+    recordBuf.writeUInt8(255, 295);
+
+    const evidenceBuf = Buffer.alloc(114);
+    pmMarket.toBuffer().copy(evidenceBuf, 8);
+    evidenceBuf.writeBigInt64LE(BigInt(rule.endTs + 17), 40);
+    evidenceBuf.writeBigInt64LE(377862500000n, 48);
+    evidenceBuf.writeBigUInt64LE(1000n, 56);
+    evidenceBuf.writeInt32LE(-8, 64);
+    evidenceBuf.writeBigUInt64LE(530_001_000n, 68);
+    evidenceBuf.writeUInt8(1, 76);
+    keeper.toBuffer().copy(evidenceBuf, 77);
+    evidenceBuf.writeUInt32LE(1, 109);
+    evidenceBuf.writeUInt8(255, 113);
+
+    const pmBuf = Buffer.alloc(429);
+    authorityPda().toBuffer().copy(pmBuf, 8);
+    pmBuf.writeBigInt64LE(BigInt(rule.endTs), 184);
+    pmBuf.writeUInt8(1, 312);
+    pmBuf.writeUInt8(1, 313);
+
+    const addr = pmMarket.toBase58();
+    const handler = createReceiptHandler({
+      fetchAccounts: async () => ({ market: addr, recordBuf, evidenceBuf, pmBuf, upgradeAuthority: null }),
+      nowSecs: () => rule.endTs + 500,
+    });
+    const res = mockRes();
+    await handler({ method: "GET", query: { market: addr }, url: `/api/receipt/${addr}` }, res);
+    const json = res.body as ReceiptApiResponse;
+    assert.equal(json.verified, true, `${feed.name} failed checks: ${json.failing.join(", ")}`);
   }
 });
