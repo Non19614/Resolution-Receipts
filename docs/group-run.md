@@ -7,6 +7,7 @@
 ## Open target market & team-wallet exclusion list
 
 - **Target open market:** [`At9vQNAeLftU52xckPA5CcChaEZx45cQu8dBnPAgjkSo`](https://resolution-trust.vercel.app/market/At9vQNAeLftU52xckPA5CcChaEZx45cQu8dBnPAgjkSo) (`SOL/USD > $55.10 at 2026-12-16 00:00 UTC`; checked on devnet `2026-12-08 UTC`: `outcome = 0`, `resolved = false`, `9` total txs — `6` earlier team txs + `3` verified external wallet trades below across both YES and NO).
+- **Source channel:** External Telegram group (group admin permitted posting the project invite from [docs/group-run-invite.md](group-run-invite.md) on `2026-12-08 UTC`; 3 non-team group members traded on devnet, 2 shared verbatim written feedback).
 - **One-page invite:** [docs/group-run-invite.md](group-run-invite.md)
 - **Known team wallets (excluded — never count as external):**
   - `GM432sJmbdsrr4nDFKtPVQeoE7Xss6vXLKmS4hz2iYGM` — builder wallet (5 creator/seed/demo txs on `At9vQNAe…`, **team**)
@@ -75,7 +76,7 @@ Record exact answers from participants (no edits, no cherry-picking):
 
 | Run # | Date (UTC) | Chat channel & group size | Market address | Traders participated | Preview unfurled? | Settled via | Outcome & receipt verified? | Biggest blocker observed |
 |---|---|---|---|---|---|---|---|---|
-| — | _none yet_ | — | — | — | — | — | — | — |
+| 1 | `2026-12-08` | Telegram group (admin permitted posting invite; group size not recorded) | `At9vQNAeLftU52xckPA5CcChaEZx45cQu8dBnPAgjkSo` | 3 external wallets (`DKVE1481…` YES, `6LeK4j8M…` NO, `DCMcLBiy…` NO; `12.00 mUSDC` total) | _not recorded_ | _open until `2026-12-16 00:00 UTC`_ | _open (pre-event receipt live)_ | None reported by testers; full Q1–Q4 debrief pending settlement |
 
 ---
 

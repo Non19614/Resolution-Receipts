@@ -33,8 +33,8 @@ Give the trader the hosted URL (once deployed on Vercel) and **do not explain th
 
 | # | Date (UTC) | Participant / wallet | Environment (browser / wallet) | Tasks completed | Key verbatim quote | Friction / bugs observed | Action taken |
 |---|---|---|---|---|---|---|---|
-| 1 | `2026-12-08` | External tester #1 (`DKVE1481…`) | Async devnet invite (external wallet; funded via devnet SOL + 1-click test `mUSDC`) | Opened `/market/At9vQNAe…`, claimed test `mUSDC` (`1000`), bought **YES** (`3.00 mUSDC → 5.235322 YES`, tx [`1Tw3foA3…`](https://explorer.solana.com/tx/1Tw3foA3MWxUuqsnBKYgB9PsTnP7m8L8rA5FrvzC8w8JTfAHfaaxQ89Gh3ADHfRXzkhAYvbjDoiEVDVgpqmERoq?cluster=devnet)) | *"THE UI looks very cool and easy to navigate the fact i can even already see how to get test usdc and sol and i can't wait to use this on mainnet hopefully"* | None reported; did not run Q1–Q5 think-aloud interview on `/create` or `/check` | Logged verbatim & verified tx `Finalized` on devnet (`docs/group-run.md`) |
-| 2 | `2026-12-08` | External tester #3 (`DCMcLBiy…`) | Async devnet invite (external wallet; funded via devnet SOL + 1-click test `mUSDC`) | Opened `/market/At9vQNAe…`, claimed test `mUSDC` (`1000`), bought **NO** (`5.00 mUSDC → 10.220157 NO`, tx [`25sGoqUs…`](https://explorer.solana.com/tx/25sGoqUsCc2W9M59kGZdTsJz9KqCqqwm4HoUqa3ruWs4Vge4SMD41u8ZTJBGCxa5kqSLYAbacuJavGLK5HJmSQLr?cluster=devnet)) | *"everything looks good and waiting to see the result and will share to few of my groups to help validate more later"* | None reported; did not run Q1–Q5 think-aloud interview on `/create` or `/check` | Logged verbatim & verified tx `Finalized` on devnet (`docs/group-run.md`) |
+| 1 | `2026-12-08` | External tester #1 (`DKVE1481…`, Telegram group) | Telegram group invite (external devnet wallet; devnet SOL + 1-click test `mUSDC`) | Opened `/market/At9vQNAe…`, claimed test `mUSDC` (`1000`), bought **YES** (`3.00 mUSDC → 5.235322 YES`, tx [`1Tw3foA3…`](https://explorer.solana.com/tx/1Tw3foA3MWxUuqsnBKYgB9PsTnP7m8L8rA5FrvzC8w8JTfAHfaaxQ89Gh3ADHfRXzkhAYvbjDoiEVDVgpqmERoq?cluster=devnet)) | *"THE UI looks very cool and easy to navigate the fact i can even already see how to get test usdc and sol and i can't wait to use this on mainnet hopefully"* | None reported; did not run Q1–Q5 think-aloud interview on `/create` or `/check` | Logged verbatim & verified tx `Finalized` on devnet (`docs/group-run.md`) |
+| 2 | `2026-12-08` | External tester #3 (`DCMcLBiy…`, Telegram group) | Telegram group invite (external devnet wallet; devnet SOL + 1-click test `mUSDC`) | Opened `/market/At9vQNAe…`, claimed test `mUSDC` (`1000`), bought **NO** (`5.00 mUSDC → 10.220157 NO`, tx [`25sGoqUs…`](https://explorer.solana.com/tx/25sGoqUsCc2W9M59kGZdTsJz9KqCqqwm4HoUqa3ruWs4Vge4SMD41u8ZTJBGCxa5kqSLYAbacuJavGLK5HJmSQLr?cluster=devnet)) | *"everything looks good and waiting to see the result and will share to few of my groups to help validate more later"* | None reported; did not run Q1–Q5 think-aloud interview on `/create` or `/check` | Logged verbatim & verified tx `Finalized` on devnet (`docs/group-run.md`) |
 
 *(Note: External tester #2, wallet `6LeK4j8M…`, also completed a verified Buy NO trade [`3Gi9S26C…`](https://explorer.solana.com/tx/3Gi9S26CswHCRfEkLx1Pbsz8A1nJe9bMNi8EarDKrqP65FT8RHWiFD6wwFoWkUhtkBPZbd4JgfpDJ8ZFmdMJmG5?cluster=devnet) on `2026-12-08T04:07:47Z` but provided no written feedback; logged in [docs/group-run.md](group-run.md).)*
 
@@ -43,6 +43,7 @@ Give the trader the hosted URL (once deployed on Vercel) and **do not explain th
 ## Detailed session notes
 
 ### Async External Test #1 — `2026-12-08T03:56:03Z`
+- **Channel:** External Telegram group (admin permitted posting the project devnet invite)
 - **Wallet:** `DKVE1481XxA9EariYj28FdyKCkTzEhHTu4DMY15DMX6d` (external, non-team)
 - **Market:** `At9vQNAeLftU52xckPA5CcChaEZx45cQu8dBnPAgjkSo` (`SOL/USD > $55.10 at 2026-12-16 00:00 UTC`)
 - **Verified devnet tx:** [`1Tw3foA3MWxUuqsnBKYgB9PsTnP7m8L8rA5FrvzC8w8JTfAHfaaxQ89Gh3ADHfRXzkhAYvbjDoiEVDVgpqmERoq`](https://explorer.solana.com/tx/1Tw3foA3MWxUuqsnBKYgB9PsTnP7m8L8rA5FrvzC8w8JTfAHfaaxQ89Gh3ADHfRXzkhAYvbjDoiEVDVgpqmERoq?cluster=devnet) (`Finalized`, slot `530694416`, Buy YES: `3.00 mUSDC → 5.235322 YES`)
@@ -50,6 +51,7 @@ Give the trader the hosted URL (once deployed on Vercel) and **do not explain th
 - **Protocol coverage note:** Async trade test from `docs/group-run-invite.md`; full Q1–Q5 think-aloud interview (`/receipt`, `/create`, `/check`) not conducted.
 
 ### Async External Test #2 — `2026-12-08T04:25:17Z`
+- **Channel:** External Telegram group (admin permitted posting the project devnet invite)
 - **Wallet:** `DCMcLBiyQLD44kWCTTwiaTbVQrRTkY1sJdUCGJB2xVTW` (external, non-team)
 - **Market:** `At9vQNAeLftU52xckPA5CcChaEZx45cQu8dBnPAgjkSo` (`SOL/USD > $55.10 at 2026-12-16 00:00 UTC`)
 - **Verified devnet tx:** [`25sGoqUsCc2W9M59kGZdTsJz9KqCqqwm4HoUqa3ruWs4Vge4SMD41u8ZTJBGCxa5kqSLYAbacuJavGLK5HJmSQLr`](https://explorer.solana.com/tx/25sGoqUsCc2W9M59kGZdTsJz9KqCqqwm4HoUqa3ruWs4Vge4SMD41u8ZTJBGCxa5kqSLYAbacuJavGLK5HJmSQLr?cluster=devnet) (`Finalized`, slot `530701719`, Buy NO: `5.00 mUSDC → 10.220157 NO`)
