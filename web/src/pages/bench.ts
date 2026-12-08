@@ -86,7 +86,11 @@ export async function renderBench(root: HTMLElement) {
       "div",
       { class: "callout bad rise" },
       h("strong", {}, `${count("MISSED")} attacks get through, and ${count("NEEDS_WATCHER")} depend on an honest watcher. `),
-      "They are listed first in the table below. The program only compares updates it is actually shown: if no honest watcher submits the earliest update, an attacker can settle from a later one and post-settlement checks cannot detect it. Markets with no submitted update stay stuck until voided; pre-M2 legacy markets let the settler choose among in-window prices.",
+      "They are listed first in the table below. The program only compares updates it is actually shown: if no honest watcher submits the earliest update, an attacker can settle from a later one and post-settlement checks cannot detect it (N01). Operationally, the honest watcher is our live Railway keeper (wallet ",
+      h("code", {}, "HN94h9hW…"),
+      ", settling SOL/USD, BTC/USD, ETH/USD, and XAU/USD on devnet — see ",
+      h("a", { href: "/status", "data-link": true }, "Keeper status"),
+      "); it carries no uptime SLA, and N01 remains a structural property of on-chain earliest-wins. Markets with no submitted update stay stuck until voided; pre-M2 legacy markets let the settler choose among in-window prices.",
     ),
     h(
       "div",

@@ -51,7 +51,7 @@
 **Visual:** Open `/bench` (and show `npm run bench` output). Highlight `68 of 103 refused`, `10 flagged`, `18 handled`, and scroll slowly over the top section listing the **4 misses (`G05`, `N01`, `N04`, `N06`)** and **3 watcher-dependent cases (`N02`, `N03`, `N05`)** first.
 
 **Narration:**
-> Instead of claiming perfection, we wrote an offline local LiteSVM attack bench: 103 scripted variants across 13 attack classes against the compiled binaries. 68 are refused on-chain, 10 are flagged by recomputation, and 18 are controls — and we put the bad news first: 4 attacks are missed and 3 depend on an honest watcher. In particular, attack `N01`: if no honest watcher submits the earliest in-window Pyth update, an attacker can settle from a later in-window update and the receipt cannot tell.
+> Instead of claiming perfection, we wrote an offline local LiteSVM attack bench: 103 scripted variants across 13 attack classes against the compiled binaries. 68 are refused on-chain, 10 are flagged by recomputation, and 18 are controls — and we put the bad news first: 4 attacks are missed and 3 depend on an honest watcher. In particular, attack `N01`: if no honest watcher submits the earliest in-window Pyth update, an attacker can settle from a later in-window update and the receipt cannot tell. The keeper that satisfies this assumption is live on Railway; here is its wallet (`HN94h9hW…`) and a settlement tx — it carries no uptime SLA, and `N01` remains a structural property of on-chain earliest-wins.
 
 ---
 

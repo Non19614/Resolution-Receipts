@@ -136,7 +136,11 @@ export async function renderHome(root: HTMLElement) {
       h("strong", {}, "Known limitations: "),
       "Solana devnet only with mock USDC (",
       h("code", {}, "mUSDC"),
-      "); neither Resolution Trust nor pm-AMM is audited. Earliest-wins settlement assumes at least one honest watcher submits the first in-window update (our Railway keeper runs continuously with no SLA). On a voided market, only LP matched YES+NO pairs return via pm-AMM; single-side trader shares may be unrecoverable.",
+      "); neither Resolution Trust nor pm-AMM is audited. Earliest-wins settlement assumes at least one honest watcher submits the first in-window update; operationally, our live Railway keeper (",
+      h("code", {}, "HN94h9hW…"),
+      ", settling SOL/USD, BTC/USD, ETH/USD, and XAU/USD — ",
+      h("a", { href: "/status", "data-link": true }, "Keeper status"),
+      ") fills that role with no uptime SLA, and N01 remains a structural property of on-chain earliest-wins. On a voided market, only LP matched YES+NO pairs return via pm-AMM; single-side trader shares may be unrecoverable.",
     ),
 
     h(
