@@ -204,7 +204,7 @@ export async function renderCreate(root: HTMLElement) {
           "div",
           { class: "card rise" },
           h("h3", {}, "Funding on Solana devnet"),
-          h("p", { class: "small muted", style: "margin:4px 0 8px" }, "1. Connect Solflare (Solana Devnet) or use a browser-local throwaway wallet."),
+          h("p", { class: "small muted", style: "margin:4px 0 8px" }, "1. Connect Phantom or Solflare (Solana Devnet), or use a browser-local throwaway wallet."),
           h("p", { class: "small muted", style: "margin:0 0 8px" }, "2. Need devnet SOL for rent & fees (~0.04 SOL)? Use the retry airdrop after connecting, or ", h("a", { href: "https://faucet.solana.com/", target: "_blank", rel: "noreferrer" }, "faucet.solana.com ↗"), "."),
           h("p", { class: "small muted", style: "margin:0 0 12px" }, "3. Test USDC (", h("code", {}, "mUSDC"), ") tops up automatically from the pm-AMM faucet when you create or trade."),
           h("div", { class: "row" },
@@ -289,7 +289,7 @@ export async function renderCreate(root: HTMLElement) {
 
   createBtn.addEventListener("click", async () => {
     const w = wallet.current;
-    if (!w) { toast("Connect Solflare or a throwaway wallet first (top right)."); return; }
+    if (!w) { toast("Connect Phantom, Solflare, or a throwaway wallet first (top right)."); return; }
     const { rule: r, error } = rule();
     if (!r) { toast(error!); return; }
     createBtn.disabled = true;

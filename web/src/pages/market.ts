@@ -284,7 +284,7 @@ export async function renderMarket(root: HTMLElement, addr: string) {
 
   async function buy(side: "yes" | "no") {
     const w = wallet.current;
-    if (!w) { toast("Connect Solflare or a throwaway wallet first (top right)."); return; }
+    if (!w) { toast("Connect Phantom, Solflare, or a throwaway wallet first (top right)."); return; }
     const usdc = Number(amount.value);
     if (!(usdc > 0)) { toast("Enter an amount above zero."); return; }
     tradeMsg.replaceChildren(h("span", { class: "muted" }, "Quoting live accrued reserves…"));

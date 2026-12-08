@@ -1,5 +1,6 @@
 /**
- * Wallets. Solflare is reached through the Wallet Standard (Solflare registers itself there), so no vendor SDK is bundled.
+ * Wallets. Phantom and Solflare are reached through the Wallet Standard (both register themselves there),
+ * with an injected `window.phantom?.solana` fallback for Phantom, so no vendor SDK is bundled.
  * A throwaway devnet wallet (a key kept in this browser's localStorage) exists for people without an extension and for testing;
  * it is labelled as such everywhere and holds no real value.
  */
@@ -9,7 +10,7 @@ import { Connection, Keypair, PublicKey, Transaction } from "@solana/web3.js";
 export interface WalletLike {
   publicKey: PublicKey;
   label: string;
-  kind: "solflare" | "throwaway";
+  kind: "solflare" | "phantom" | "throwaway";
   signTransaction<T extends Transaction>(tx: T): Promise<T>;
   signAllTransactions<T extends Transaction>(txs: T[]): Promise<T[]>;
   disconnect?: () => Promise<void>;
@@ -19,25 +20,68 @@ const CHAIN = "solana:devnet";
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type StdWallet = any;
 
-export const findSolflare = (): StdWallet | undefined => getWallets().get().find((w: StdWallet) => /solflare/i.test(w.name) && "standard:connect" in w.features && "solana:signTransaction" in w.features);
+const findStandard = (re: RegExp): StdWallet | undefined =>
+  getWallets().get().find((w: StdWallet) => re.test(w.name) && "standard:connect" in w.features && "solana:signTransaction" in w.features);
 
-export async function connectSolflare(): Promise<WalletLike> {
-  const w = findSolflare();
-  if (!w) throw new Error("Solflare was not found in this browser. Install the Solflare extension (solflare.com), or use a throwaway devnet wallet.");
+export const findSolflare = (): StdWallet | undefined => findStandard(/solflare/i);
+export const findPhantom = (): StdWallet | undefined => findStandard(/phantom/i);
+
+async function connectStandardWallet(
+  kind: "solflare" | "phantom",
+  label: string,
+  w: StdWallet,
+): Promise<WalletLike> {
   const { accounts } = await w.features["standard:connect"].connect();
   const account = accounts[0] ?? w.accounts[0];
-  if (!account) throw new Error("Solflare did not return an account.");
+  if (!account) throw new Error(`${label} did not return an account.`);
   const sign = async <T extends Transaction>(tx: T): Promise<T> => {
     const bytes = tx.serialize({ requireAllSignatures: false, verifySignatures: false });
     const [out] = await w.features["solana:signTransaction"].signTransaction({ account, transaction: new Uint8Array(bytes), chain: CHAIN });
     return Transaction.from(out.signedTransaction) as T;
   };
   return {
-    publicKey: new PublicKey(account.address), label: "Solflare", kind: "solflare",
+    publicKey: new PublicKey(account.address), label, kind,
     signTransaction: sign,
-    signAllTransactions: async (txs) => Promise.all(txs.map(sign)),
+    signAllTransactions: async (txs) => {
+      const signed: typeof txs = [];
+      for (const tx of txs) signed.push(await sign(tx));
+      return signed;
+    },
     disconnect: async () => { try { await w.features["standard:disconnect"]?.disconnect(); } catch { /* ignore */ } },
   };
+}
+
+export async function connectSolflare(): Promise<WalletLike> {
+  const w = findSolflare();
+  if (!w) throw new Error("Solflare was not found in this browser. Install the Solflare extension (solflare.com), or use a throwaway devnet wallet.");
+  return connectStandardWallet("solflare", "Solflare", w);
+}
+
+export async function connectPhantom(): Promise<WalletLike> {
+  const std = findPhantom();
+  if (std) return connectStandardWallet("phantom", "Phantom", std);
+  // Fallback to injected window.phantom.solana if Wallet Standard has not registered yet.
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const injected = (globalThis as any).phantom?.solana;
+  if (injected?.isPhantom && typeof injected.connect === "function" && typeof injected.signTransaction === "function") {
+    const res = await injected.connect();
+    const pk = res?.publicKey ?? injected.publicKey;
+    if (!pk) throw new Error("Phantom did not return an account.");
+    return {
+      publicKey: new PublicKey(pk.toBase58 ? pk.toBase58() : String(pk)),
+      label: "Phantom",
+      kind: "phantom",
+      signTransaction: async (tx) => injected.signTransaction(tx),
+      signAllTransactions: async (txs) => {
+        if (typeof injected.signAllTransactions === "function") return injected.signAllTransactions(txs);
+        const signed: typeof txs = [];
+        for (const tx of txs) signed.push(await injected.signTransaction(tx));
+        return signed;
+      },
+      disconnect: async () => { try { await injected.disconnect?.(); } catch { /* ignore */ } },
+    };
+  }
+  throw new Error("Phantom was not found in this browser. Install the Phantom extension (phantom.com), or use a throwaway devnet wallet.");
 }
 
 const KEY = "rt-throwaway-key";

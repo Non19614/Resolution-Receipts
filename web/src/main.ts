@@ -1,7 +1,7 @@
 import "./polyfills";
 import "./style.css";
 import { clear, h } from "./dom";
-import { connectSolflare, throwawayWallet } from "./wallet";
+import { connectPhantom, connectSolflare, throwawayWallet } from "./wallet";
 import { clearPageWalletListeners, setWallet, wallet } from "./state";
 import { crossIcon, humanError, menuIcon, receiptMarkIcon, themeIcon } from "./ui";
 import { renderHome } from "./pages/home";
@@ -110,6 +110,7 @@ function openMenu() {
     drawerWallet.append(
       h("div", { class: "small muted" }, "Devnet wallet (not needed to audit receipts)"),
       h("div", { class: "row" },
+        h("button", { class: "btn small", type: "button", onclick: async () => { closeMenu(); try { setWallet(await connectPhantom()); } catch (e) { toast(humanError(e), 7000); } } }, "Connect Phantom"),
         h("button", { class: "btn small", type: "button", onclick: async () => { closeMenu(); try { setWallet(await connectSolflare()); } catch (e) { toast(humanError(e), 7000); } } }, "Connect Solflare"),
         h("button", { class: "btn small ghost", type: "button", onclick: () => { setWallet(throwawayWallet()); closeMenu(); } }, "Throwaway wallet"),
       ),
@@ -155,13 +156,24 @@ function renderWallet() {
     walletBox.append(
       h("button", {
         class: "btn small ghost",
+        id: "connect-phantom",
+        type: "button",
+        title: "Connect Phantom extension (Solana Devnet)",
+        onclick: async () => {
+          try { setWallet(await connectPhantom()); }
+          catch (e) { toast(humanError(e), 8000); }
+        },
+      }, "Phantom"),
+      h("button", {
+        class: "btn small ghost",
         id: "connect-solflare",
         type: "button",
+        title: "Connect Solflare extension (Solana Devnet)",
         onclick: async () => {
           try { setWallet(await connectSolflare()); }
           catch (e) { toast(humanError(e), 8000); }
         },
-      }, "Connect Solflare"),
+      }, "Solflare"),
       h("button", {
         class: "btn small secondary wallet-throwaway-desktop",
         id: "connect-throwaway",
