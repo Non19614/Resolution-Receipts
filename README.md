@@ -17,6 +17,7 @@
   <a href="https://resolution-trust.vercel.app/audit">Browser audit ↗</a> ·
   <a href="https://resolution-trust.vercel.app/embed-demo">Embed demo ↗</a> ·
   <a href="https://resolution-trust.vercel.app/status">Keeper status ↗</a> ·
+  <a href="https://t.me/+NEka-HR8kEFhM2M0">Telegram alerts ↗</a> ·
   <a href="docs/reliability.md">Reliability table</a> ·
   <a href="docs/bench.md">Attack bench</a> ·
   <a href="docs/verification-report.md">Verification report</a> ·
@@ -40,7 +41,7 @@ A trading group's admin runs a weekly "SOL above $X by Friday 5pm" pool. At 5:01
 
 ### Try it in 3 lines
 
-1. **No wallet (browser):** open [resolution-trust.vercel.app ↗](https://resolution-trust.vercel.app/) and click **Try without a wallet**, recompute all `36` devnet markets in your browser at [/audit ↗](https://resolution-trust.vercel.app/audit), or inspect the embeddable `<rt-market>` card at [/embed-demo ↗](https://resolution-trust.vercel.app/embed-demo).
+1. **No wallet (browser):** open [resolution-trust.vercel.app ↗](https://resolution-trust.vercel.app/) and click **Try without a wallet**, recompute all `40` devnet markets in your browser at [/audit ↗](https://resolution-trust.vercel.app/audit), or inspect the embeddable `<rt-market>` card at [/embed-demo ↗](https://resolution-trust.vercel.app/embed-demo).
 2. **Keyless CLI:** `npm ci && npm run bench && npm run stats && npm run market -- resolve 8MiFxK8aqBhNKrPdJfLBvz3qgC1EybZ74f2Jry2f3h9z`
 3. **Verify freeze on-chain:** `solana program show GVwDtXTzxxj1A9tLPfmkPmMSkjuthXZ4BBxnaDwxTmZP --url devnet` → `Authority: none`
 
@@ -58,7 +59,7 @@ A trading group's admin runs a weekly "SOL above $X by Friday 5pm" pool. At 5:01
 | **Real problem & external usage** | Removes admin discretion from group price pools. Three wallets from people outside the team traded both YES and NO on `At9vQNAe…`, and two created & funded their own markets (`8MiFxK8a…` settled `NO` by Railway keeper with `8/8` receipt API `verified: true`; `26HWu8aN…` open). | [docs/group-run.md](docs/group-run.md) · [`8MiFxK8a…` ↗](https://resolution-trust.vercel.app/receipt/8MiFxK8aqBhNKrPdJfLBvz3qgC1EybZ74f2Jry2f3h9z) |
 | **Best use of PREDICT pm-AMM** | Full lifecycle via frozen PDA CPI (`initialize_market`, `deposit_liquidity`, `swap` buy & sell with accrued reserves, `resolve_market`, `claim_winnings`, `accrue` + `claim_lp_residuals` + `redeem_pair`) with direct creator override blocked (`Unauthorized 6008`). | [Best use of pm-AMM](#best-use-of-pm-amm) · [docs/verification-report.md](docs/verification-report.md) |
 | **On-chain security & verifiability** | Permanently frozen program (`Authority: none`), `103` LiteSVM attack variants across `13` classes with all `4` misses and `3` watcher cases listed first, and browser-wide `/audit` recomputing every devnet market with zero backend trust. | `npm run bench` · [/audit ↗](https://resolution-trust.vercel.app/audit) · [docs/bench.md](docs/bench.md) |
-| **Live operation & reliability** | Always-on Railway keeper (`HN94h9hW…`) settled `18` markets across `SOL`, `BTC`, `ETH`, and `XAU` at `+60 s` to `+71 s` after window end (median `+61 s`, `0` mismatches, `0` receipt failures across `33` terminal markets); every void classified with tx evidence. | [docs/reliability.md](docs/reliability.md) · `npm run stats` · [/status ↗](https://resolution-trust.vercel.app/status) |
+| **Live operation & reliability** | Always-on Railway keeper (`HN94h9hW…`) settled `22` markets across `SOL`, `BTC`, `ETH`, and `XAU` at `+60 s` to `+71 s` after window end (median `+61 s`, `0` mismatches, `0` receipt failures across `37` terminal markets); every void classified with tx evidence. | [docs/reliability.md](docs/reliability.md) · `npm run stats` · [/status ↗](https://resolution-trust.vercel.app/status) |
 | **Embeddability & integration** | Zero-dependency `<rt-market>` Shadow DOM custom element (`/embed.js`), `/embed-demo` third-party digest example, CORS `GET /api/receipt/<market>` with live ticket sentence, chat link previews, and tested TypeScript helpers. | [/embed-demo ↗](https://resolution-trust.vercel.app/embed-demo) · [docs/integrate.md](docs/integrate.md) |
 | **Honesty & reproducibility** | Fresh-clone keyless verification passes with `RT_WALLET=/nonexistent` (`91` TS + `13` Rust tests), negative validation of the old composite wording score (`AUC 0.54`) reported upfront, and limits tracked in `LIMITS.md` and `JUDGES.md`. | `npm test` · [LIMITS.md](LIMITS.md) · [JUDGES.md](JUDGES.md) |
 
@@ -115,13 +116,13 @@ A trading group's admin runs a weekly "SOL above $X by Friday 5pm" pool. At 5:01
 
 ---
 
-## On-chain settlement reliability (`36` devnet markets)
+## On-chain settlement reliability (`40` devnet markets)
 
-**Live devnet counters (`npm run stats`, snapshot on 8 Dec 2026):** `36` markets created (`29` earliest-wins, `7` legacy), `27` settled (`18` by the Railway keeper `HN94h9hW…`, `1` by the earlier local dev keeper `BhEhgQG5…`, `8` by builder wallet `GM432sJm…`), `6` voided, `3` open, `0` awaiting void, **`0` mismatches**, **`0` receipt failures** across all `33` terminal markets, and **`program upgrade authority frozen`**.
+**Live devnet counters (`npm run stats`, snapshot on 8 Dec 2026):** `40` markets created (`33` earliest-wins, `7` legacy), `31` settled (`22` by the Railway keeper `HN94h9hW…`, `1` by the earlier local dev keeper `BhEhgQG5…`, `8` by builder wallet `GM432sJm…`), `6` voided, `3` open, `0` awaiting void, **`0` mismatches**, **`0` receipt failures** across all `37` terminal markets, and **`program upgrade authority frozen`**.
 
-- **Railway keeper (`HN94h9hW…`) settlement latency (`18` settled markets):** min `+60 s`, median `+61 s`, max `+71 s` after window end — i.e., **`0 s` to `+11 s` after the mandatory `+60 s` on-chain `FINALIZE_DELAY_SECS`**.
-- **All `6` voids accounted for:** **1 deliberate test** (`6FobgN7B…`, 15 s `PYTH/USD` auto-void test), **4 pre-Railway / local-dev failures** from 5 Dec (`9Nnv4H2o…`, `2SLQSugh…`, `8nNKEcRu…`, `Eo4RzHWs…`), and **1 post-Railway feed-cadence miss** on a `60 s` `ETH/USD` window (`CykrWMke…`; next `180 s` ETH market `HMHrgU2j…` settled `YES` at `+62 s`). Every market with `>= 180 s` window while the Railway keeper was online settled `YES`/`NO` on time (`18` Railway settlements across `SOL/USD`, `BTC/USD`, `ETH/USD`, `XAU/USD`).
-- **Full evidence & timestamps:** [docs/reliability.md](docs/reliability.md) · live browser recomputation across all `36` markets at [/audit ↗](https://resolution-trust.vercel.app/audit).
+- **Railway keeper (`HN94h9hW…`) settlement latency (`22` settled markets):** min `+60 s`, median `+61 s`, max `+71 s` after window end — i.e., **`0 s` to `+11 s` after the mandatory `+60 s` on-chain `FINALIZE_DELAY_SECS`**.
+- **All `6` voids accounted for:** **1 deliberate test** (`6FobgN7B…`, 15 s `PYTH/USD` auto-void test), **4 pre-Railway / local-dev failures** from 5 Dec (`9Nnv4H2o…`, `2SLQSugh…`, `8nNKEcRu…`, `Eo4RzHWs…`), and **1 post-Railway feed-cadence miss** on a `60 s` `ETH/USD` window (`CykrWMke…`; next `180 s` ETH market `HMHrgU2j…` settled `YES` at `+62 s`). Every market with `>= 180 s` window while the Railway keeper was online settled `YES`/`NO` on time (`22` Railway settlements across `SOL/USD`, `BTC/USD`, `ETH/USD`, `XAU/USD`).
+- **Full evidence & timestamps:** [docs/reliability.md](docs/reliability.md) · live browser recomputation across all `40` markets at [/audit ↗](https://resolution-trust.vercel.app/audit).
 
 <details>
 <summary><strong>Classification of all 6 voided markets (deliberate test vs. failure)</strong></summary>
@@ -138,7 +139,7 @@ A trading group's admin runs a weekly "SOL above $X by Friday 5pm" pool. At 5:01
 </details>
 
 <details>
-<summary><strong>Every market on Solana devnet (36 markets — status, settler wallet, window-end latency)</strong></summary>
+<summary><strong>Every market on Solana devnet (40 markets — status, settler wallet, window-end latency)</strong></summary>
 
 | # | Committed (UTC) | Market | Feed & strike | Flow | Window | Status | Settler wallet | Window end → settle/void |
 |---:|---|---|---|---|---:|---|---|---:|
@@ -178,6 +179,10 @@ A trading group's admin runs a weekly "SOL above $X by Friday 5pm" pool. At 5:01
 | 34 | `2026-12-08T11:36Z` | [`EPxaVS5A…`](https://resolution-trust.vercel.app/receipt/EPxaVS5AViYE2Zwa64qPQ4u7UZwHCZm9VeMGDwhUEjDx) | `SOL/USD` > $60.40 | earliest-wins | 60s | **YES** | `HN94h9hW…` (Railway keeper) | `+62s` |
 | 35 | `2026-12-08T11:36Z` | [`FyRsb1gC…`](https://resolution-trust.vercel.app/receipt/FyRsb1gCCBLkQEWw27zmCz5ANiC37kvVADNxuVpxFdtC) | `SOL/USD` > $60.46 | earliest-wins | 120s | **NO** | `HN94h9hW…` (Railway keeper) | `+61s` |
 | 36 | `2026-12-08T11:51Z` | [`E98fjKMw…`](https://resolution-trust.vercel.app/receipt/E98fjKMwqRpM63bFnZSgLBnQjpJkKWZjbgePUA5Z983R) | `SOL/USD` > $60.17 | earliest-wins | 60s | **YES** | `HN94h9hW…` (Railway keeper) | `+60s` |
+| 37 | `2026-12-08T12:16Z` | [`AzxmXCD2…`](https://resolution-trust.vercel.app/receipt/AzxmXCD2tgZRgD8keaccKx5ZeJ5kE7RQewKL2Y16GYxS) | `SOL/USD` > $61.49 | earliest-wins | 300s | **NO** | `HN94h9hW…` (Railway keeper) | `+62s` |
+| 38 | `2026-12-08T12:39Z` | [`AEFfWE4m…`](https://resolution-trust.vercel.app/receipt/AEFfWE4mQXJtXsWDWAeihTgf62PrzjzHDktnxQSGkqwU) | `XAU/USD` > $3694.45 | earliest-wins | 3600s | **YES** | `HN94h9hW…` (Railway keeper) | `+61s` |
+| 39 | `2026-12-08T12:40Z` | [`5uLAq7qs…`](https://resolution-trust.vercel.app/receipt/5uLAq7qsv7j78kgswzruTWEbtB4bAPfDu6zVLj8HZk76) | `XAU/USD` > $3694.45 | earliest-wins | 3600s | **YES** | `HN94h9hW…` (Railway keeper) | `+61s` |
+| 40 | `2026-12-08T12:55Z` | [`HMPtBYnm…`](https://resolution-trust.vercel.app/receipt/HMPtBYnmAZgUCnPJ1k15UQXuZtrV3mHFkszrVUZ3Tc64) | `BTC/USD` > $48147.40 | earliest-wins | 300s | **NO** | `HN94h9hW…` (Railway keeper) | `+62s` |
 
 </details>
 
@@ -187,12 +192,12 @@ A trading group's admin runs a weekly "SOL above $X by Friday 5pm" pool. At 5:01
 
 Built for **any group, community, or app** to run self-settling price markets without trusting an admin to pick the settlement price. Pick an asset, strike, and UTC time. Resolution Receipts commits the rules text and Pyth price-source specification as SHA-256 hashes on Solana before the event and locks `pm_amm` resolution authority to our permanently frozen program PDA (`Authority: none`). **No creator, admin, or anyone else can set the price or resolve by hand** — any direct admin `resolve_market` call is refused on-chain (`Unauthorized 6008`), and no rule-editing instruction exists (`InstructionFallbackNotFound 101`).
 
-Settlement uses the earliest valid in-window Pyth update anyone submits, finalized after a 60 s correction delay. **Anyone can recompute the receipt** from the committed rule and on-chain price — in the browser (single market `/receipt/<addr>` or all 36 markets at [/audit ↗](https://resolution-trust.vercel.app/audit)), via `GET /api/receipt/<market>`, or with one keyless CLI command — without trusting the creator or our servers.
+Settlement uses the earliest valid in-window Pyth update anyone submits, finalized after a 60 s correction delay. **Anyone can recompute the receipt** from the committed rule and on-chain price — in the browser (single market `/receipt/<addr>` or all 40 markets at [/audit ↗](https://resolution-trust.vercel.app/audit)), via `GET /api/receipt/<market>`, or with one keyless CLI command — without trusting the creator or our servers.
 
 **Embedding paths (tested today):** Designed to be embedded; **there is no mini-app or in-chat trading execution, and no external integrators or production apps exist yet**. Tested paths in this repo:
 - **Zero-dependency custom element (`<rt-market>`):** drop `<script src="https://resolution-trust.vercel.app/embed.js" defer></script>` and `<rt-market market="..."></rt-market>` into any HTML page to render the plain-language ticket sentence and strictly gated verified badge from `/api/receipt/<market>`. Live demo at [/embed-demo ↗](https://resolution-trust.vercel.app/embed-demo) + unit tests in `test/embed.test.ts`.
 - **Chat link previews:** `/market/<addr>` and `/receipt/<addr>` unfurl in Telegram, Discord, and X via `api/preview.ts` (live-verified on Vercel).
-- **Read-only Telegram settlement announcer (`src/telegram.ts`):** optional feature-flagged (`RT_TELEGRAM_ENABLED`) fire-and-forget alert inside the Railway keeper (`try/catch`, `4 s` timeout, zero custody, never blocks settlement) that posts only public facts (market, outcome, `8/8` check status, receipt link) — live-verified on [`E98fjKMw…`](https://resolution-trust.vercel.app/receipt/E98fjKMwqRpM63bFnZSgLBnQjpJkKWZjbgePUA5Z983R) (`YES`, `8/8 VERIFIED`, bot screenshot [docs/evidence/telegram-announcement.jpg](docs/evidence/telegram-announcement.jpg); tested in a private bot chat — no public Telegram broadcast channel yet).
+- **Read-only Telegram settlement announcer (`src/telegram.ts`):** optional feature-flagged (`RT_TELEGRAM_ENABLED`) fire-and-forget alert inside the Railway keeper (`try/catch`, `4 s` timeout, zero custody, never blocks settlement) that posts only public facts (market, outcome, `8/8` check status, receipt link) directly into our **[Resolution R Telegram group ↗](https://t.me/+NEka-HR8kEFhM2M0)** — live-verified on `XAU/USD` markets [`AEFfWE4m…`](https://resolution-trust.vercel.app/receipt/AEFfWE4mQXJtXsWDWAeihTgf62PrzjzHDktnxQSGkqwU) (`YES`, `8/8 VERIFIED`) and [`5uLAq7qs…`](https://resolution-trust.vercel.app/receipt/5uLAq7qsv7j78kgswzruTWEbtB4bAPfDu6zVLj8HZk76) (`YES`, `8/8 VERIFIED`), and earlier on `SOL/USD` [`E98fjKMw…`](https://resolution-trust.vercel.app/receipt/E98fjKMwqRpM63bFnZSgLBnQjpJkKWZjbgePUA5Z983R) (screenshot [docs/evidence/telegram-announcement.jpg](docs/evidence/telegram-announcement.jpg)).
 - **Receipt JSON API:** `GET /api/receipt/<market>` returns the recomputed checks and live `ticket` sentence as CORS-enabled JSON (live-verified `HTTP 200` on Vercel + `test/api-receipt.test.ts`).
 - **TypeScript helpers:** `createMarket`, `readMarket`, and `buildReceipt` documented with tested code in [docs/integrate.md](docs/integrate.md).
 
@@ -227,7 +232,7 @@ If no valid Pyth update is recorded before `end_ts + window_secs`, then after a 
 
 ## Try it in 60 seconds
 
-1. **No wallet, no devnet SOL:** open <https://resolution-trust.vercel.app/> and press **Try without a wallet** to inspect the externally created receipt ([`8MiFxK8a…` ↗](https://resolution-trust.vercel.app/receipt/8MiFxK8aqBhNKrPdJfLBvz3qgC1EybZ74f2Jry2f3h9z)), the real Solflare receipt ([`D1s6Mbed…` ↗](https://resolution-trust.vercel.app/receipt/D1s6MbedDNVAd2HspXW63zE4hjgzsbtQL5gC3xBoGQcr)), the voided + LP-returned receipt ([`8nNKEcRu…` ↗](https://resolution-trust.vercel.app/receipt/8nNKEcRuqCqw43V1Fry1Uax5746KjaNpwbdEbesKmydQ)), the browser-wide [all-36 audit ↗](https://resolution-trust.vercel.app/audit), the [embed demo ↗](https://resolution-trust.vercel.app/embed-demo), [keeper status ↗](https://resolution-trust.vercel.app/status), or the [103-variant bench ↗](https://resolution-trust.vercel.app/bench).
+1. **No wallet, no devnet SOL:** open <https://resolution-trust.vercel.app/> and press **Try without a wallet** to inspect the externally created receipt ([`8MiFxK8a…` ↗](https://resolution-trust.vercel.app/receipt/8MiFxK8aqBhNKrPdJfLBvz3qgC1EybZ74f2Jry2f3h9z)), the real Solflare receipt ([`D1s6Mbed…` ↗](https://resolution-trust.vercel.app/receipt/D1s6MbedDNVAd2HspXW63zE4hjgzsbtQL5gC3xBoGQcr)), the voided + LP-returned receipt ([`8nNKEcRu…` ↗](https://resolution-trust.vercel.app/receipt/8nNKEcRuqCqw43V1Fry1Uax5746KjaNpwbdEbesKmydQ)), the browser-wide [all-40 audit ↗](https://resolution-trust.vercel.app/audit), the [embed demo ↗](https://resolution-trust.vercel.app/embed-demo), [keeper status ↗](https://resolution-trust.vercel.app/status), or the [103-variant bench ↗](https://resolution-trust.vercel.app/bench).
 2. **With a devnet wallet:** connect Solflare (set to Devnet) or the throwaway browser wallet, grab **`0.08 SOL + 25 mUSDC`** in one click from our rate-limited devnet faucet (`POST /api/faucet`, live-verified fresh-wallet claim [tx `EswkjKxe…`](https://explorer.solana.com/tx/EswkjKxeQYtnrwVpbgqpKrPMVEaHjr3u92JkRYF6H6KYFezA7F6tbw5vSB9Nc8PMjKCNZZcdMQ7igk868EiuEPZ?cluster=devnet), quota & balance on [/status ↗](https://resolution-trust.vercel.app/status), [docs/faucet.md](docs/faucet.md)) or via [faucet.solana.com ↗](https://faucet.solana.com/), pick a Pyth template on `/create`, preview the rules & SHA-256 hashes, publish, trade/sell/claim/redeem on `/market/<addr>`, and verify the receipt on `/receipt/<addr>`.
 
 ### Keyless verification commands (no wallet, no API keys)
