@@ -1,6 +1,7 @@
 import keepersConfig from "../../../config/keepers.json";
 import { buildReceipt, type Receipt } from "../../../src/receipt";
 import { listMarkets, programInstructions, readUpgradeAuthority } from "../../../src/read";
+import { assetIcon } from "../assetIcons";
 import { h, nowSecs } from "../dom";
 import { conn } from "../state";
 import { emptyState, folioStamp, humanError, skeletonCard } from "../ui";
@@ -70,8 +71,17 @@ export async function renderAudit(root: HTMLElement) {
         h(
           "td",
           { "data-label": "Market" },
-          h("a", { href: `/receipt/${r.market}`, "data-link": true, style: "font-weight:600" }, r.name),
-          h("div", { class: "small muted mono" }, `${r.market.slice(0, 10)}… · ${r.flow}`),
+          h(
+            "div",
+            { class: "row", style: "gap:10px;align-items:flex-start;flex-wrap:nowrap" },
+            assetIcon(r.rule.feedName, 22),
+            h(
+              "div",
+              { style: "min-width:0" },
+              h("a", { href: `/receipt/${r.market}`, "data-link": true, style: "font-weight:600" }, r.name),
+              h("div", { class: "small muted mono" }, `${r.rule.feedName} · ${r.market.slice(0, 10)}… · ${r.flow}`),
+            ),
+          ),
         ),
         h("td", { "data-label": "Phase / Outcome" }, statusText),
         h("td", { "data-label": "Checks", class: "mono" }, `${passed}/${r.checks.length}`),

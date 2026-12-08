@@ -3,6 +3,7 @@ import { MUSDC_MINT, PM_AMM_FAUCET, PYTH_FEEDS, type PythFeedInfo } from "../../
 import { readPythAccount } from "../../../src/pyth";
 import { rulesHash, rulesText, sourcesHash, strikeString, type PriceRuleParams } from "../../../src/rules";
 import { createMarket } from "../../../src/tx";
+import { assetIcon } from "../assetIcons";
 import { h, iso, nowSecs } from "../dom";
 import { faucetFallbackBox, requestFaucetClaim } from "../faucetUi";
 import { navigate, toast } from "../main";
@@ -132,9 +133,12 @@ export async function renderCreate(root: HTMLElement) {
         h(
           "div",
           { class: "card spread rise", style: "margin:14px 0;padding:16px 20px;align-items:center" },
-          h("div", {},
-            h("div", { class: "small muted mono" }, `Live devnet ${feed.name} (Pyth)`),
-            h("div", { class: "stat-n", style: "font-size:26px;margin-top:2px" }, `$${spot.toFixed(dec)}`),
+          h("div", { class: "row", style: "gap:12px" },
+            assetIcon(feed.name, 34),
+            h("div", {},
+              h("div", { class: "small muted mono" }, `Live devnet ${feed.name} (Pyth)`),
+              h("div", { class: "stat-n", style: "font-size:26px;margin-top:2px" }, `$${spot.toFixed(dec)}`),
+            ),
           ),
           h("span", { class: `badge ${stale ? "warn" : "stated"}` }, stale ? `slow feed · ${Math.round(spotAge / 60)}m ago` : `updated ${spotAge}s ago`),
         ),
@@ -155,11 +159,39 @@ export async function renderCreate(root: HTMLElement) {
     refresh();
   }
 
+  const assetChipGrid = h("div", { class: "asset-chip-grid", role: "group", "aria-label": "Choose crypto asset feed" });
+  function renderAssetChips() {
+    assetChipGrid.replaceChildren(
+      ...PYTH_FEEDS.map((f) =>
+        h(
+          "button",
+          {
+            class: "asset-chip",
+            type: "button",
+            "aria-pressed": f.id === feed.id ? "true" : "false",
+            onclick: () => {
+              if (feed.id === f.id) return;
+              feed = f;
+              assetSelect.value = f.id;
+              win.value = String(feed.defaultWindowSecs);
+              renderAssetChips();
+              loadSpot();
+            },
+          },
+          assetIcon(f.name, 22),
+          h("span", {}, f.label),
+        ),
+      ),
+    );
+  }
+  renderAssetChips();
+
   assetSelect.addEventListener("change", () => {
     const next = PYTH_FEEDS.find((f) => f.id === assetSelect.value);
     if (!next) return;
     feed = next;
     win.value = String(feed.defaultWindowSecs);
+    renderAssetChips();
     loadSpot();
   });
   [thresholdPreset, thresholdCustom, datePreset, dateCustom, win, conf].forEach((el) => el.addEventListener("input", refresh));
@@ -309,6 +341,7 @@ export async function renderCreate(root: HTMLElement) {
           { class: "card rise", style: "margin-top:0" },
           h("h3", {}, "Market template"),
           h("label", { for: "asset" }, "Asset (Pyth devnet push feed)"),
+          assetChipGrid,
           assetSelect,
           h("label", { for: "threshold-preset" }, "Question: will it be above…"),
           thresholdPreset,

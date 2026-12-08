@@ -2,6 +2,7 @@ import { PublicKey } from "@solana/web3.js";
 import { PYTH_FEEDS, RT_PROGRAM_ID } from "../../../src/constants";
 import { readPythAccount } from "../../../src/pyth";
 import { KEEPERS } from "../config";
+import { assetIcon } from "../assetIcons";
 import { h, iso, nowSecs, short } from "../dom";
 import { faucetFallbackBox, fetchFaucetStatus, killSwitchLabel } from "../faucetUi";
 import { conn, liveStats } from "../state";
@@ -260,6 +261,7 @@ export async function renderStatus(root: HTMLElement) {
           {},
           h("td", { "data-label": "Asset" },
             h("div", { class: "row", style: "gap:8px" },
+              assetIcon(f.name, 22),
               fresh ? h("span", { class: "pulse-dot", "aria-hidden": "true" }) : null,
               h("strong", {}, f.label),
             ),

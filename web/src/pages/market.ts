@@ -8,6 +8,8 @@ import { readPythAccount } from "../../../src/pyth";
 import { buildReceipt } from "../../../src/receipt";
 import { buildBuyTicket, buildSellTicket, type PoolReserves } from "../../../src/ticket";
 import { accruedReserves, ensureMusdc, estimateSellOutput, finalizeMarket, pmClient, resolveMarket, returnVoidedLiquidity, submitEvidence, voidMarket } from "../../../src/tx";
+import { assetIcon, solanaNetworkPill } from "../assetIcons";
+import { createMarketChart } from "../chart";
 import { copyButton, h, iso, nowSecs } from "../dom";
 import { faucetFallbackBox, requestFaucetClaim } from "../faucetUi";
 import { toast } from "../main";
@@ -76,16 +78,32 @@ export async function renderMarket(root: HTMLElement, addr: string) {
     "Share",
   );
 
+  const chart = createMarketChart({
+    rule: r.rule,
+    settledPrice: r.settled ? Number(r.settled.price) : null,
+    settledOutcome: r.settled ? r.settled.outcome : null,
+    settledPublishTime: r.settled ? r.settled.publishTime : null,
+    isVoided: r.phase === "voided",
+  });
+
   root.append(
-    h("p", { class: "eyebrow" }, `${r.rule.feedName} · ${r.flow === "earliest-wins" ? "Earliest-wins oracle rule" : "Legacy rule"}`),
+    h("div", { class: "row", style: "gap:8px;margin-bottom:8px" },
+      solanaNetworkPill(),
+      h("span", { class: "web3-pill" }, assetIcon(r.rule.feedName, 16), r.rule.feedName),
+      h("span", { class: "small muted mono" }, r.flow === "earliest-wins" ? "Earliest-wins oracle rule" : "Legacy rule"),
+    ),
     h("div", { class: "spread" },
-      h("div", {},
-        h("h1", { style: "margin-bottom:6px" }, r.name),
-        h("p", { class: "lead", id: "phase-text", style: "margin-bottom:0" }, r.phaseText),
+      h("div", { class: "row", style: "gap:12px;align-items:flex-start;flex-wrap:nowrap" },
+        assetIcon(r.rule.feedName, 36),
+        h("div", {},
+          h("h1", { style: "margin-bottom:6px" }, r.name),
+          h("p", { class: "lead", id: "phase-text", style: "margin-bottom:0" }, r.phaseText),
+        ),
       ),
       h("div", { class: "row" }, stamp, phaseBadge(r), shareBtn, h("a", { class: "btn small ghost", href: `/receipt/${addr}`, "data-link": true }, "Open receipt")),
     ),
     lifecycleStepper(stageFromReceipt(r, false), { receiptVerified: r.failing.length === 0 }),
+    chart.el,
 
     h(
       "div",
@@ -123,6 +141,8 @@ export async function renderMarket(root: HTMLElement, addr: string) {
   let latestReserves: PoolReserves | null = null;
 
   function renderBuyTickets() {
+    const usdc = Number((amount as HTMLInputElement).value);
+    chart.updatePool(latestReserves, Number.isFinite(usdc) && usdc > 0 ? usdc : 0, marketOpen);
     if (!latestReserves || !marketOpen) {
       ticketBox.replaceChildren(
         h("div", { class: "folio-serial", style: "margin-bottom:4px" }, "PLAIN-LANGUAGE TICKET"),
@@ -130,7 +150,6 @@ export async function renderMarket(root: HTMLElement, addr: string) {
       );
       return;
     }
-    const usdc = Number((amount as HTMLInputElement).value);
     const yesT = buildBuyTicket(r.rule, latestReserves, "yes", usdc);
     const noT = buildBuyTicket(r.rule, latestReserves, "no", usdc);
     if (!yesT || !noT) {
@@ -440,6 +459,33 @@ export async function renderMarket(root: HTMLElement, addr: string) {
     ),
   );
   refreshPrice();
+
+  // Live Pyth devnet oracle ticks for the chart (auto-stops on route leave)
+  if (feedInfo) {
+    const pollPyth = async () => {
+      if (!root.isConnected) return;
+      try {
+        const px = await readPythAccount(conn, feedInfo.pushAccount);
+        chart.pushPythTick({
+          price: Number(px.price) * 10 ** px.expo,
+          conf: Number(px.conf) * 10 ** px.expo,
+          publishTime: px.publishTime,
+        });
+      } catch {
+        /* ignore transient RPC blip */
+      }
+    };
+    void pollPyth();
+    if (!r.settled && !r.voided) {
+      const iv = window.setInterval(() => {
+        if (!root.isConnected) {
+          window.clearInterval(iv);
+          return;
+        }
+        void pollPyth();
+      }, 10_000);
+    }
+  }
 
   // ---- settlement: anyone can act as a watcher
   const settleMsg = h("div", { class: "small", id: "settle-msg", style: "margin-top:10px" });

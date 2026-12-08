@@ -1,3 +1,4 @@
+import { assetIcon, pythOraclePill, solanaNetworkPill } from "../assetIcons";
 import { h } from "../dom";
 import { liveStats } from "../state";
 import {
@@ -46,7 +47,7 @@ export async function renderHome(root: HTMLElement) {
       h(
         "div",
         { class: "rise" },
-        h("p", { class: "eyebrow" }, "Solana Devnet · PREDICT pm-AMM · Frozen Program Authority: none"),
+        h("div", { class: "row", style: "gap:8px;margin-bottom:12px" }, solanaNetworkPill(), pythOraclePill(), h("span", { class: "web3-pill" }, "Authority: none")),
         h("h1", { class: "hero-title" }, "Every market settles by its rule, ", h("em", {}, "recomputable by anyone.")),
         h(
           "p",
@@ -55,7 +56,14 @@ export async function renderHome(root: HTMLElement) {
         ),
         h(
           "div",
-          { class: "row" },
+          { class: "asset-strip", "aria-label": "Supported Pyth feeds" },
+          ...["SOL/USD", "BTC/USD", "ETH/USD", "XAU/USD", "JUP/USD", "PYTH/USD"].map((sym) =>
+            h("span", { class: "web3-pill" }, assetIcon(sym, 16), sym.replace("/USD", "")),
+          ),
+        ),
+        h(
+          "div",
+          { class: "row", style: "margin-top:18px" },
           h(
             "a",
             { class: "btn big", href: `/receipt/${FEATURED_SETTLED_RECEIPT}`, "data-link": true, id: "cta-try-no-wallet" },
@@ -91,7 +99,10 @@ export async function renderHome(root: HTMLElement) {
           h("span", { class: "eyebrow", style: "margin:0" }, "Settlement Receipt"),
           h("span", { class: "folio-serial", style: "margin:0" }, "FOLIO · SLOT 530265952"),
         ),
-        h("div", { style: "font:500 22px/1.2 var(--rt-serif);margin-bottom:8px" }, "Will SOL/USD exceed $61.79 at 23:16 UTC?"),
+        h("div", { class: "row", style: "gap:10px;margin-bottom:8px;align-items:flex-start;flex-wrap:nowrap" },
+          assetIcon("SOL/USD", 28),
+          h("div", { style: "font:500 22px/1.2 var(--rt-serif);min-width:0;flex:1" }, "Will SOL/USD exceed $61.79 at 23:16 UTC?"),
+        ),
         h(
           "dl",
           { class: "kv" },

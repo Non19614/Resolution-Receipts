@@ -1,6 +1,7 @@
 import type { RtMarket } from "../../../src/read";
 import type { Receipt } from "../../../src/receipt";
 import { pmYesPrice } from "../../../src/tx";
+import { assetIcon, probMicroBar } from "../assetIcons";
 import { clear, h, nowSecs, short } from "../dom";
 import { liveStats } from "../state";
 import { arrowRightIcon, emptyState, humanError, skeletonCard } from "../ui";
@@ -40,8 +41,11 @@ function renderYesPriceCell(r: Receipt, market: RtMarket | undefined, now: numbe
     return h(
       "td",
       { "data-label": "YES price (pm-AMM)" },
-      h("div", { class: "mono", style: "font-weight:600;color:var(--rt-brand)" }, `${pct}%`),
-      h("div", { class: "small muted mono" }, `NO ${noPct}%`),
+      h("div", { class: "row", style: "justify-content:space-between;gap:6px;margin-bottom:4px" },
+        h("span", { class: "mono", style: "font-weight:700;color:var(--rt-ok)" }, `${pct}%`),
+        h("span", { class: "small muted mono" }, `NO ${noPct}%`),
+      ),
+      probMicroBar(yes),
     );
   }
   if (r.settled) {
@@ -237,14 +241,23 @@ export function marketsListWidget(
                   "td",
                   { "data-label": "Question" },
                   h(
-                    "a",
-                    { href: `/market/${r.market}`, "data-link": true, style: "font-weight:600;color:var(--rt-ink)" },
-                    r.name.length > 56 ? r.name.slice(0, 56) + "…" : r.name,
-                  ),
-                  h(
                     "div",
-                    { class: "small muted mono" },
-                    `${short(r.market)} · ${r.flow === "earliest-wins" ? "earliest wins" : "legacy"}`,
+                    { class: "row", style: "gap:10px;align-items:flex-start;flex-wrap:nowrap" },
+                    assetIcon(r.rule.feedName, 24),
+                    h(
+                      "div",
+                      { style: "min-width:0" },
+                      h(
+                        "a",
+                        { href: `/market/${r.market}`, "data-link": true, style: "font-weight:600;color:var(--rt-ink)" },
+                        r.name.length > 56 ? r.name.slice(0, 56) + "…" : r.name,
+                      ),
+                      h(
+                        "div",
+                        { class: "small muted mono" },
+                        `${r.rule.feedName} · ${short(r.market)} · ${r.flow === "earliest-wins" ? "earliest wins" : "legacy"}`,
+                      ),
+                    ),
                   ),
                 ),
                 h("td", { "data-label": "Status" }, phaseBadge(r)),

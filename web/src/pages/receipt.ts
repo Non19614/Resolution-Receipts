@@ -1,3 +1,4 @@
+import { assetIcon } from "../assetIcons";
 import { copyButton, h, iso } from "../dom";
 import { buildReceipt } from "../../../src/receipt";
 import { toast } from "../main";
@@ -63,9 +64,12 @@ export async function renderReceipt(root: HTMLElement, addr: string) {
   root.append(
     h("p", { class: "eyebrow" }, "Cryptographic Audit Folio · Recomputed in your browser"),
     h("div", { class: "spread" },
-      h("div", {},
-        h("h1", { style: "margin-bottom:6px" }, "Receipt"),
-        h("p", { class: "lead", style: "margin-bottom:0" }, r.name),
+      h("div", { class: "row", style: "gap:12px;align-items:flex-start;flex-wrap:nowrap" },
+        assetIcon(r.rule.feedName, 36),
+        h("div", {},
+          h("h1", { style: "margin-bottom:6px" }, "Receipt"),
+          h("p", { class: "lead", style: "margin-bottom:0" }, r.name),
+        ),
       ),
       h("div", { class: "row" }, phaseBadge(r), shareBtn, h("a", { class: "btn small ghost", href: `/market/${addr}`, "data-link": true }, "Market page")),
     ),
