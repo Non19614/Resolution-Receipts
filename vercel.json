@@ -30,9 +30,16 @@
       ],
       "destination": "/api/preview?kind=receipt&addr=:addr"
     },
-    { "source": "/((?!assets/|api/|bench\\.json|og-card\\.png|manifest\\.webmanifest|icon-192\\.png|icon-512\\.png|apple-touch-icon\\.png|favicon\\.svg|favicon\\.ico).*)", "destination": "/index.html" }
+    { "source": "/((?!assets/|api/|bench\\.json|og-card\\.png|manifest\\.webmanifest|icon-192\\.png|icon-512\\.png|apple-touch-icon\\.png|favicon\\.svg|favicon\\.ico|embed\\.js).*)", "destination": "/index.html" }
   ],
   "headers": [
+    {
+      "source": "/embed.js",
+      "headers": [
+        { "key": "Access-Control-Allow-Origin", "value": "*" },
+        { "key": "Cache-Control", "value": "public, max-age=300, stale-while-revalidate=600" }
+      ]
+    },
     {
       "source": "/(.*)",
       "headers": [

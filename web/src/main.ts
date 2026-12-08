@@ -12,6 +12,8 @@ import { renderReceipt } from "./pages/receipt";
 import { renderBench } from "./pages/bench";
 import { renderCheck } from "./pages/check";
 import { renderStatus } from "./pages/status";
+import { renderAudit } from "./pages/audit";
+import { renderEmbedDemo } from "./pages/embed-demo";
 
 const app = document.getElementById("app")!;
 const view = h("main");
@@ -34,7 +36,9 @@ const NAV_ITEMS = [
   { href: "/markets", label: "Markets", sub: "Open, settled & voided devnet markets" },
   { href: "/create", label: "Create", sub: "Commit rules & launch on devnet" },
   { href: "/bench", label: "Bench", sub: "103 local LiteSVM attack variants" },
+  { href: "/audit", label: "Audit", sub: "Recompute every market in browser" },
   { href: "/status", label: "Status", sub: "Keeper heartbeat & Pyth feeds" },
+  { href: "/embed-demo", label: "Embed", sub: "Live <rt-market> widget demo" },
   { href: "/check", label: "Check", sub: "Inspect Polymarket / Kalshi rules" },
 ];
 
@@ -186,6 +190,8 @@ const routes: [RegExp, (m: RegExpMatchArray, root: HTMLElement) => void | Promis
   [/^\/market\/([1-9A-HJ-NP-Za-km-z]{32,44})\/?$/, (m, r) => renderMarket(r, m[1])],
   [/^\/receipt\/([1-9A-HJ-NP-Za-km-z]{32,44})\/?$/, (m, r) => renderReceipt(r, m[1])],
   [/^\/bench\/?$/, (_m, r) => renderBench(r)],
+  [/^\/audit\/?$/, (_m, r) => renderAudit(r)],
+  [/^\/embed-demo\/?$/, (_m, r) => renderEmbedDemo(r)],
   [/^\/check\/?$/, (_m, r) => renderCheck(r)],
   [/^\/status\/?$/, (_m, r) => renderStatus(r)],
 ];
@@ -239,6 +245,8 @@ app.append(
       h("span", {}, "Solana devnet only · Mock USDC, no real money · Neither Resolution Trust nor pm-AMM is audited."),
       h("div", { class: "row" },
         h("a", { href: "/markets", "data-link": true }, "Markets"),
+        h("a", { href: "/audit", "data-link": true }, "Full audit"),
+        h("a", { href: "/embed-demo", "data-link": true }, "Embed widget"),
         h("a", { href: "/status", "data-link": true }, "Keeper status"),
         h("a", { href: "/bench", "data-link": true }, "Attack bench"),
         h("a", { href: "/check", "data-link": true }, "External markets"),

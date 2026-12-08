@@ -1,13 +1,39 @@
 # Embedding & Integration Guide
 
-Resolution Receipts is **designed to be embedded; one integration today: chat link previews** (Telegram, Discord, and X unfurls on `/market/<market>` and `/receipt/<market>`). No external apps or third-party production integrators are live today.
+Resolution Receipts is **designed to be embedded**. Tested embedding paths built in this repo today:
+1. **Chat link previews** (Telegram, Discord, and X unfurls on `/market/<market>` and `/receipt/<market>`).
+2. **Drop-in `<rt-market market="...">` custom element** (`web/public/embed.js`, live demo at <https://resolution-trust.vercel.app/embed-demo>).
+3. **Receipt JSON API** (`GET /api/receipt/<market>`) and keyless TypeScript recomputation helpers (`buildReceipt`).
 
-This guide shows how another app or trading-group bot can:
-1. Create a self-settling market where no admin can set the price or resolve by hand.
-2. Fetch recomputed receipt checks over HTTP (`GET /api/receipt/<market>`).
-3. Independently recompute the exact same receipt checks directly from Solana devnet without trusting our server.
+No external third-party production integrators are live yet.
 
-All code paths below are exercised by `test/api-receipt.test.ts` (offline unit tests) and live Solana devnet verification.
+This guide shows how another app, website, or trading-group bot can:
+1. Drop `<rt-market market="...">` onto any HTML page in two lines (own zero-dependency Web Component).
+2. Create a self-settling market where no admin can set the price or resolve by hand.
+3. Fetch recomputed receipt checks and live ticket quotes over HTTP (`GET /api/receipt/<market>`).
+4. Independently recompute the exact same receipt checks directly from Solana devnet without trusting our server.
+
+All code paths below are exercised by `test/api-receipt.test.ts` and `test/embed.test.ts` (offline unit tests) plus live Solana devnet verification.
+
+---
+
+## 0. Drop-in `<rt-market>` custom element (2 lines of HTML)
+
+Any static site, blog, newsletter, or forum can embed a live market card with zero dependencies and Shadow DOM style isolation. The widget fetches `GET /api/receipt/<market>`, displays the plain-language ticket sentence (or settled/voided outcome), and gates its **VERIFIED** badge strictly on `verified === true` and zero failing checks.
+
+Live demonstration page (using `<rt-market>` like a third-party site): <https://resolution-trust.vercel.app/embed-demo>
+
+```html
+<script type="module" src="https://resolution-trust.vercel.app/embed.js"></script>
+<rt-market market="At9vQNAeLftU52xckPA5CcChaEZx45cQu8dBnPAgjkSo" amount="2"></rt-market>
+```
+
+**Supported attributes:**
+- `market` *(required)* — Solana devnet pm-AMM market pubkey (base58).
+- `amount` *(optional, default `"2"`)* — mUSDC quote size for the plain-language buy ticket on open markets.
+- `api-base` *(optional, default `"https://resolution-trust.vercel.app"`)* — override API origin when pointing at a self-hosted receipt endpoint.
+
+Verified in `test/embed.test.ts` (live pm-AMM ticket parity with `src/ticket.ts`, verified vs. mismatch badge gating, and zero-dependency Shadow DOM check).
 
 ---
 
@@ -84,6 +110,7 @@ export async function fetchReceiptJson(market: string, baseUrl = "https://resolu
 - `phase`: `"before-event" | "window-open" | "awaiting-finalize" | "finalizable" | "settled" | "voided" | "stuck"`
 - `settled`: `{ outcome: "YES" | "NO", price, publishTime, settler, settlerKind }` or `null`
 - `voided`: `{ settler, settlerKind, slot }` or `null`
+- `ticket`: `{ costUsdc, yesPrice, yes, no, summary }` — live pm-AMM buy ticket sentences on open markets (matching `src/ticket.ts`), or settled/voided outcome summary when closed
 - `checks`: array of `{ id, group, label, ok, detail, verify }` — every recomputed check with its CLI command
 - `failing`: array of failing check IDs (empty when `verified === true`)
 - `urls`: `{ market, receipt, api }`

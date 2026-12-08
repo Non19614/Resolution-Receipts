@@ -63,6 +63,72 @@ function canonicalJson(v: unknown): string {
   return "{" + keys.map((k) => `${JSON.stringify(k)}:${canonicalJson((v as Record<string, unknown>)[k])}`).join(",") + "}";
 }
 
+function readI128LE(buf: Buffer, offset: number): bigint {
+  const lo = buf.readBigUInt64LE(offset);
+  const hi = buf.readBigInt64LE(offset + 8);
+  return (hi << 64n) | lo;
+}
+
+const POW48 = 2 ** 48;
+function i80f48ToNumber(raw: bigint): number {
+  return Number(raw) / POW48;
+}
+
+function normPdf(u: number): number {
+  return Math.exp(-0.5 * u * u) / Math.sqrt(2 * Math.PI);
+}
+
+// Abramowitz & Stegun 7.1.26 erf approximation (< 1.5e-7 max error)
+function normCdf(u: number): number {
+  const sign = u < 0 ? -1 : 1;
+  const x = Math.abs(u) / Math.SQRT2;
+  const t = 1 / (1 + 0.3275911 * x);
+  const poly = (((((1.061405429 * t - 1.453152027) * t + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t);
+  const erf = 1 - poly * Math.exp(-x * x);
+  return 0.5 * (1 + sign * erf);
+}
+
+function solveUFromY(yTarget: number, lEff: number): number {
+  let lo = -12, hi = 12;
+  for (let i = 0; i < 60; i++) {
+    const mid = 0.5 * (lo + hi);
+    const val = lEff * (mid * normCdf(mid) + normPdf(mid));
+    if (val < yTarget) lo = mid; else hi = mid;
+  }
+  return 0.5 * (lo + hi);
+}
+
+function solveUFromX(xTarget: number, lEff: number): number {
+  // x(u) = L * (u * Phi(u) + phi(u) - u) is strictly decreasing in u
+  let lo = -12, hi = 12;
+  for (let i = 0; i < 60; i++) {
+    const mid = 0.5 * (lo + hi);
+    const val = lEff * (mid * normCdf(mid) + normPdf(mid) - mid);
+    if (val > xTarget) lo = mid; else hi = mid;
+  }
+  return 0.5 * (lo + hi);
+}
+
+function estimateBuyOutput(reserveYes: number, reserveNo: number, lEff: number, amountIn: number, side: "yes" | "no"): number {
+  if (lEff <= 0 || amountIn <= 0) return 0;
+  if (side === "yes") {
+    const yNew = reserveNo + amountIn;
+    const u = solveUFromY(yNew, lEff);
+    const xNew = lEff * (u * normCdf(u) + normPdf(u) - u);
+    return Math.max(0, amountIn + (reserveYes - xNew));
+  }
+  const xNew = reserveYes + amountIn;
+  const u = solveUFromX(xNew, lEff);
+  const yNew = lEff * (u * normCdf(u) + normPdf(u));
+  return Math.max(0, amountIn + (reserveNo - yNew));
+}
+
+function formatTicketUtc(endTs: number): string {
+  const s = new Date(endTs * 1000).toISOString();
+  const date = s.slice(0, 10), hhmm = s.slice(11, 16), secs = s.slice(17, 19);
+  return secs === "00" ? `${date} ${hhmm} UTC` : `${date} ${hhmm}:${secs} UTC`;
+}
+
 function strikeString(strike: bigint, expo: number): string {
   if (expo >= 0) return (strike * 10n ** BigInt(expo)).toString();
   const neg = strike < 0n;
@@ -172,6 +238,13 @@ export interface ReceiptApiResponse {
   };
   settled: null | { outcome: "YES" | "NO"; price: string; publishTime: number; settler: string; settlerKind: "keeper" | "builder" | "other" };
   voided: null | { settler: string; settlerKind: "keeper" | "builder" | "other"; slot: number };
+  ticket: {
+    costUsdc: number;
+    yesPrice: number | null;
+    yes: string | null;
+    no: string | null;
+    summary: string;
+  };
   checks: ReceiptCheck[];
   failing: string[];
   urls: {
@@ -182,7 +255,7 @@ export interface ReceiptApiResponse {
   trustNote: string;
 }
 
-export function recomputeReceiptFromBuffers(acc: DecodedChainAccounts, now: number): ReceiptApiResponse {
+export function recomputeReceiptFromBuffers(acc: DecodedChainAccounts, now: number, costUsdc = 2): ReceiptApiResponse {
   const r = acc.recordBuf;
   const rulesHashOnChain = r.subarray(80, 112).toString("hex");
   const sourcesHashOnChain = r.subarray(112, 144).toString("hex");
@@ -209,7 +282,12 @@ export function recomputeReceiptFromBuffers(acc: DecodedChainAccounts, now: numb
   const pm = acc.pmBuf && acc.pmBuf.length >= 314
     ? {
         authority: toBase58(acc.pmBuf.subarray(8, 40)),
+        startTs: Number(acc.pmBuf.readBigInt64LE(176)),
         endTs: Number(acc.pmBuf.readBigInt64LE(184)),
+        lZero: readI128LE(acc.pmBuf, 192),
+        reserveYes: readI128LE(acc.pmBuf, 208),
+        reserveNo: readI128LE(acc.pmBuf, 224),
+        lastAccrualTs: Number(acc.pmBuf.readBigInt64LE(240)),
         resolved: acc.pmBuf.readUInt8(312) === 1,
         winningSide: acc.pmBuf.readUInt8(313),
       }
@@ -371,6 +449,40 @@ export function recomputeReceiptFromBuffers(acc: DecodedChainAccounts, now: numb
     voided = { settler, settlerKind: settlerKind(settler), slot: settleSlot };
   }
 
+  const whenUtc = formatTicketUtc(endTs);
+  let yesPrice: number | null = null;
+  let ticketYes: string | null = null;
+  let ticketNo: string | null = null;
+  const safeCost = Number.isFinite(costUsdc) && costUsdc > 0 ? costUsdc : 2;
+  if (pm && outcome === 0 && !pm.resolved && now < pm.endTs && pm.lZero > 0n) {
+    const remaining = Math.max(0, pm.endTs - now);
+    const prevRef = pm.lastAccrualTs > 0 ? pm.lastAccrualTs : pm.startTs;
+    const prevRemaining = Math.max(remaining, pm.endTs - prevRef);
+    const ratio = prevRemaining > 0 ? Math.sqrt(remaining / prevRemaining) : 0;
+    const lEff = i80f48ToNumber(pm.lZero) * Math.sqrt(remaining);
+    const rx = i80f48ToNumber(pm.reserveYes) * ratio;
+    const ry = i80f48ToNumber(pm.reserveNo) * ratio;
+    if (lEff > 0) {
+      const p = normCdf((ry - rx) / lEff);
+      if (Number.isFinite(p)) yesPrice = Math.min(1, Math.max(0, p));
+      const rawIn = Math.round(safeCost * 1e6) * 0.98;
+      const outYes = estimateBuyOutput(rx, ry, lEff, rawIn, "yes") / 1e6;
+      const outNo = estimateBuyOutput(rx, ry, lEff, rawIn, "no") / 1e6;
+      if (outYes > 0) {
+        ticketYes = `Costs ${safeCost.toFixed(2)} mUSDC. Pays ${outYes.toFixed(2)} mUSDC if ${feedName} is above $${strikeStr} at ${whenUtc}. The rule was sealed on-chain before anyone traded.`;
+      }
+      if (outNo > 0) {
+        ticketNo = `Costs ${safeCost.toFixed(2)} mUSDC. Pays ${outNo.toFixed(2)} mUSDC if ${feedName} is at or below $${strikeStr} at ${whenUtc}. The rule was sealed on-chain before anyone traded.`;
+      }
+    }
+  }
+  const ticketSummary = ticketYes
+    ?? (settled
+      ? `Settled ${settled.outcome} on Pyth ${feedName} $${settled.price} at ${formatTicketUtc(settled.publishTime)} (strike $${strikeStr}). Winning shares pay 1.00 mUSDC.`
+      : voided
+        ? `Voided on-chain after no valid Pyth update landed in the window; LPs can reclaim matched YES+NO pairs as mUSDC.`
+        : `Trading closed for ${feedName} > $${strikeStr} at ${whenUtc}. ${phaseText}`);
+
   const failing = checks.filter((c) => !c.ok).map((c) => c.id);
   return {
     schema: "resolution-receipt/v1",
@@ -396,6 +508,13 @@ export function recomputeReceiptFromBuffers(acc: DecodedChainAccounts, now: numb
     },
     settled,
     voided,
+    ticket: {
+      costUsdc: safeCost,
+      yesPrice,
+      yes: ticketYes,
+      no: ticketNo,
+      summary: ticketSummary,
+    },
     checks,
     failing,
     urls: {
@@ -505,7 +624,12 @@ export function createReceiptHandler(deps?: ReceiptHandlerDeps) {
         return;
       }
       const now = (deps?.nowSecs ?? (() => Math.floor(Date.now() / 1000)))();
-      const payload = recomputeReceiptFromBuffers(acc, now);
+      const rawAmt = typeof req.query?.amount === "string"
+        ? Number(req.query.amount)
+        : typeof req.url === "string" && req.url.includes("?")
+          ? Number(new URLSearchParams(req.url.split("?")[1]).get("amount") ?? "2")
+          : 2;
+      const payload = recomputeReceiptFromBuffers(acc, now, Number.isFinite(rawAmt) && rawAmt > 0 ? rawAmt : 2);
       res.setHeader(
         "Cache-Control",
         payload.phase === "settled" || payload.phase === "voided"

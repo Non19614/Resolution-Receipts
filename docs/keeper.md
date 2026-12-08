@@ -48,3 +48,41 @@ and need one running then.
 - A refused submission (for example `NotEarlier`) is logged and not retried for 10 s, so it cannot spam the chain.
 - A market with no valid in-window update is automatically voided on-chain via `void_market` once `end_ts + window_secs + 60` passes (unless `--no-void` is set), releasing pm-AMM pool reserves so LPs can reclaim matched liquidity.
 - The decision logic is a pure function (`src/keeper.ts`) with unit tests for every case (`test/keeper.test.ts`).
+
+---
+
+## Second keeper (independent watcher setup & log)
+
+Running a second keeper on a separate machine, separate wallet, and separate Solana RPC endpoint reduces single-host and single-RPC outage risk. **Honest limit:** two independent keepers reduce the probability of missing an update, while attack `N01` remains a structural property of on-chain earliest-wins (if every keeper is offline during a window, an attacker can still choose among real in-window updates).
+
+### Exact steps to run an independent second keeper
+
+1. **Clone and install on a second host** (e.g., a second cloud VM, Render/Fly.io worker, or local machine with Node `>=20.20.0`):
+   ```bash
+   git clone https://github.com/Non19614/Resolution-Receipts.git
+   cd Resolution-Receipts
+   npm ci
+   ```
+2. **Create a dedicated devnet keypair** (never reuse the primary Railway keeper key or builder wallet; never commit the keypair):
+   ```bash
+   solana-keygen new --no-bip39-passphrase -o ~/.config/solana/second-keeper.json
+   solana-keygen pubkey ~/.config/solana/second-keeper.json
+   ```
+3. **Fund with devnet SOL** (transaction fees only — `0.2–0.5 SOL` from <https://faucet.solana.com/> covers hundreds of submissions).
+4. **Point at a distinct devnet RPC** (e.g., Helius/QuickNode/Alchemy devnet endpoint in `RT_RPC_URL`, with `RT_RPC_FALLBACK=https://api.devnet.solana.com`):
+   ```bash
+   RT_WALLET=~/.config/solana/second-keeper.json \
+   RT_RPC_URL="https://api.devnet.solana.com" \
+   npm run keeper -- --interval 2 --discover 15 --log second-keeper.jsonl
+   ```
+   *(Optional: add its public key — never the secret — to `config/keepers.json` so `/status` and `/audit` attribute its settlements to `keeper` rather than `other`.)*
+5. **Verify attribution on-chain:** when the second keeper submits or finalizes a market, confirm the transaction with `solana confirm -v <TX_SIG> --url devnet` and run keyless `RT_WALLET=/nonexistent npm run market -- resolve <MARKET>` to verify `settled by <SECOND_KEEPER_PUBKEY>` and `MATCH`.
+
+### Second-keeper settlement log
+
+> **Status: 0 second-keeper devnet settlements recorded yet.**
+> Log settler attribution here **only** from real Solana devnet transactions confirmed on-chain. Do not fabricate or pre-fill entries.
+
+| # | Date (UTC) | Second keeper pubkey | Host / RPC | Market address | Action (`submit` / `finalize` / `void`) | Devnet tx signature | `solana confirm -v` & `resolve` check |
+|---|---|---|---|---|---|---|---|
+| — | _none yet_ | — | — | — | — | — | — |

@@ -3,7 +3,7 @@
 What Resolution Trust cannot know, what is devnet only, and what is crude, seeded or not built.
 Updated at the end of every milestone.
 
-_Last updated: 7 Dec 2026 (full fresh-clone, live devnet lifecycle + void + manual claim attacks, and live Vercel Playwright audit recorded in `docs/verification-report.md`; program upgrade authority permanently frozen on devnet; Railway always-on keeper verified across 10 keeper-settled markets + 4 keeper auto-voids)._
+_Last updated: 8 Dec 2026 (full fresh-clone, live devnet lifecycle + void + manual claim attacks, and live Vercel Playwright audit recorded in `docs/verification-report.md`; program upgrade authority permanently frozen on devnet; Railway always-on keeper verified across 15 settled markets + 5 keeper auto-voids across `SOL/USD`, `BTC/USD`, `ETH/USD`, `XAU/USD`, and `PYTH/USD` in `docs/reliability.md`; `<rt-market>` embed widget, `/embed-demo`, and browser-wide `/audit` added)._
 
 ## 1. What is read live, and what is not
 
@@ -128,12 +128,13 @@ values yet. M3 tests whether the scores they produce separate disputed from clea
   - **Always-on keeper host:** live on Railway (`resolution-trust-keeper` / `keeper`, `sleepApplication: false`, `HN94h9hW…`), verified settling 3 consecutive markets + auto-voiding 3 timed-out markets (`docs/results/m4/keeper/railway/`). Currently uses public `https://api.devnet.solana.com` until a dedicated devnet RPC URL is swapped into Railway's `RT_RPC_URL` variable.
 - **Sell (`yesToUsdc`/`noToUsdc`), `claim_winnings`, and manual claim attacks:** verified live on devnet market `HQN61GvP…` on 7 Dec 2026 (`docs/verification-report.md` §2): sell `1.0 YES → 0.480822 mUSDC`, exact `1:1` winning claim (`+4.385606 mUSDC`), pre-settlement claim refused (`MarketNotResolved 6001`), swapped-mint wrong claim refused (`ConstraintRaw 2003`), losing-shares-only claim paid `0.000000 mUSDC`, and double claim refused (`AccountNotInitialized 3012` / `InsufficientBalance 6006`).
 - **Tooling note:** Supported on Node `>=20.20.0` (tested on `v20.20.2` and GitHub Actions Node `20`; `package.json` pins `"overrides": { "@solana/errors": { "commander": "^12.1.0" } }` so `npm ci` runs with zero `EBADENGINE` warnings).
-- **Real mobile Solflare pass & full think-aloud interviews (`docs/user-check.md`):** desktop Solflare extension create + deposit passed (`D1s6Mbed…`), and 3 external wallets traded on `At9vQNAe…` (`docs/group-run.md`) with 2 async feedback responses logged in `docs/user-check.md`; a real mobile-phone Solflare pass and full 15-minute think-aloud interviews covering `/create` and `/check` (`0` yet) still require manual human testing.
+- **Real mobile Solflare pass & full think-aloud interviews (`docs/user-check.md`):** desktop Solflare extension create + deposit passed (`D1s6Mbed…`), 3 wallets from people outside the team traded on `At9vQNAe…`, and 2 of those wallets created & funded their own markets (`8MiFxK8a…` settled `NO`, `26HWu8aN…` open; `docs/group-run.md`) with 2 async feedback responses logged in `docs/user-check.md`; a real mobile-phone Solflare pass and full 15-minute think-aloud interviews covering `/create` and `/check` (`0` yet) still require manual human testing.
+- **Second keeper (`docs/keeper.md`):** exact setup steps and a log template are documented, with `0` independent second-keeper settlements recorded yet.
 
 ## 9. Not built yet (by milestone)
 
 - Full 15-minute think-aloud trader interviews (`docs/user-check.md`, currently 2 async responses logged / 0 full interviews) and optional dedicated paid RPC swap on Railway: remaining M4 items.
 - On-chain mismatch flag: M5.
-- CI running `npm test`, `npm run bench`, `npm run typecheck`, `npm run web:build`: live and passing in `.github/workflows/ci.yml` ([run `47993139811`](https://github.com/Non19614/Resolution-Receipts/actions/runs/47993139811), 8 Dec 2026 — 76 TS + 13 Rust tests).
+- CI running `npm test`, `npm run bench`, `npm run typecheck`, `npm run web:build`: live and passing in `.github/workflows/ci.yml` (`79` TS + `13` Rust tests).
 - Demo video, cited external sources (`docs/sources.md`), and final submission polish: M7.
 - A scoring method that actually predicts disputes (v3 + a fresh held-out set): deferred — the primary product is now Resolution Receipts, not a predictive score.
