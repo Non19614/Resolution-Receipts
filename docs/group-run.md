@@ -35,12 +35,13 @@
 
 ## Verified external market creators
 
-> **Status: 0 external creators invited yet (invite prepared `2026-12-08 UTC` in [docs/external-creator-invite.md](external-creator-invite.md) for the 3 already-funded external wallets above); 0 external creators as of `2026-12-08 UTC`.**
-> Verified on Solana devnet (`2026-12-08 UTC`): all 31 existing `Record` accounts were created by team wallets (`GM432sJm…`, `EvwEEKgC…`) or team automated `npm run e2e` throwaway wallets (`0` external human creators). Do not edit `README.md` with an external creator claim unless a non-team wallet signs a real `create_market` tx on devnet.
+> **Status: 3 external wallets invited (`2026-12-08 UTC`, [docs/external-creator-invite.md](external-creator-invite.md)); 2 external creators created & funded markets on devnet (`8MiFxK8a…` and `26HWu8aN…`, verified `2026-12-08 UTC`).**
+> Both creator wallets (`DKVE1481…`, `DCMcLBiy…`) are external Telegram group participants distinct from team wallets (`GM432sJm…`, `EvwEEKgC…`, `HN94h9hW…`) and distinct from automated `npm run e2e` throwaway wallets. All 4 create/deposit transactions confirmed `Finalized` via `solana confirm -v <sig> --url devnet`, and both markets pass keyless `RT_WALLET=/nonexistent npm run verify` (`VERIFIED`).
 
-| # | External creator wallet | Market address | Create tx (devnet) | Deposit tx (devnet) | Timestamp (UTC) | `solana confirm -v` | Railway keeper finalize tx & outcome |
+| # | External creator wallet | Market address & rule | Create tx (devnet) | Deposit tx (devnet) | Timestamp (UTC) | `solana confirm -v` | Railway keeper finalize tx & outcome |
 |---|---|---|---|---|---|---|---|
-| — | _0 external creators as of `2026-12-08 UTC`_ | — | — | — | — | — | — |
+| 1 | `DKVE1481XxA9EariYj28FdyKCkTzEhHTu4DMY15DMX6d` | [`8MiFxK8aqBhNKrPdJfLBvz3qgC1EybZ74f2Jry2f3h9z`](https://resolution-trust.vercel.app/market/8MiFxK8aqBhNKrPdJfLBvz3qgC1EybZ74f2Jry2f3h9z) (`SOL/USD > $60.44 at 2026-12-08T06:18Z`, `300s` window) | [`5NUarHE6…9B2M`](https://explorer.solana.com/tx/5NUarHE6cwEhkFojBhUVGxc316T639GPC9c1Tk9trnKkXrrdHSdWkiXNTGVRXFLHDWuh3mHNEgGuYvnt1WBS9B2M?cluster=devnet) | [`4TWi55aR…9qxA`](https://explorer.solana.com/tx/4TWi55aR9NoQR72X9Mq7bjtiMoGuMxLq73AnXGKe9RFatRbc9Uao9SwqeH5RxXsrh8XgerAnpag98dZ9kk6c9qxA?cluster=devnet) (`20 mUSDC`, `997 → 977`) | `2026-12-08T06:07:05Z` / `06:07:12Z` | Both `Finalized` | _pending settlement (`end_ts 06:18Z`, finalizable `06:24Z`)_ |
+| 2 | `DCMcLBiyQLD44kWCTTwiaTbVQrRTkY1sJdUCGJB2xVTW` | [`26HWu8aNkUKZD1b9y8syoSoiVzgQ936ANhAXNrweg3Z4`](https://resolution-trust.vercel.app/market/26HWu8aNkUKZD1b9y8syoSoiVzgQ936ANhAXNrweg3Z4) (`SOL/USD > $59.79 at 2026-12-10T09:15Z`, `300s` window) | [`3nyMKznV…VLe7`](https://explorer.solana.com/tx/3nyMKznVd7Xt6z5fsa1c1Ce7krzxQdChgzV16NqwKvVuvEzMVG8wQLaGHfZ8vKwgTBFiTureeooSsgDsRf9JVLe7?cluster=devnet) | [`3s6Da6rR…EscX`](https://explorer.solana.com/tx/3s6Da6rRaVJnkYUVwdVDdaoR7AmTi1rvGpPh89Y5Xg42DJty4QVmKvLbJeDGV7GJyqYhhDPsNnt2aMMPMXnNEscX?cluster=devnet) (`20 mUSDC`, `995 → 975`) | `2026-12-08T06:11:11Z` / `06:11:21Z` | Both `Finalized` | _open until `2026-12-10T09:15Z`_ |
 
 ## Purpose
 
