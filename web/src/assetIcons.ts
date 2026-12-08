@@ -103,3 +103,31 @@ export function probMicroBar(yesProb: number): HTMLElement {
     h("div", { class: "prob-bar-yes", style: `width:${pct.toFixed(1)}%` }),
   );
 }
+
+export function walletIcon(kind: "phantom" | "solflare" | "throwaway", size = 16): HTMLElement {
+  const wrap = h("span", {
+    class: "asset-icon",
+    "aria-hidden": "true",
+    style: `width:${size}px;height:${size}px;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0`,
+  });
+  if (kind === "phantom") {
+    wrap.innerHTML = `<svg width="${size}" height="${size}" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+      <rect width="32" height="32" rx="8" fill="#AB9FF2"/>
+      <path d="M25.6 14.9c0 6.1-5.2 10.6-11.2 10.6-3.7 0-6.2-1.4-7.4-3.7-.3-.6.1-1.3.8-1.3h.6c1.1 0 2-.9 2-2 0-.6.5-1.1 1.1-1.1h.2c1.1 0 2-.9 2-2 0-4.9 3.6-8.9 8.3-8.9 2.2 0 3.6 1.6 3.6 4.4v4Z" fill="#FFFDF8"/>
+      <ellipse cx="18.3" cy="14.4" rx="1.25" ry="1.85" fill="#2D235C"/>
+      <ellipse cx="22.1" cy="14.4" rx="1.25" ry="1.85" fill="#2D235C"/>
+    </svg>`;
+  } else if (kind === "solflare") {
+    wrap.innerHTML = `<svg width="${size}" height="${size}" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+      <defs><linearGradient id="rtSfG" x1="6" y1="26" x2="26" y2="6" gradientUnits="userSpaceOnUse"><stop stop-color="#FC6A1E"/><stop offset="0.55" stop-color="#FD9C2B"/><stop offset="1" stop-color="#FFE853"/></linearGradient></defs>
+      <rect width="32" height="32" rx="8" fill="#18120E"/>
+      <path d="M16 5.5c2.9 3.7 7.6 5.4 7.6 10.5 0 4.3-3.4 7.6-7.6 10.5-4.2-2.9-7.6-6.2-7.6-10.5 0-5.1 4.7-6.8 7.6-10.5Z" fill="url(#rtSfG)"/>
+      <path d="M16 11.4c1.6 1.9 3.6 3.1 3.6 5.2 0 2-1.6 3.6-3.6 5-2-1.4-3.6-3-3.6-5 0-2.1 2-3.3 3.6-5.2Z" fill="#18120E"/>
+    </svg>`;
+  } else {
+    wrap.innerHTML = `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <circle cx="8" cy="15" r="4"/><path d="m10.85 12.15 8.65-8.65"/><path d="m18 5 2 2"/><path d="m15 8 2 2"/>
+    </svg>`;
+  }
+  return wrap;
+}

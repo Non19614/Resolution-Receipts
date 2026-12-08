@@ -4,6 +4,7 @@ import { clear, h } from "./dom";
 import { connectPhantom, connectSolflare, throwawayWallet } from "./wallet";
 import { clearPageWalletListeners, setWallet, wallet } from "./state";
 import { crossIcon, humanError, menuIcon, receiptMarkIcon, themeIcon } from "./ui";
+import { walletIcon } from "./assetIcons";
 import { renderHome } from "./pages/home";
 import { renderMarkets } from "./pages/markets";
 import { renderCreate } from "./pages/create";
@@ -110,9 +111,9 @@ function openMenu() {
     drawerWallet.append(
       h("div", { class: "small muted" }, "Devnet wallet (not needed to audit receipts)"),
       h("div", { class: "row" },
-        h("button", { class: "btn small", type: "button", onclick: async () => { closeMenu(); try { setWallet(await connectPhantom()); } catch (e) { toast(humanError(e), 7000); } } }, "Connect Phantom"),
-        h("button", { class: "btn small", type: "button", onclick: async () => { closeMenu(); try { setWallet(await connectSolflare()); } catch (e) { toast(humanError(e), 7000); } } }, "Connect Solflare"),
-        h("button", { class: "btn small ghost", type: "button", onclick: () => { setWallet(throwawayWallet()); closeMenu(); } }, "Throwaway wallet"),
+        h("button", { class: "btn small", type: "button", onclick: async () => { closeMenu(); try { setWallet(await connectPhantom()); } catch (e) { toast(humanError(e), 7000); } } }, walletIcon("phantom", 16), "Phantom"),
+        h("button", { class: "btn small", type: "button", onclick: async () => { closeMenu(); try { setWallet(await connectSolflare()); } catch (e) { toast(humanError(e), 7000); } } }, walletIcon("solflare", 16), "Solflare"),
+        h("button", { class: "btn small ghost", type: "button", onclick: () => { setWallet(throwawayWallet()); closeMenu(); } }, walletIcon("throwaway", 14), "Throwaway"),
       ),
     );
   }
@@ -146,7 +147,7 @@ function renderWallet() {
       h(
         "div",
         { class: "wallet-pill", title: `${w.label}: ${addr}` },
-        h("span", { class: "wallet-dot", "aria-hidden": "true" }),
+        walletIcon(w.kind, 16),
         h("span", { class: "wallet-label" }, w.label),
         h("span", { class: "wallet-addr" }, `${addr.slice(0, 4)}…${addr.slice(-4)}`),
         h("button", { class: "btn small ghost", style: "min-height:28px;padding:0 9px;border-width:1px", type: "button", onclick: async () => { await w.disconnect?.(); setWallet(null); } }, "Disconnect"),
@@ -163,7 +164,7 @@ function renderWallet() {
           try { setWallet(await connectPhantom()); }
           catch (e) { toast(humanError(e), 8000); }
         },
-      }, "Phantom"),
+      }, walletIcon("phantom", 16), "Phantom"),
       h("button", {
         class: "btn small ghost",
         id: "connect-solflare",
@@ -173,14 +174,14 @@ function renderWallet() {
           try { setWallet(await connectSolflare()); }
           catch (e) { toast(humanError(e), 8000); }
         },
-      }, "Solflare"),
+      }, walletIcon("solflare", 16), "Solflare"),
       h("button", {
         class: "btn small secondary wallet-throwaway-desktop",
         id: "connect-throwaway",
         type: "button",
         title: "A key kept in this browser, devnet only",
         onclick: () => setWallet(throwawayWallet()),
-      }, "Throwaway"),
+      }, walletIcon("throwaway", 14), "Throwaway"),
     );
   }
 }
