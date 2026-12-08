@@ -43,3 +43,14 @@ curl -sS -X POST https://resolution-trust.vercel.app/api/faucet \
   -H "Content-Type: application/json" \
   -d '{"action":"set_cap","dailyCap":25}'
 ```
+
+## Live verification log (Solana devnet)
+
+- **Date:** `2026-12-08 UTC`
+- **Dedicated faucet public key:** `H6MJpkzo7RA8jwe5N6KHWYnC2BTfBJNaanJtLbBbTLMP`
+- **Fresh wallet funded:** `CqWoZqfcCtdnkN5psyjnzTy8BDbixmbbM2v49rtjyepj` (`0 SOL / 0 mUSDC / no ATA` → **`0.06 SOL` + `25.00 mUSDC`**, `ataCreated: true`)
+- **Confirmed devnet tx:** [`EswkjKxeQYtnrwVpbgqpKrPMVEaHjr3u92JkRYF6H6KYFezA7F6tbw5vSB9Nc8PMjKCNZZcdMQ7igk868EiuEPZ`](https://explorer.solana.com/tx/EswkjKxeQYtnrwVpbgqpKrPMVEaHjr3u92JkRYF6H6KYFezA7F6tbw5vSB9Nc8PMjKCNZZcdMQ7igk868EiuEPZ?cluster=devnet)
+- **Abuse checks verified live on Production:**
+  - Immediate 2nd claim for the same wallet returned **`HTTP 429`** (`retryAfterSecs: 86397`).
+  - Cross-origin `POST` from `https://evil.example` returned **`HTTP 403`** with no `Access-Control-Allow-Origin` header.
+  - `GET /api/faucet` and `/status` updated live to `status: "ready"`, `remaining: 39 / 40`, `solBalance: 4.9392`, `musdcBalance: 225`.

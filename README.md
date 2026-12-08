@@ -200,7 +200,7 @@ If no valid Pyth update is recorded before `end_ts + window_secs`, then after a 
 ## Try it in 60 seconds
 
 1. **No wallet, no devnet SOL:** open <https://resolution-trust.vercel.app/> and press **Try without a wallet** to inspect the externally created receipt ([`8MiFxK8a…` ↗](https://resolution-trust.vercel.app/receipt/8MiFxK8aqBhNKrPdJfLBvz3qgC1EybZ74f2Jry2f3h9z)), the real Solflare receipt ([`D1s6Mbed…` ↗](https://resolution-trust.vercel.app/receipt/D1s6MbedDNVAd2HspXW63zE4hjgzsbtQL5gC3xBoGQcr)), the voided + LP-returned receipt ([`8nNKEcRu…` ↗](https://resolution-trust.vercel.app/receipt/8nNKEcRuqCqw43V1Fry1Uax5746KjaNpwbdEbesKmydQ)), the browser-wide [all-33 audit ↗](https://resolution-trust.vercel.app/audit), the [embed demo ↗](https://resolution-trust.vercel.app/embed-demo), [keeper status ↗](https://resolution-trust.vercel.app/status), or the [103-variant bench ↗](https://resolution-trust.vercel.app/bench).
-2. **With a devnet wallet:** connect Solflare (set to Devnet) or the throwaway browser wallet, grab devnet SOL via the retry airdrop / [faucet.solana.com ↗](https://faucet.solana.com/) and 1-click test `mUSDC`, pick a Pyth template on `/create`, preview the rules & SHA-256 hashes, publish, trade/sell/claim/redeem on `/market/<addr>`, and verify the receipt on `/receipt/<addr>`.
+2. **With a devnet wallet:** connect Solflare (set to Devnet) or the throwaway browser wallet, grab **`0.06 SOL + 25 mUSDC`** in one click from our rate-limited devnet faucet (`POST /api/faucet`, live-verified fresh-wallet claim [tx `EswkjKxe…`](https://explorer.solana.com/tx/EswkjKxeQYtnrwVpbgqpKrPMVEaHjr3u92JkRYF6H6KYFezA7F6tbw5vSB9Nc8PMjKCNZZcdMQ7igk868EiuEPZ?cluster=devnet), quota & balance on [/status ↗](https://resolution-trust.vercel.app/status), [docs/faucet.md](docs/faucet.md)) or via [faucet.solana.com ↗](https://faucet.solana.com/), pick a Pyth template on `/create`, preview the rules & SHA-256 hashes, publish, trade/sell/claim/redeem on `/market/<addr>`, and verify the receipt on `/receipt/<addr>`.
 
 ### Keyless verification commands (no wallet, no API keys)
 
@@ -277,6 +277,7 @@ Resolution Receipts uses **PREDICT pm-AMM** (`GV1FMGHRYBjQLaghE5fnGuYCuCcpdt3GD5
 - **[docs/bench.md](docs/bench.md)** — category definitions (`REFUSED`, `FLAGGED`, `HANDLED`, `NEEDS_WATCHER`, `MISSED`), 13 distinct classes / 103 variants in local LiteSVM, "Bad news first", and bench limits.
 - **[docs/decisions.md](docs/decisions.md)** — dated incident & architecture log (Pyth update selection & Hermes 401, earliest-wins & demonstrated attack, duplicate-data bug, failed composite score, receipt reframing, void/timeout path).
 - **[docs/integrate.md](docs/integrate.md)** — `<rt-market>` custom element (`/embed.js` + `/embed-demo`), `GET /api/receipt/<market>` live ticket fields, and zero-trust TypeScript helpers (`createMarket`, `readMarket`, `buildReceipt`).
+- **[docs/faucet.md](docs/faucet.md)** — Production-only Vercel + Upstash KV devnet faucet design, limits (`1/wallet/24h`, `10/IP/day`, `40/day` KV-adjustable cap), no-redeploy kill switch, and verified fresh-wallet claim ([tx `EswkjKxe…`](https://explorer.solana.com/tx/EswkjKxeQYtnrwVpbgqpKrPMVEaHjr3u92JkRYF6H6KYFezA7F6tbw5vSB9Nc8PMjKCNZZcdMQ7igk868EiuEPZ?cluster=devnet)).
 - **[docs/keeper.md](docs/keeper.md)** — how the permissionless keeper works, exact steps to run an independent **Second keeper**, and the settler-attribution log template.
 - **[docs/verification-report.md](docs/verification-report.md)** — fresh-clone suite, live devnet lifecycle (trade, sell, claim, void, manual claim attacks), and live Vercel Playwright audit.
 - **[docs/sources.md](docs/sources.md)** — verified external URLs, protocol specs, APIs, and licenses cited in this README.
@@ -329,6 +330,7 @@ npm run attack -- <name> <PM_AMM_MARKET>           # send adversarial tx to devn
 | Pyth push accounts (devnet) | **Settled end-to-end:** `SOL/USD` `7UVimffx…`, `BTC/USD` `4cSM2e6r…`, `ETH/USD` `42amVS4K…`, `XAU/USD` `2uPQGpm8…` · **Wired:** `JUP/USD` `7dbob1ps…`, `PYTH/USD` `8vjchtMu…` (`PYTH/USD` void + LP return verified; `src/constants.ts`) |
 | Railway always-on keeper wallet (public key only) | `HN94h9hWtQWDJNEo97iwpfaq2JxyFw3ZXc4YtUdpUTc6` (`config/keepers.json`; secret stored only in Railway `RT_KEEPER_KEY_JSON`) |
 | Earlier local dev keeper wallet (public key only) | `BhEhgQG5uwFwF4dv8ApSYcFo8LpAFFYqCdzneW7te1iu` (`config/keepers.json`) |
+| Devnet faucet wallet (public key only, convenience service) | `H6MJpkzo7RA8jwe5N6KHWYnC2BTfBJNaanJtLbBbTLMP` (Vercel Production secret `RT_FAUCET_KEY_JSON`; verified fresh-wallet claim [tx `EswkjKxe…`](https://explorer.solana.com/tx/EswkjKxeQYtnrwVpbgqpKrPMVEaHjr3u92JkRYF6H6KYFezA7F6tbw5vSB9Nc8PMjKCNZZcdMQ7igk868EiuEPZ?cluster=devnet)) |
 
 ## What is new vs. open-source reuse
 
