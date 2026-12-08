@@ -5,7 +5,7 @@
 
 Polymarket and Kalshi serve public, curated markets, not a group's own private pool with a rule fixed before anyone joins. Pick an asset, strike, and UTC time on Solana devnet; our frozen program (Authority: none) locks the rule hash and pm-AMM resolution authority before trading starts, and settlement uses a verified in-window Pyth price — so anyone can recompute the receipt afterward without trusting the creator or our servers. Scope today is strictly above-or-below price questions at a fixed UTC time across six Pyth feeds (SOL, BTC, ETH, XAU settled end-to-end; JUP, PYTH wired) — touch ("at any point") and non-price questions are not supported yet.
 
-[Live demo ↗](https://resolution-trust.vercel.app/) · [Keeper status ↗](https://resolution-trust.vercel.app/status) · [Attack bench](docs/bench.md) · [Verification report](docs/verification-report.md) · [Judge checklist](JUDGES.md) · [Decisions log](docs/decisions.md)
+[Live demo ↗](https://resolution-trust.vercel.app/) · [Demo video ↗](https://youtu.be/w2Vtw_7T8r8) · [Keeper status ↗](https://resolution-trust.vercel.app/status) · [Attack bench](docs/bench.md) · [Verification report](docs/verification-report.md) · [Judge checklist](JUDGES.md) · [Decisions log](docs/decisions.md)
 
 Solana devnet · PREDICT pm-AMM · Pyth · Node `>=20.20.0` · CI green ([run `47993139811`](https://github.com/Non19614/Resolution-Receipts/actions/runs/47993139811))
 
