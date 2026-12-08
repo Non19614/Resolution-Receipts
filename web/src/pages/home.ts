@@ -51,7 +51,7 @@ export async function renderHome(root: HTMLElement) {
         h(
           "p",
           { class: "lead" },
-          "Commit the Pyth price rule and SHA-256 hash on Solana before the event. Settle from the earliest valid update with zero creator or admin override.",
+          "Commit the Pyth price rule and SHA-256 hash on Solana before the event. No creator or admin can set the price or resolve by hand.",
         ),
         h(
           "div",

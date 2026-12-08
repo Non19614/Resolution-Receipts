@@ -3,7 +3,7 @@
 Resolution Receipts is **designed to be embedded; one integration today: chat link previews** (Telegram, Discord, and X unfurls on `/market/<market>` and `/receipt/<market>`). No external apps or third-party production integrators are live today.
 
 This guide shows how another app or trading-group bot can:
-1. Create a self-settling market where the creator cannot override the outcome.
+1. Create a self-settling market where no admin can set the price or resolve by hand.
 2. Fetch recomputed receipt checks over HTTP (`GET /api/receipt/<market>`).
 3. Independently recompute the exact same receipt checks directly from Solana devnet without trusting our server.
 

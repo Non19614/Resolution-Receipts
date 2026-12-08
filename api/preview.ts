@@ -91,7 +91,7 @@ export default async function handler(req: any, res: any) {
   const url = `${ORIGIN}/${kind}/${addr}`;
 
   let title = "Resolution Receipts";
-  let desc = "Self-settling Pyth price market on Solana devnet where the creator cannot override the outcome and anyone can recompute the receipt.";
+  let desc = "Self-settling Pyth price market on Solana devnet where no admin can set the price or resolve by hand, and anyone can recompute the receipt.";
 
   if (/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(addr)) {
     try {

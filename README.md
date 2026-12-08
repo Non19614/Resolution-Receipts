@@ -1,18 +1,19 @@
 # Resolution Receipts
 
-**Launch self-settling Pyth price markets with a receipt anyone can recompute. No creator, admin or anyone else can set the outcome: it comes from a verified Pyth price inside a window committed in advance, on a program with no upgrade authority.**
+**Launch self-settling Pyth price markets with a receipt anyone can recompute. No creator, admin or anyone else can set the price: it comes from a verified Pyth price inside a window committed in advance, on a program with no upgrade authority.**
 
-The earliest verified in-window price should decide, which needs one honest watcher; without one, a later in-window Pyth price can settle (attack `N01`, listed first in [docs/bench.md](docs/bench.md)).
-
-> **Void warning (read before buying):** If no valid Pyth update lands in the settlement window and the market is voided, only LP matched YES+NO pairs return via third-party pm-AMM. **Single-side YES or NO holders may lose their funds** because pm-AMM has no single-side void refund.
+Polymarket and Kalshi serve public, curated markets, not a group's own private pool with a rule fixed before anyone joins. Pick an asset, strike, and UTC time on Solana devnet; our frozen program locks the rule hash and pm-AMM resolution authority before trading starts so anyone can recompute the receipt afterward without trusting us. Scope today is strictly above-or-below price questions at a fixed UTC time across six Pyth feeds (`SOL`, `BTC`, `ETH` settled end-to-end; `XAU`, `JUP`, `PYTH` wired) — touch ("at any point") and non-price questions are not supported yet.
 
 [Live demo ↗](https://resolution-trust.vercel.app/) · [Keeper status ↗](https://resolution-trust.vercel.app/status) · [Attack bench](docs/bench.md) · [Verification report](docs/verification-report.md) · [Judge checklist](JUDGES.md) · [Decisions log](docs/decisions.md)
 
-Solana devnet · PREDICT pm-AMM · Pyth (SOL, BTC, ETH settled; XAU, JUP, PYTH wired) · Node `>=20.20.0` · CI green ([run `47718209388`](https://github.com/Non19614/Resolution-Receipts/actions/runs/47718209388))
+Solana devnet · PREDICT pm-AMM · Pyth · Node `>=20.20.0` · CI green ([run `47718209388`](https://github.com/Non19614/Resolution-Receipts/actions/runs/47718209388))
+
+> **Warnings (read before using):**
+> - **Watcher needed for earliest-wins (`N01`):** The earliest verified in-window Pyth price should decide, which needs one honest watcher; without one, an attacker can settle from a later real in-window Pyth price (attack `N01`, listed first in [docs/bench.md](docs/bench.md)).
+> - **Single-side void loss:** If no valid Pyth update lands in the settlement window and the market is voided, only LP matched YES+NO pairs return via third-party pm-AMM. **Single-side YES or NO holders may lose their funds** because pm-AMM has no single-side void refund.
+> - **Devnet only & unaudited:** Runs on Solana devnet with mock collateral (`mUSDC`). Neither our program nor third-party `pm_amm` is audited.
 
 ---
-
-Polymarket and Kalshi serve public, curated markets, not a group's own private pool with a rule fixed before anyone joins.
 
 ## Who decided?
 
@@ -23,13 +24,11 @@ The problem was operator discretion: nothing stopped the admin from picking a co
 
 ## What this does
 
-Built for **any group, community, or app** — with **chat as the first channel** — to run self-settling price markets without trusting an admin. Pick an asset, strike, and UTC time. Resolution Receipts commits the rules text and Pyth price-source specification as SHA-256 hashes on Solana before the event and locks pm-AMM resolution authority to our permanently frozen program PDA (`Authority: none`). **The creator cannot override the outcome** — any direct admin `resolve_market` call is refused on-chain (`Unauthorized 6008`), and no rule-editing instruction exists (`InstructionFallbackNotFound 101`).
+Built for **any group, community, or app** to run self-settling price markets without trusting an admin to pick the settlement price. Pick an asset, strike, and UTC time. Resolution Receipts commits the rules text and Pyth price-source specification as SHA-256 hashes on Solana before the event and locks pm-AMM resolution authority to our permanently frozen program PDA (`Authority: none`). **No creator, admin, or anyone else can set the price or resolve by hand** — any direct admin `resolve_market` call is refused on-chain (`Unauthorized 6008`), and no rule-editing instruction exists (`InstructionFallbackNotFound 101`).
 
 Settlement uses the earliest valid in-window Pyth update anyone submits, finalized after a 60 s correction delay. **Anyone can recompute the receipt** from the committed rule and on-chain price — in the browser, via `GET /api/receipt/<market>`, or with one keyless CLI command — without trusting the creator or our servers.
 
-**Scope:** Above or below a price at a specific UTC time (YES pays strictly above the strike; NO pays at or below), on **six Pyth feeds** (`SOL/USD`, `BTC/USD`, `ETH/USD` settled end-to-end; `XAU/USD`, `JUP/USD`, `PYTH/USD` wired). **Touch ("at any point") and non-price questions are not supported yet.**
-
-**Embedding paths (tested today):** Designed to be embedded; one integration today: **chat link previews**. No external integrators or live production apps exist today. Tested embedding paths in this repo:
+**Embedding paths (tested today):** Designed to be embedded; **link previews (unfurls) in chat are the only chat integration built today** — there is no chat bot, mini-app, or in-chat execution, and no external integrators or production apps exist yet. Tested paths in this repo:
 - **Chat link previews:** `/market/<addr>` and `/receipt/<addr>` unfurl in Telegram, Discord, and X via `api/preview.ts` (live-verified on Vercel).
 - **Receipt JSON API:** `GET /api/receipt/<market>` returns the recomputed checks as CORS-enabled JSON (live-verified `HTTP 200` on Vercel + `test/api-receipt.test.ts`).
 - **TypeScript helpers:** `createMarket`, `readMarket`, and `buildReceipt` documented with tested code in [docs/integrate.md](docs/integrate.md).

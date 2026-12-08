@@ -27,7 +27,7 @@
 **Narration:**
 > Polymarket and Kalshi serve public, curated markets — not a group's own private pool with a rule locked before anyone joins.
 >
-> On `/create`, you pick one of six Pyth feeds, a strike, and a UTC minute. Before you sign, the app shows the exact rules text and SHA-256 hashes that lock on Solana. Our program PDA owns the PREDICT pm-AMM resolution authority, and our program's upgrade authority is permanently frozen — `Authority: none`. No creator, admin, or anyone else can override the outcome.
+> On `/create`, you pick one of six Pyth feeds, a strike, and a UTC minute. Before you sign, the app shows the exact rules text and SHA-256 hashes that lock on Solana. Our program PDA owns the PREDICT pm-AMM resolution authority, and our program's upgrade authority is permanently frozen — `Authority: none`. No creator, admin, or anyone else can set the price or resolve by hand.
 >
 > Press **Share** to drop the link in Telegram, Discord, or X with a live preview card. Members read the pre-buy void warning, see exact YES, NO, or sell payouts straight from accrued pm-AMM reserves, and trade. After the event time, our permissionless Railway keeper submits the earliest valid in-window Pyth update and finalizes after a 60-second correction delay.
 
