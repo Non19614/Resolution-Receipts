@@ -36,7 +36,7 @@
 ## Verified external market creators
 
 > **Status: 0 external creators invited yet (invite prepared `2026-12-08 UTC` in [docs/external-creator-invite.md](external-creator-invite.md) for the 3 already-funded external wallets above); 0 external creators as of `2026-12-08 UTC`.**
-> Verified on Solana devnet (`2026-12-08 UTC`): all 31 existing `Record` accounts were created by team wallets (`GM432sJm…` or `EvwEEKgC…`). Do not edit `README.md` with an external creator claim unless a non-team wallet signs a real `create_market` tx on devnet.
+> Verified on Solana devnet (`2026-12-08 UTC`): all 31 existing `Record` accounts were created by team wallets (`GM432sJm…`, `EvwEEKgC…`) or team automated `npm run e2e` throwaway wallets (`0` external human creators). Do not edit `README.md` with an external creator claim unless a non-team wallet signs a real `create_market` tx on devnet.
 
 | # | External creator wallet | Market address | Create tx (devnet) | Deposit tx (devnet) | Timestamp (UTC) | `solana confirm -v` | Railway keeper finalize tx & outcome |
 |---|---|---|---|---|---|---|---|
