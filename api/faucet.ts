@@ -4,14 +4,14 @@
  *                     devnet genesis check, simulate-before-send, confirm-after-send, rollback on failure).
  *                     Also supports authenticated admin actions via Authorization: Bearer <RT_FAUCET_ADMIN_TOKEN>.
  *
- * Self-contained Vercel serverless function (zero relative imports, only node:crypto + @solana/web3.js)
- * so Vercel cold starts never hit ESM relative-path issues.
+ * 100% zero-dependency Vercel serverless function (only node:crypto + fetch + Buffer) — identical to
+ * api/receipt.ts and api/preview.ts — so cold starts stay fast and never hit ESM/bundle errors on Vercel.
+ * Byte-for-byte parity with @solana/web3.js + @solana/spl-token is proved in test/faucet.test.ts.
  *
  * Production-only secret policy: preview deployments remain disabled unless RT_FAUCET_ALLOW_PREVIEW=true
  * with a separate throwaway key. Never logs or prints secrets.
  */
-import { createHash, createHmac, timingSafeEqual } from "node:crypto";
-import { Connection, Keypair, PublicKey, SystemProgram, Transaction, TransactionInstruction } from "@solana/web3.js";
+import { createHash, createHmac, createPrivateKey, sign as ed25519Sign, timingSafeEqual } from "node:crypto";
 
 export const DEVNET_GENESIS_HASH = "EtWTRABZaYq6iMfeYKouRu166VU2xqa1wcaWoxPkrZBG";
 export const APP_ORIGIN = "https://resolution-trust.vercel.app";
@@ -21,6 +21,7 @@ export const PM_AMM_STR = "GV1FMGHRYBjQLaghE5fnGuYCuCcpdt3GD5xEX3TwN16y";
 export const PYTH_RECEIVER_STR = "rec5EKMGg6MxZYaMdyBfgwp4d5rB9T1VQH5pJv5LtFJ";
 export const MUSDC_MINT_STR = "3WQ8hCqTNwjrh8WzE2XyoZoUrd1miPcwWfMkmFPUMEWZ";
 export const PM_AMM_FAUCET_URL = "https://pm-amm-devnet.vercel.app/api/faucet";
+export const SYSTEM_PROGRAM_STR = "11111111111111111111111111111111";
 export const TOKEN_PROGRAM_STR = "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA";
 export const ATA_PROGRAM_STR = "ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL";
 
@@ -61,7 +62,7 @@ const FORBIDDEN_RECIPIENTS = new Set<string>([
   PM_AMM_STR,
   PYTH_RECEIVER_STR,
   MUSDC_MINT_STR,
-  SystemProgram.programId.toBase58(),
+  SYSTEM_PROGRAM_STR,
   TOKEN_PROGRAM_STR,
   ATA_PROGRAM_STR,
 ]);
@@ -77,54 +78,265 @@ export const FALLBACK_LINKS = {
   auditUrl: `${APP_ORIGIN}/audit`,
 } as const;
 
-export function deriveMusdcAta(owner: PublicKey, mint: PublicKey = new PublicKey(MUSDC_MINT_STR)): PublicKey {
-  const tokenProg = new PublicKey(TOKEN_PROGRAM_STR);
-  const ataProg = new PublicKey(ATA_PROGRAM_STR);
-  return PublicKey.findProgramAddressSync([owner.toBuffer(), tokenProg.toBuffer(), mint.toBuffer()], ataProg)[0];
+// ============================================================================
+// Pure-Node Solana primitives (Base58, Ed25519 curve check, PDA, Legacy Tx)
+// ============================================================================
+
+const B58 = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";
+const B58_MAP = new Map<string, bigint>([...B58].map((ch, i) => [ch, BigInt(i)]));
+
+export function encodeBase58(bytes: Uint8Array): string {
+  let n = 0n;
+  for (const b of bytes) n = (n << 8n) + BigInt(b);
+  let out = "";
+  while (n > 0n) {
+    out = B58[Number(n % 58n)] + out;
+    n /= 58n;
+  }
+  for (const b of bytes) {
+    if (b === 0) out = "1" + out;
+    else break;
+  }
+  return out || "1";
 }
 
-export function buildCreateAtaIdempotentIx(
-  payer: PublicKey,
-  ata: PublicKey,
-  owner: PublicKey,
-  mint: PublicKey,
-): TransactionInstruction {
-  const tokenProg = new PublicKey(TOKEN_PROGRAM_STR);
-  const ataProg = new PublicKey(ATA_PROGRAM_STR);
-  return new TransactionInstruction({
-    programId: ataProg,
+export function decodeBase58(str: string): Buffer | null {
+  if (!str) return null;
+  let n = 0n;
+  for (const ch of str) {
+    const v = B58_MAP.get(ch);
+    if (v === undefined) return null;
+    n = n * 58n + v;
+  }
+  const bytes: number[] = [];
+  while (n > 0n) {
+    bytes.push(Number(n & 0xffn));
+    n >>= 8n;
+  }
+  bytes.reverse();
+  let leadingZeros = 0;
+  for (const ch of str) {
+    if (ch === "1") leadingZeros += 1;
+    else break;
+  }
+  const out = Buffer.alloc(leadingZeros + bytes.length);
+  for (let i = 0; i < bytes.length; i++) out[leadingZeros + i] = bytes[i];
+  return out;
+}
+
+const ED25519_P = (1n << 255n) - 19n;
+const ED25519_D = 37095705934669439343138083508754565189542113879843219016388785533085940283555n; // -121665 / 121666 mod p
+
+function mod(a: bigint, p: bigint = ED25519_P): bigint {
+  const r = a % p;
+  return r >= 0n ? r : r + p;
+}
+
+function modPow(base: bigint, exp: bigint, p: bigint = ED25519_P): bigint {
+  let res = 1n;
+  let b = mod(base, p);
+  let e = exp;
+  while (e > 0n) {
+    if (e & 1n) res = (res * b) % p;
+    b = (b * b) % p;
+    e >>= 1n;
+  }
+  return res;
+}
+
+/** Exact RFC 8032 Ed25519 compressed point decompression validity check (matches PublicKey.isOnCurve). */
+export function isOnEd25519Curve(bytes: Uint8Array): boolean {
+  if (bytes.length !== 32) return false;
+  const signBit = (bytes[31] & 0x80) >> 7;
+  let y = 0n;
+  for (let i = 31; i >= 0; i--) {
+    const b = i === 31 ? bytes[i] & 0x7f : bytes[i];
+    y = (y << 8n) | BigInt(b);
+  }
+  if (y >= ED25519_P) return false;
+  const y2 = (y * y) % ED25519_P;
+  const u = mod(y2 - 1n);
+  const v = mod(ED25519_D * y2 + 1n);
+  if (v === 0n) return false;
+  const x2 = mod(u * modPow(v, ED25519_P - 2n));
+  if (x2 === 0n) return signBit === 0;
+  // Euler's criterion: x2 is a quadratic residue mod p iff x2^((p-1)/2) === 1 (mod p)
+  return modPow(x2, (ED25519_P - 1n) >> 1n) === 1n;
+}
+
+const PDA_MARKER = Buffer.from("ProgramDerivedAddress", "utf8");
+
+export function deriveAssociatedTokenAddress(ownerStr: string, mintStr: string = MUSDC_MINT_STR): string {
+  const owner = decodeBase58(ownerStr);
+  const tokenProg = decodeBase58(TOKEN_PROGRAM_STR);
+  const mint = decodeBase58(mintStr);
+  const ataProg = decodeBase58(ATA_PROGRAM_STR);
+  if (!owner || owner.length !== 32 || !tokenProg || !mint || mint.length !== 32 || !ataProg) {
+    throw new Error("Invalid address for ATA derivation");
+  }
+  for (let nonce = 255; nonce >= 0; nonce--) {
+    const hash = createHash("sha256")
+      .update(owner)
+      .update(tokenProg)
+      .update(mint)
+      .update(Buffer.from([nonce]))
+      .update(ataProg)
+      .update(PDA_MARKER)
+      .digest();
+    if (!isOnEd25519Curve(hash)) return encodeBase58(hash);
+  }
+  throw new Error("Could not find off-curve ATA PDA");
+}
+
+function encodeShortVec(len: number): Buffer {
+  const out: number[] = [];
+  let rem = len;
+  while (true) {
+    let elem = rem & 0x7f;
+    rem >>= 7;
+    if (rem === 0) {
+      out.push(elem);
+      break;
+    }
+    elem |= 0x80;
+    out.push(elem);
+  }
+  return Buffer.from(out);
+}
+
+export interface RawInstruction {
+  programId: string;
+  keys: { pubkey: string; isSigner: boolean; isWritable: boolean }[];
+  data: Buffer;
+}
+
+export function buildSystemTransferRawIx(from: string, to: string, lamports: number): RawInstruction {
+  const data = Buffer.alloc(12);
+  data.writeUInt32LE(2, 0); // SystemInstruction::Transfer
+  data.writeBigUInt64LE(BigInt(lamports), 4);
+  return {
+    programId: SYSTEM_PROGRAM_STR,
+    keys: [
+      { pubkey: from, isSigner: true, isWritable: true },
+      { pubkey: to, isSigner: false, isWritable: true },
+    ],
+    data,
+  };
+}
+
+export function buildCreateAtaIdempotentRawIx(payer: string, ata: string, owner: string, mint: string): RawInstruction {
+  return {
+    programId: ATA_PROGRAM_STR,
     keys: [
       { pubkey: payer, isSigner: true, isWritable: true },
       { pubkey: ata, isSigner: false, isWritable: true },
       { pubkey: owner, isSigner: false, isWritable: false },
       { pubkey: mint, isSigner: false, isWritable: false },
-      { pubkey: SystemProgram.programId, isSigner: false, isWritable: false },
-      { pubkey: tokenProg, isSigner: false, isWritable: false },
+      { pubkey: SYSTEM_PROGRAM_STR, isSigner: false, isWritable: false },
+      { pubkey: TOKEN_PROGRAM_STR, isSigner: false, isWritable: false },
     ],
     data: Buffer.from([1]), // CreateIdempotent
-  });
+  };
 }
 
-export function buildSplTransferIx(
-  source: PublicKey,
-  destination: PublicKey,
-  owner: PublicKey,
-  amount: bigint,
-): TransactionInstruction {
-  const tokenProg = new PublicKey(TOKEN_PROGRAM_STR);
+export function buildSplTransferRawIx(source: string, destination: string, owner: string, amount: bigint): RawInstruction {
   const data = Buffer.alloc(9);
-  data.writeUInt8(3, 0); // SPL Token Transfer instruction
+  data.writeUInt8(3, 0); // SPL Token Transfer
   data.writeBigUInt64LE(amount, 1);
-  return new TransactionInstruction({
-    programId: tokenProg,
+  return {
+    programId: TOKEN_PROGRAM_STR,
     keys: [
       { pubkey: source, isSigner: false, isWritable: true },
       { pubkey: destination, isSigner: false, isWritable: true },
       { pubkey: owner, isSigner: true, isWritable: false },
     ],
     data,
-  });
+  };
 }
+
+const ED25519_PKCS8_PREFIX = Buffer.from("302e020100300506032b657004220420", "hex");
+
+/** Compiles and signs a legacy Solana Transaction (matching @solana/web3.js Transaction.serialize byte-for-byte). */
+export function buildSignedLegacyTx(params: {
+  feePayer: string;
+  secretKey64: Uint8Array;
+  recentBlockhash: string;
+  instructions: RawInstruction[];
+}): Buffer {
+  const { feePayer, secretKey64, recentBlockhash, instructions } = params;
+  const metaMap = new Map<string, { pubkey: string; isSigner: boolean; isWritable: boolean }>();
+  metaMap.set(feePayer, { pubkey: feePayer, isSigner: true, isWritable: true });
+
+  for (const ix of instructions) {
+    for (const k of ix.keys) {
+      const prev = metaMap.get(k.pubkey);
+      if (!prev) metaMap.set(k.pubkey, { ...k });
+      else {
+        prev.isSigner = prev.isSigner || k.isSigner;
+        prev.isWritable = prev.isWritable || k.isWritable;
+      }
+    }
+    if (!metaMap.has(ix.programId)) {
+      metaMap.set(ix.programId, { pubkey: ix.programId, isSigner: false, isWritable: false });
+    }
+  }
+
+  // Exact @solana/web3.js legacy account ordering:
+  // feePayer first, then writable signers, readonly signers, writable non-signers, readonly non-signers (lexicographic tie-break).
+  const metas = [...metaMap.values()].sort((a, b) => {
+    if (a.pubkey === feePayer) return -1;
+    if (b.pubkey === feePayer) return 1;
+    if (a.isSigner !== b.isSigner) return a.isSigner ? -1 : 1;
+    if (a.isWritable !== b.isWritable) return a.isWritable ? -1 : 1;
+    return a.pubkey.localeCompare(b.pubkey, "en", { localeMatcher: "best fit", usage: "sort", sensitivity: "variant", ignorePunctuation: false, numeric: false, caseFirst: "lower" });
+  });
+
+  const numRequiredSignatures = metas.filter((m) => m.isSigner).length;
+  const numReadonlySignedAccounts = metas.filter((m) => m.isSigner && !m.isWritable).length;
+  const numReadonlyUnsignedAccounts = metas.filter((m) => !m.isSigner && !m.isWritable).length;
+
+  const indexOf = new Map<string, number>(metas.map((m, i) => [m.pubkey, i]));
+  const accountBuffers = metas.map((m) => {
+    const b = decodeBase58(m.pubkey);
+    if (!b || b.length !== 32) throw new Error(`Invalid account pubkey ${m.pubkey}`);
+    return b;
+  });
+  const bhBytes = decodeBase58(recentBlockhash);
+  if (!bhBytes || bhBytes.length !== 32) throw new Error("Invalid recent blockhash");
+
+  const compiledIxs = instructions.map((ix) => {
+    const progIdx = indexOf.get(ix.programId)!;
+    const keyIndices = Buffer.from(ix.keys.map((k) => indexOf.get(k.pubkey)!));
+    return Buffer.concat([
+      Buffer.from([progIdx]),
+      encodeShortVec(keyIndices.length),
+      keyIndices,
+      encodeShortVec(ix.data.length),
+      ix.data,
+    ]);
+  });
+
+  const message = Buffer.concat([
+    Buffer.from([numRequiredSignatures, numReadonlySignedAccounts, numReadonlyUnsignedAccounts]),
+    encodeShortVec(accountBuffers.length),
+    ...accountBuffers,
+    bhBytes,
+    encodeShortVec(compiledIxs.length),
+    ...compiledIxs,
+  ]);
+
+  const privKey = createPrivateKey({
+    key: Buffer.concat([ED25519_PKCS8_PREFIX, Buffer.from(secretKey64.subarray(0, 32))]),
+    format: "der",
+    type: "pkcs8",
+  });
+  const sig = ed25519Sign(null, message, privKey);
+  return Buffer.concat([encodeShortVec(1), sig, message]);
+}
+
+// ============================================================================
+// Faucet domain logic, validation, CORS, admin auth, and Upstash KV store
+// ============================================================================
 
 export interface FaucetKvState {
   killSwitchDisabled: boolean;
@@ -257,15 +469,13 @@ export function validateRecipientAddress(
   if (!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(trimmed)) {
     return { ok: false, error: "Invalid Solana wallet address." };
   }
-  let pk: PublicKey;
-  try {
-    pk = new PublicKey(trimmed);
-  } catch {
+  const bytes = decodeBase58(trimmed);
+  if (!bytes || bytes.length !== 32) {
     return { ok: false, error: "Invalid Solana wallet address." };
   }
-  const canonical = pk.toBase58();
+  const canonical = encodeBase58(bytes);
   if (canonical !== trimmed) return { ok: false, error: "Non-canonical Solana wallet address." };
-  if (!PublicKey.isOnCurve(pk.toBytes())) {
+  if (!isOnEd25519Curve(bytes)) {
     return { ok: false, error: "Off-curve PDA addresses are not eligible for faucet grants." };
   }
   if (FORBIDDEN_RECIPIENTS.has(canonical)) {
@@ -1049,106 +1259,141 @@ export class MemoryFaucetKv implements FaucetKvStore {
 }
 
 // ============================================================================
-// Solana devnet client + Vercel default handler
+// Pure-fetch Solana JSON-RPC devnet client + Vercel default handler
 // ============================================================================
 
 let cachedGenesisHash: string | null = null;
 let cachedGenesisRpc: string | null = null;
 
-function loadFaucetKeypair(): Keypair | null {
+function loadFaucetSecret(): { secretKey64: Uint8Array; pubkey: string } | null {
   const raw = process.env.RT_FAUCET_KEY_JSON;
   if (!raw || !raw.trim()) return null;
   try {
     const parsed = JSON.parse(raw);
     if (!Array.isArray(parsed) || parsed.length !== 64) return null;
-    return Keypair.fromSecretKey(Uint8Array.from(parsed));
+    const secretKey64 = Uint8Array.from(parsed);
+    const pubkey = encodeBase58(secretKey64.subarray(32, 64));
+    return { secretKey64, pubkey };
   } catch {
     return null;
   }
 }
 
-async function readSplBalance(conn: Connection, ata: PublicKey): Promise<{ amount: bigint; exists: boolean }> {
-  const acct = await conn.getAccountInfo(ata, "confirmed");
-  if (!acct || acct.data.length < 72) return { amount: 0n, exists: false };
-  return { amount: acct.data.readBigUInt64LE(64), exists: true };
+async function solanaRpc<T>(rpcUrl: string, method: string, params: unknown[] = []): Promise<T> {
+  const res = await fetch(rpcUrl, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
+    signal: AbortSignal.timeout(8000),
+  });
+  if (!res.ok) throw new Error(`RPC HTTP ${res.status}`);
+  const json = (await res.json()) as { result?: T; error?: { message?: string } };
+  if (json.error) throw new Error(json.error.message ?? "RPC error");
+  return json.result as T;
 }
 
-function buildChainClient(kp: Keypair, rpcUrl: string): FaucetChainClient {
-  const conn = new Connection(rpcUrl, "confirmed");
-  const mintPk = new PublicKey(MUSDC_MINT_STR);
-  const faucetPubkey = kp.publicKey.toBase58();
-  const faucetMusdcAta = deriveMusdcAta(kp.publicKey, mintPk);
+async function readSplBalanceRpc(rpcUrl: string, ata: string): Promise<{ amount: bigint; exists: boolean }> {
+  const info = await solanaRpc<{ value: { data?: [string, string] } | null }>(rpcUrl, "getAccountInfo", [
+    ata,
+    { encoding: "base64", commitment: "confirmed" },
+  ]);
+  const b64 = info?.value?.data?.[0];
+  if (!b64) return { amount: 0n, exists: false };
+  const buf = Buffer.from(b64, "base64");
+  if (buf.length < 72) return { amount: 0n, exists: false };
+  return { amount: buf.readBigUInt64LE(64), exists: true };
+}
+
+function buildChainClient(key: { secretKey64: Uint8Array; pubkey: string }, rpcUrl: string): FaucetChainClient {
+  const faucetPubkey = key.pubkey;
+  const faucetMusdcAta = deriveAssociatedTokenAddress(faucetPubkey, MUSDC_MINT_STR);
 
   return {
     faucetPubkey,
     async getGenesisHash(): Promise<string> {
       if (cachedGenesisHash && cachedGenesisRpc === rpcUrl) return cachedGenesisHash;
-      const h = await conn.getGenesisHash();
+      const h = await solanaRpc<string>(rpcUrl, "getGenesisHash", []);
       cachedGenesisHash = h;
       cachedGenesisRpc = rpcUrl;
       return h;
     },
     async getFaucetBalances(): Promise<{ solLamports: number; musdcBase: bigint }> {
-      const [solLamports, musdc] = await Promise.all([
-        conn.getBalance(kp.publicKey, "confirmed"),
-        readSplBalance(conn, faucetMusdcAta),
+      const [balRes, musdc] = await Promise.all([
+        solanaRpc<{ value: number }>(rpcUrl, "getBalance", [faucetPubkey, { commitment: "confirmed" }]),
+        readSplBalanceRpc(rpcUrl, faucetMusdcAta),
       ]);
-      return { solLamports, musdcBase: musdc.amount };
+      return { solLamports: balRes.value ?? 0, musdcBase: musdc.amount };
     },
     async getRecipientBalances(recipient: string): Promise<{ solLamports: number; musdcBase: bigint; hasMusdcAta: boolean }> {
-      const pk = new PublicKey(recipient);
-      const ata = deriveMusdcAta(pk, mintPk);
-      const [solLamports, ataInfo] = await Promise.all([
-        conn.getBalance(pk, "confirmed"),
-        readSplBalance(conn, ata),
+      const ata = deriveAssociatedTokenAddress(recipient, MUSDC_MINT_STR);
+      const [balRes, ataInfo] = await Promise.all([
+        solanaRpc<{ value: number }>(rpcUrl, "getBalance", [recipient, { commitment: "confirmed" }]),
+        readSplBalanceRpc(rpcUrl, ata),
       ]);
-      return { solLamports, musdcBase: ataInfo.amount, hasMusdcAta: ataInfo.exists };
+      return { solLamports: balRes.value ?? 0, musdcBase: ataInfo.amount, hasMusdcAta: ataInfo.exists };
     },
     async sendGrant({ recipient, sendSolLamports, sendMusdcBase, createAta }) {
       if (FORBIDDEN_FAUCET_PUBKEYS.has(faucetPubkey)) {
         throw new Error("Refused forbidden faucet signer");
       }
-      const recipientPk = new PublicKey(recipient);
-      const recipientAta = deriveMusdcAta(recipientPk, mintPk);
-      const tx = new Transaction();
+      const recipientAta = deriveAssociatedTokenAddress(recipient, MUSDC_MINT_STR);
+      const instructions: RawInstruction[] = [];
       if (sendSolLamports > 0) {
-        tx.add(
-          SystemProgram.transfer({
-            fromPubkey: kp.publicKey,
-            toPubkey: recipientPk,
-            lamports: sendSolLamports,
-          }),
-        );
+        instructions.push(buildSystemTransferRawIx(faucetPubkey, recipient, sendSolLamports));
       }
       if (sendMusdcBase > 0n) {
         if (createAta) {
-          tx.add(buildCreateAtaIdempotentIx(kp.publicKey, recipientAta, recipientPk, mintPk));
+          instructions.push(buildCreateAtaIdempotentRawIx(faucetPubkey, recipientAta, recipient, MUSDC_MINT_STR));
         }
-        tx.add(buildSplTransferIx(faucetMusdcAta, recipientAta, kp.publicKey, sendMusdcBase));
+        instructions.push(buildSplTransferRawIx(faucetMusdcAta, recipientAta, faucetPubkey, sendMusdcBase));
       }
-      const { blockhash, lastValidBlockHeight } = await conn.getLatestBlockhash("confirmed");
-      tx.feePayer = kp.publicKey;
-      tx.recentBlockhash = blockhash;
-      tx.sign(kp);
+
+      const bhRes = await solanaRpc<{ value: { blockhash: string; lastValidBlockHeight: number } }>(
+        rpcUrl,
+        "getLatestBlockhash",
+        [{ commitment: "confirmed" }],
+      );
+      const rawTx = buildSignedLegacyTx({
+        feePayer: faucetPubkey,
+        secretKey64: key.secretKey64,
+        recentBlockhash: bhRes.value.blockhash,
+        instructions,
+      });
+      const txBase64 = rawTx.toString("base64");
 
       // 1. Simulate before sending
-      const sim = await conn.simulateTransaction(tx);
-      if (sim.value.err !== null) {
+      const sim = await solanaRpc<{ value: { err: unknown } }>(rpcUrl, "simulateTransaction", [
+        txBase64,
+        { encoding: "base64", commitment: "confirmed" },
+      ]);
+      if (sim?.value?.err !== null) {
         throw new Error("Simulation failed");
       }
 
       // 2. Send
-      const signature = await conn.sendRawTransaction(tx.serialize(), {
-        skipPreflight: false,
-        preflightCommitment: "confirmed",
-      });
+      const signature = await solanaRpc<string>(rpcUrl, "sendTransaction", [
+        txBase64,
+        { encoding: "base64", skipPreflight: false, preflightCommitment: "confirmed" },
+      ]);
 
-      // 3. Confirm
-      const conf = await conn.confirmTransaction({ signature, blockhash, lastValidBlockHeight }, "confirmed");
-      if (conf.value.err !== null) {
-        throw new Error("Confirmation failed");
+      // 3. Confirm (poll up to ~20s)
+      const deadline = Date.now() + 20_000;
+      while (Date.now() < deadline) {
+        const statuses = await solanaRpc<{ value: ({ err: unknown; confirmationStatus?: string } | null)[] }>(
+          rpcUrl,
+          "getSignatureStatuses",
+          [[signature], { searchTransactionHistory: false }],
+        );
+        const st = statuses?.value?.[0];
+        if (st) {
+          if (st.err !== null) throw new Error("Confirmation failed");
+          if (st.confirmationStatus === "confirmed" || st.confirmationStatus === "finalized") {
+            return { signature };
+          }
+        }
+        await new Promise((r) => setTimeout(r, 900));
       }
-      return { signature };
+      throw new Error("Confirmation failed");
     },
   };
 }
@@ -1172,8 +1417,8 @@ export default async function handler(req: VercelReq, res: VercelRes) {
   const kvToken = (process.env.UPSTASH_REDIS_REST_TOKEN ?? process.env.KV_REST_API_TOKEN ?? "").trim();
   const kv = kvUrl && kvToken ? new UpstashRestKv(kvUrl, kvToken) : null;
 
-  const kp = loadFaucetKeypair();
-  const chain = kp ? buildChainClient(kp, rpcUrl) : null;
+  const key = loadFaucetSecret();
+  const chain = key ? buildChainClient(key, rpcUrl) : null;
 
   const config: FaucetConfig = {
     envEnabled: process.env.RT_FAUCET_ENABLED === "true",
