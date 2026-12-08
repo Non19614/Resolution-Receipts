@@ -7,7 +7,7 @@
 
 ## 0:00 – 0:20 | The Scene & The Ticket Sentence (First 20 Seconds)
 
-**Visual:** Open a live market page on <https://resolution-trust.vercel.app/market/At9vQNAeLftU52xckPA5CcChaEZx45cQu8dBnPAgjkSo>, cursor over the **Plain-Language Ticket** box (`#trade-ticket`) showing live YES and NO payout sentences.
+**Visual:** Open a live market page on <https://resolution-trust.vercel.app/market/At9vQNAeLftU52xckPA5CcChaEZx45cQu8dBnPAgjkSo>, cursor over the **Plain-Language Ticket** box (`#trade-ticket`) showing live YES and NO payout sentences. *(Recording check: verify the live `#ticket-yes` payout on `/market/At9vQNAe…` immediately before recording and read the exact on-screen number so audio and screen match 1:1.)*
 
 **Narration:**
 > Picture a trading group running a weekly pool: *"Will SOL close above $60 at 5 pm Friday?"* *(Illustrative scenario, not a real event.)* At 5:01, two members post screenshots from two exchanges — one above, one below — and someone accuses the admin of picking the one he wanted.
@@ -20,8 +20,8 @@
 
 **Visual:**
 - `0:20–0:35`: Click **Create** (`/create`), pick `SOL/USD`, strike, UTC time. Show the live **Rule-Hash Seal Preview** (`#rules-hash`, `SEALED · PRE-EVENT` stamp) updating before any wallet signs.
-- `0:35–0:50`: Open a live market (`/market/At9vQNAe…`), point to the **Before your first buy — void warning** callout, live pm-AMM implied probability (`50.2%`, after 3 external Telegram-group wallets traded YES and NO), and type an amount to watch the YES/NO ticket payouts recalculate live. Click **Share** (`#share-market-btn`) and show the Telegram/Discord/X preview card.
-- `0:50–1:05`: Show a completed buy + sell + claim lifecycle (point to verified devnet market `HQN61GvP…` where YES was bought, sold for `0.480822 mUSDC`, settled YES by the Railway keeper, and claimed 1:1 for `+4.385606 mUSDC`).
+- `0:35–0:50`: Open a live market (`/market/At9vQNAe…`), point to the **Before your first buy — void warning** callout, live pm-AMM implied probability (`50.19%` YES / `49.81%` NO across 7 on-chain swaps: 3 builder, 1 team Solflare, and 3 external wallets per `docs/group-run.md` — run `npm run quote -- At9vQNAe…` right before recording if the live number moves), and type an amount to watch the YES/NO ticket payouts recalculate live. Click **Share** (`#share-market-btn`) and show the Telegram/Discord/X preview card.
+- `0:50–1:05`: Show a completed buy + sell + claim lifecycle (point to verified devnet market `HQN61GvP…` where YES was bought, sold for `0.480822 mUSDC`, settled YES by the Railway keeper, and claimed 1:1 for `+4.385606 mUSDC`), and flash the two externally created markets on `/markets` (`8MiFxK8a…` by `DKVE1481…`, settled NO end-to-end by the Railway keeper, and `26HWu8aN…` by `DCMcLBiy…`, currently open).
 - `1:05–1:20`: Switch briefly to `/status` showing the live **Keeper Heartbeat** ECG trace, `FROZEN · NONE` program authority stamp (`Authority: none`), and live Pyth devnet feeds (`SOL`, `BTC`, `ETH`, `XAU` settled end-to-end).
 
 **Narration:**
@@ -29,15 +29,15 @@
 >
 > On `/create`, you pick one of six Pyth feeds, a strike, and a UTC minute. Before you sign, the app shows the exact rules text and SHA-256 hashes that lock on Solana. Our program PDA owns the PREDICT pm-AMM resolution authority, and our program's upgrade authority is permanently frozen — `Authority: none`. No creator, admin, or anyone else can set the price or resolve by hand.
 >
-> Press **Share** to drop the link in Telegram, Discord, or X with a live preview card. Members read the pre-buy void warning, see exact YES, NO, or sell payouts straight from accrued pm-AMM reserves, and trade. After the event time, our permissionless Railway keeper submits the earliest valid in-window Pyth update and finalizes after a 60-second correction delay.
+> Press **Share** to drop the link in Telegram, Discord, or X with a live preview card. Members read the pre-buy void warning, see exact YES, NO, or sell payouts straight from accrued pm-AMM reserves, and trade — on devnet, three external wallets traded both YES and NO on `At9vQNAe…`, and two external creators launched and funded their own markets (`8MiFxK8a…` by `DKVE1481…`, settled end-to-end by the Railway keeper, and `26HWu8aN…` by `DCMcLBiy…`, open). After the event time, our permissionless Railway keeper submits the earliest valid in-window Pyth update and finalizes after a 60-second correction delay.
 
 ---
 
 ## 1:20 – 1:55 | Recomputing the Receipt Without Trusting Us
 
 **Visual:**
-- `1:20–1:40`: Open <https://resolution-trust.vercel.app/receipt/D1s6MbedDNVAd2HspXW63zE4hjgzsbtQL5gC3xBoGQcr> (created via real Solflare). Watch the `VERIFIED · NO` stamp and the 8-row check ledger (`All 8 checks pass`).
-- `1:40–1:55`: Click **Receipt JSON API ↗** (`/api/receipt/D1s6Mbed…`) showing live `verified: true` JSON, then switch to a terminal and run keyless `RT_WALLET=/nonexistent npm run verify -- D1s6Mbed…` (`VERIFIED`) and `npm run market -- resolve D1s6Mbed…` (`MATCH`).
+- `1:20–1:40`: Open <https://resolution-trust.vercel.app/receipt/8MiFxK8aqBhNKrPdJfLBvz3qgC1EybZ74f2Jry2f3h9z> (created and funded by external wallet `DKVE1481…`, settled NO end-to-end by the Railway keeper). Watch the `VERIFIED · NO` stamp and the 8-row check ledger (`All 8 checks pass`). Briefly note <https://resolution-trust.vercel.app/receipt/D1s6MbedDNVAd2HspXW63zE4hjgzsbtQL5gC3xBoGQcr> as the real-Solflare extension pass example.
+- `1:40–1:55`: Click **Receipt JSON API ↗** (`/api/receipt/8MiFxK8a…`) showing live `verified: true` (`8/8` checks) JSON, then switch to a terminal and run keyless `RT_WALLET=/nonexistent npm run verify -- 8MiFxK8a…` (`VERIFIED`) and `npm run market -- resolve 8MiFxK8a…` (`MATCH`).
 
 **Narration:**
 > Anyone can audit the result without a wallet or API key. On the receipt page, all eight checks recompute straight from Solana devnet accounts — commitment time, rebuilt rules and sources hashes, PDA authority, window, and earliest-recorded update.
@@ -62,4 +62,4 @@
 **Narration:**
 > What if no Pyth update arrives at all? After a 60-second grace period, anyone can call `void_market` so LPs reclaim matched pairs — `9.999999` of `10` mUSDC verified on devnet — though single-side holders may lose their funds because third-party pm-AMM has no single-side void refund.
 >
-> This is Solana devnet only, unaudited, and scoped to above-or-below price rules at a fixed UTC time. Everything you just saw is live at `resolution-trust.vercel.app` and reproducible from a fresh clone.
+> This is Solana devnet only, unaudited, scoped to above-or-below price rules at a fixed UTC time, and no one outside the team has completed a full 15-minute think-aloud session yet. Everything you just saw is live at `resolution-trust.vercel.app` and reproducible from a fresh clone.

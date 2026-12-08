@@ -22,7 +22,7 @@ solana program show GVwDtXTzxxj1A9tLPfmkPmMSkjuthXZ4BBxnaDwxTmZP --url devnet
 **Narration:**
 > This is the technical walkthrough for Resolution Receipts — an Anchor program on Solana devnet that locks prediction-market resolution rules before trading opens and removes admin price-picking.
 >
-> First, verify the binary itself: `solana program show GVwDtXTz…` returns `Authority: none`. The upgrade authority is permanently revoked on devnet. The program has exactly six instructions — `anchor_score`, `create_market`, `submit_evidence`, `finalize`, `resolve`, and `void_market`. There is no instruction to edit committed rules or change an outcome after creation.
+> First, verify the binary itself: `solana program show GVwDtXTz…` returns `Authority: none`. The upgrade authority is permanently revoked on devnet. The program has exactly six instructions (verified in `src/idl/resolution_trust.json` and `programs/resolution_trust/src/lib.rs`) — `anchor_score`, `create_market`, `submit_evidence`, `finalize`, `resolve`, and `void_market`. There is no instruction to edit committed rules or change an outcome after creation.
 >
 > When `create_market` executes, it validates a future `end_ts`, a `10–3600` second settlement window, a `1–1000` bps confidence cap, and non-zero SHA-256 `rules_hash` and `sources_hash`. Then it CPIs into third-party PREDICT `pm_amm::initialize_market`, binding the pm-AMM market's resolution authority exclusively to our program PDA (`6gHUw4Sh…`). Any direct creator call to `pm_amm::resolve_market` fails on-chain with `Unauthorized (6008)`.
 
@@ -56,7 +56,7 @@ npm run stats
 >
 > `npm run market -- resolve` recomputes the winning side directly from the settling Pyth update (`$3778.625 > $3775.70`) and compares record, pm-AMM payout, and rule — `MATCH`.
 >
-> For external apps that want to embed receipts, `GET /api/receipt/<market>` is a zero-dependency Node serverless endpoint that reads the exact Borsh account offsets over Solana RPC and returns all 8 checks as CORS JSON — `verified: true, failing: []`. And `npm run stats` confirms live devnet totals: `31` markets created, `23` settled, `6` voided, `0` mismatches, and `0` receipt failures.
+> For external apps that want to embed receipts, `GET /api/receipt/<market>` is a zero-dependency Node serverless endpoint that reads the exact Borsh account offsets over Solana RPC and returns all 8 checks as CORS JSON — `verified: true, failing: []`. And `npm run stats` confirms live devnet totals (read the live output on camera; as of 8 Dec 2026: `33` markets created, `24` settled, `6` voided, `3` open, `0` mismatches, and `0` receipt failures across `30` terminal markets).
 
 ---
 
