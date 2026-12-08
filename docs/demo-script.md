@@ -12,7 +12,7 @@
 **Narration:**
 > Picture a trading group running a weekly pool: *"Will SOL close above $60 at 5 pm Friday?"* *(Illustrative scenario, not a real event.)* At 5:01, two members post screenshots from two exchanges — one above, one below — and someone accuses the admin of picking the one he wanted.
 >
-> Here is the fix, right on the ticket: *"Costs 2.00 mUSDC. Pays 3.51 mUSDC if SOL/USD is above $55.10 at 2026-12-16 00:00 UTC. The rule was sealed on-chain before anyone traded."*
+> Here is the fix, right on the ticket: *"Costs 2.00 mUSDC. Pays 3.85 mUSDC if SOL/USD is above $55.10 at 2026-12-16 00:00 UTC. The rule was sealed on-chain before anyone traded."*
 
 ---
 
@@ -20,7 +20,7 @@
 
 **Visual:**
 - `0:20–0:35`: Click **Create** (`/create`), pick `SOL/USD`, strike, UTC time. Show the live **Rule-Hash Seal Preview** (`#rules-hash`, `SEALED · PRE-EVENT` stamp) updating before any wallet signs.
-- `0:35–0:50`: Open a live market (`/market/<addr>`), point to the **Before your first buy — void warning** callout, live pm-AMM implied probability (`55.2%`), and type an amount to watch the YES/NO ticket payouts recalculate live. Click **Share** (`#share-market-btn`) and show the Telegram/Discord/X preview card.
+- `0:35–0:50`: Open a live market (`/market/At9vQNAe…`), point to the **Before your first buy — void warning** callout, live pm-AMM implied probability (`50.2%`, after 3 external Telegram-group wallets traded YES and NO), and type an amount to watch the YES/NO ticket payouts recalculate live. Click **Share** (`#share-market-btn`) and show the Telegram/Discord/X preview card.
 - `0:50–1:05`: Show a completed buy + sell + claim lifecycle (point to verified devnet market `HQN61GvP…` where YES was bought, sold for `0.480822 mUSDC`, settled YES by the Railway keeper, and claimed 1:1 for `+4.385606 mUSDC`).
 - `1:05–1:20`: Switch briefly to `/status` showing the live **Keeper Heartbeat** ECG trace, `FROZEN · NONE` program authority stamp (`Authority: none`), and live Pyth devnet feeds (`SOL`, `BTC`, `ETH`, `XAU` settled end-to-end).
 

@@ -33,6 +33,15 @@
 - **Participant #3 (`DCMcLBiy…`, `2026-12-08 UTC`, market `At9vQNAe…`):**
   > "everything looks good and waiting to see the result and will share to few of my groups to help validate more later"
 
+## Verified external market creators
+
+> **Status: 0 external creators invited yet (invite prepared `2026-12-08 UTC` in [docs/external-creator-invite.md](external-creator-invite.md) for the 3 already-funded external wallets above); 0 external creators as of `2026-12-08 UTC`.**
+> Verified on Solana devnet (`2026-12-08 UTC`): all 31 existing `Record` accounts were created by team wallets (`GM432sJm…` or `EvwEEKgC…`). Do not edit `README.md` with an external creator claim unless a non-team wallet signs a real `create_market` tx on devnet.
+
+| # | External creator wallet | Market address | Create tx (devnet) | Deposit tx (devnet) | Timestamp (UTC) | `solana confirm -v` | Railway keeper finalize tx & outcome |
+|---|---|---|---|---|---|---|---|
+| — | _0 external creators as of `2026-12-08 UTC`_ | — | — | — | — | — | — |
+
 ## Purpose
 
 Validate the core chat-group loop end to end with real people (not the builder testing alone):
